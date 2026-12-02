@@ -88,7 +88,10 @@ export async function loadWriterNames(
   return new Map((rows ?? []).map((row) => [row.uid, row.name]));
 }
 
-/** Flattens facts to one row per event; a fact with no records gets one row. */
+/**
+ * Flattens facts to one row per event; a fact with no records gets one row.
+ * Newest first, so a cut-off list still has the write that made a fact current.
+ */
 export function provenanceRows(
   results: ProvenanceQueryResult[],
   names: Map<string, string>,
@@ -102,7 +105,7 @@ export function provenanceRows(
       ...(quad.graph.value && { graph: quad.graph.value }),
     };
     if (records.length === 0) return [fact];
-    return records.map((record) => {
+    return [...records].reverse().map((record) => {
       const name = record.writer && names.get(record.writer);
       return {
         ...fact,

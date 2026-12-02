@@ -15,7 +15,7 @@ export const provenanceRoute = createRoute({
   operationId: "queryWorldProvenance",
   summary: "Read provenance",
   description:
-    "Returns when a subject's facts were written, by which API key, from what source, and which fact each one replaced. One row per event, oldest first within a fact. Only facts the world holds now are returned, and earlier values are not kept: replacesFactId identifies the replaced fact but not what it said. Facts written before provenance was turned on, and inferred facts, come back without type, time or writer.",
+    "Returns when a subject's facts were written, by which API key, from what source, and which fact each one replaced. One row per event, newest first within a fact, so the first row of each fact is the write that made it current. A fact with many events can fill the limit by itself; narrow by predicate to reach the others. Only facts the world holds now are returned, and earlier values are not kept: replacesFactId identifies the replaced fact but not what it said. Facts written before provenance was turned on, and inferred facts, come back without type, time or writer.",
   "x-mint": { metadata: { title: "Read provenance" } },
   security: [{ bearerWorldsToken: [] }],
   request: {

@@ -96,7 +96,8 @@ export async function getWorldSdk(
     // Off unless the world opted in. The data plane additionally needs the
     // quads.derived column (a commit fails without it).
     ...(ref.inference?.enabled && { inference: ref.inference }),
-    ...(ref.provenance && { provenance: { enabled: true } }),
+    // The API returns records only, so skip the correction chains.
+    ...(ref.provenance && { provenance: { enabled: true, history: false } }),
     ...(windowed && { include: { subjects: options.includeSubjects } }),
     ...(candidateCount !== undefined && { candidateCount }),
     ...(env.VECTORIZE_INDEX && { vectorize: env.VECTORIZE_INDEX }),

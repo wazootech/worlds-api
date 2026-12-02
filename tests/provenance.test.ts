@@ -196,10 +196,14 @@ describe("recording writes", () => {
 
   it("gives one row per event when a fact comes back", async () => {
     await importColor("red");
-    await recolor("blue");
-    await recolor("red");
+    await recolor("blue", "admin-key");
+    await recolor("red", "admin-key");
     const rows = await read();
-    expect(rows.map((row) => row.type)).toEqual(["write", "remove", "write"]);
+    expect(rows.map((row) => [row.type, row.writerKeyId === "admin"])).toEqual([
+      ["write", true],
+      ["remove", true],
+      ["write", false],
+    ]);
     expect(new Set(rows.map((row) => row.factId)).size).toBe(1);
     expect(await read({ limit: 2 })).toEqual(rows.slice(0, 2));
   });
