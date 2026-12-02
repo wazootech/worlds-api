@@ -16,6 +16,8 @@ export type WorldDatabaseRef = {
   minScore: number;
   /** Per-world OWL 2 RL inference setting; absent means off. */
   inference?: InferenceSetting;
+  /** Whether the world keeps provenance; absent means off. */
+  provenance?: boolean;
 };
 
 type WorldMetadataRow = {
@@ -28,6 +30,7 @@ type WorldMetadataRow = {
   inference_enabled: number | null;
   inference_graphs: string | null;
   inference_max_asserted_quads: number | null;
+  provenance_enabled: number | null;
 };
 
 /**
@@ -43,8 +46,10 @@ export async function resolveWorldDatabase(
     env.DB,
     `SELECT w.world_id, w.namespace, w.embedding_model, w.chunk_size, w.top_k, w.min_score,
             i.enabled AS inference_enabled, i.graphs AS inference_graphs,
-            i.max_asserted_quads AS inference_max_asserted_quads
+            i.max_asserted_quads AS inference_max_asserted_quads,
+            p.enabled AS provenance_enabled
      FROM worlds w LEFT JOIN world_inference i ON i.world_id = w.world_id
+     LEFT JOIN world_provenance p ON p.world_id = w.world_id
      WHERE w.world_id = ? AND w.state = 'active'`,
     [worldId],
   );
@@ -56,6 +61,7 @@ export async function resolveWorldDatabase(
     chunkSize: row.chunk_size,
     topK: row.top_k,
     minScore: row.min_score,
+    ...(Number(row.provenance_enabled) === 1 && { provenance: true }),
     ...(row.inference_enabled != null && {
       inference: {
         enabled: Number(row.inference_enabled) === 1,

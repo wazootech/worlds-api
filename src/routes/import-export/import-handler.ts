@@ -8,6 +8,7 @@ import {
 } from "../../lib/auth";
 import { maxImportQuads, maxImportBytes } from "../../lib/abuse";
 import { restartWindowedPass } from "../../lib/embeddings/store";
+import { writeProvenance } from "../../lib/provenance";
 import { getWorldSdk, resolveWorldDatabase } from "../../lib/world-db";
 import { respond } from "../../lib/respond";
 import { writeBudgetRefusal } from "../../lib/write-budget";
@@ -87,19 +88,20 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
     const client = await getWorldSdk(env, ref);
 
     const quadsCap = maxImportQuads(env);
+    const provenance = writeProvenance(ref, auth, body.source);
 
     if (contentType === "application/json") {
-      return importJsonQuads(c, client, body.data, quadsCap);
+      return importJsonQuads(c, client, body.data, quadsCap, provenance);
     }
     if (
       contentType === "text/plain" ||
       contentType === "application/x-ndjson"
     ) {
-      return importTextChunks(c, client, body.data, quadsCap);
+      return importTextChunks(c, client, body.data, quadsCap, provenance);
     }
     const mediaType = contentType.split(";")[0].trim().toLowerCase();
     if ((RDF_IMPORT_CONTENT_TYPES as readonly string[]).includes(mediaType)) {
-      return importRdf(c, client, body.data, mediaType, quadsCap);
+      return importRdf(c, client, body.data, mediaType, quadsCap, provenance);
     }
     return unsupportedContentType(c, contentType);
   });

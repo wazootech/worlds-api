@@ -18,6 +18,7 @@ import { registerApiKeysRoutes } from "./routes/api-keys";
 import { registerEmbeddingRoutes } from "./routes/embeddings";
 import { registerReindexRoutes } from "./routes/reindex";
 import { registerInferRoutes } from "./routes/infer";
+import { registerProvenanceRoutes } from "./routes/provenance";
 import { registerNamespaceBudgetRoutes } from "./routes/namespace-budget";
 
 const app = new OpenAPIHono<{ Bindings: Env }>();
@@ -57,6 +58,7 @@ registerSparqlRoutes(app);
 registerApiKeysRoutes(app);
 registerReindexRoutes(app);
 registerInferRoutes(app);
+registerProvenanceRoutes(app);
 registerNamespaceBudgetRoutes(app);
 registerEmbeddingRoutes(app);
 

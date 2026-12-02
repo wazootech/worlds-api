@@ -91,6 +91,13 @@ export const CONTROL_PLANE_DDL = [
     max_asserted_quads INTEGER,
     update_time TEXT NOT NULL
   )`,
+  // Per-world provenance setting. A missing row means provenance is off. The
+  // records themselves are a data-plane table that @worlds/cloudflare creates.
+  `CREATE TABLE IF NOT EXISTS world_provenance (
+    world_id TEXT NOT NULL PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    update_time TEXT NOT NULL
+  )`,
   // Daily per-namespace D1 rows written by the data plane (index writes
   // included), for the opt-in NAMESPACE_DAILY_ROW_WRITE_BUDGET guard.
   `CREATE TABLE IF NOT EXISTS namespace_write_usage (
@@ -165,6 +172,7 @@ const REQUIRED_COLUMNS = {
     "max_asserted_quads",
     "update_time",
   ],
+  world_provenance: ["world_id", "enabled", "update_time"],
 } as const;
 
 const REQUIRED_PRIMARY_KEYS = {
@@ -173,6 +181,7 @@ const REQUIRED_PRIMARY_KEYS = {
   embedding_credentials: "credential_id",
   world_embedding_state: "world_id",
   world_inference: "world_id",
+  world_provenance: "world_id",
 } as const;
 
 const FORBIDDEN_COLUMNS = {
@@ -181,6 +190,7 @@ const FORBIDDEN_COLUMNS = {
   embedding_credentials: [],
   world_embedding_state: [],
   world_inference: [],
+  world_provenance: [],
 } as const;
 
 /** Initializes the control-plane schema and fails visibly if D1 rejects DDL. */

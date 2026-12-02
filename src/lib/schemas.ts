@@ -81,6 +81,10 @@ export const WorldResourceSchema = z
       description:
         "OWL 2 RL inference setting. Omitted when never configured, which means inference is off.",
     }),
+    provenance: z.boolean().openapi({
+      description:
+        "Whether the world records when each fact was written or removed, by which API key and from what source. Read the records with POST /worlds/{worldId}/provenance.",
+    }),
     createTime: z.string().openapi({
       description: "ISO 8601 timestamp when the world was created.",
     }),
@@ -123,6 +127,10 @@ export const CreateWorldRequestSchema = z
       description:
         "Opt the world in to OWL 2 RL inference. Off when omitted. The data plane additionally needs the quads.derived column before enabling.",
     }),
+    provenance: z.boolean().optional().openapi({
+      description:
+        "Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses.",
+    }),
   })
   .openapi("CreateWorldRequest");
 
@@ -147,6 +155,10 @@ export const UpdateWorldRequestSchema = z
     inference: InferenceSettingSchema.optional().openapi({
       description:
         "Replaces the world's inference setting. Enabling does not back-fill existing data: inferred quads appear only for later changes.",
+    }),
+    provenance: z.boolean().optional().openapi({
+      description:
+        "Turns provenance recording on or off. Facts written while it is off never get records. Turning it off keeps the existing records, but they cannot be read until it is on again.",
     }),
   })
   .openapi("UpdateWorldRequest");
@@ -281,8 +293,70 @@ export const ImportRequestSchema = z
       description:
         "MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (quad rows), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle.",
     }),
+    source: z.string().min(1).max(200).optional().openapi({
+      description:
+        "Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, and ignored otherwise.",
+    }),
   })
   .openapi("ImportRequest");
+
+export const ProvenanceRequestSchema = z
+  .object({
+    subject: z.string().min(1).openapi({
+      description: "Subject IRI whose facts to look up.",
+    }),
+    predicate: z.string().min(1).optional().openapi({
+      description: "Only return facts with this predicate IRI.",
+    }),
+    limit: z.number().int().min(1).max(100).optional().default(20).openapi({
+      description: "Maximum number of records to return (1–100).",
+    }),
+  })
+  .openapi("ProvenanceRequest");
+
+export const ProvenanceRecordSchema = z
+  .object({
+    factId: z.string().openapi({
+      description:
+        "Stable identifier of the fact, derived from its content. Every event of one fact shares it.",
+    }),
+    subject: z.string().openapi({ description: "Subject of the fact." }),
+    predicate: z.string().openapi({ description: "Predicate of the fact." }),
+    object: z.string().openapi({ description: "Object of the fact." }),
+    graph: z.string().optional().openapi({
+      description: "Named graph IRI. Absent for the default graph.",
+    }),
+    type: z.enum(["write", "remove"]).optional().openapi({
+      description:
+        "What happened. Absent, with time and the writer fields, when the fact has no records.",
+    }),
+    time: z.string().optional().openapi({
+      description: "ISO 8601 timestamp of the event.",
+    }),
+    writerKeyId: z.string().optional().openapi({
+      description:
+        "ID of the API key that made the change, or `admin` for the platform's own key. Set by the API; callers cannot choose it.",
+    }),
+    writerName: z.string().optional().openapi({
+      description: "Name of that API key, if it has one.",
+    }),
+    source: z.string().optional().openapi({
+      description: "The source given with the import.",
+    }),
+    replacesFactId: z.string().optional().openapi({
+      description:
+        "factId of the fact this one replaced: same subject, predicate and graph, removed in the same change.",
+    }),
+  })
+  .openapi("ProvenanceRecord");
+
+export const ProvenanceResponseSchema = z
+  .object({
+    records: z.array(ProvenanceRecordSchema).openapi({
+      description: "One row per event, grouped by fact.",
+    }),
+  })
+  .openapi("ProvenanceResponse");
 
 export const ImportResponseSchema = z
   .object({

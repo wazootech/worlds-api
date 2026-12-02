@@ -3,14 +3,12 @@ import type { Env } from "../../env";
 import { execute, getDb, now, queryOne } from "../../lib/db";
 import { authorize, SCOPE_DATA_WRITE } from "../../lib/auth";
 import { clearSdkCacheForWorld } from "../../lib/world-db";
-import { getInferenceSetting } from "../../lib/inference";
 import { respond } from "../../lib/respond";
 import { resumeRoute, suspendRoute } from "./routes-suspend";
 import {
+  loadWorldResource,
   requireWorldAccess,
   resolveWorldRow,
-  statusFor,
-  worldResource,
   type WorldRow,
 } from "./shared";
 
@@ -48,14 +46,7 @@ export function registerSuspendWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       [worldId],
     );
     clearSdkCacheForWorld(worldId);
-    return respond(
-      c,
-      worldResource(
-        suspended!,
-        await statusFor(env, suspended!),
-        await getInferenceSetting(env, worldId),
-      ),
-    );
+    return respond(c, await loadWorldResource(env, suspended!));
   });
 }
 
@@ -93,13 +84,6 @@ export function registerResumeWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       [worldId],
     );
     clearSdkCacheForWorld(worldId);
-    return respond(
-      c,
-      worldResource(
-        resumed!,
-        await statusFor(env, resumed!),
-        await getInferenceSetting(env, worldId),
-      ),
-    );
+    return respond(c, await loadWorldResource(env, resumed!));
   });
 }

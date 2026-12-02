@@ -61,7 +61,11 @@ export async function getWorldSdk(
   // so a cached SDK's writes are counted or not as the budget stands now.
   await namespaceWriteBudget(env, ref.namespace);
   const windowed = options.includeSubjects !== undefined;
-  const key = sdkCacheKey(ref.worldId, candidateCount, options.forReindex);
+  // Part of the key, so turning provenance on or off applies to the next
+  // request in every isolate, not when a cached SDK expires.
+  const key =
+    sdkCacheKey(ref.worldId, candidateCount, options.forReindex) +
+    (ref.provenance ? ":provenance" : "");
   if (!windowed) {
     const cached = sdkCache.get(key);
     if (
@@ -92,6 +96,7 @@ export async function getWorldSdk(
     // Off unless the world opted in. The data plane additionally needs the
     // quads.derived column (a commit fails without it).
     ...(ref.inference?.enabled && { inference: ref.inference }),
+    ...(ref.provenance && { provenance: { enabled: true } }),
     ...(windowed && { include: { subjects: options.includeSubjects } }),
     ...(candidateCount !== undefined && { candidateCount }),
     ...(env.VECTORIZE_INDEX && { vectorize: env.VECTORIZE_INDEX }),

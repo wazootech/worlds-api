@@ -80,6 +80,7 @@ were never explicitly resolved. This section resolves them:
 
 - Worlds: `/worlds`, `/worlds/:worldId`
 - Search: `/worlds/:worldId/search`
+- Provenance (per-world, off by default): `/worlds/:worldId/provenance`
 - Import: `/worlds/:worldId/import`
 - Export: `/worlds/:worldId/export`
 - API keys: `/api-keys`
