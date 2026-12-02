@@ -10,6 +10,7 @@ import {
 } from "../../lib/auth";
 import { provisionWorld } from "../../lib/d1-provision";
 import { setInferenceSetting } from "../../lib/inference";
+import { setProvenanceSetting } from "../../lib/provenance";
 import { getCredentialForModel } from "../../lib/embeddings/store";
 import { respond } from "../../lib/respond";
 import { createRouteDef } from "./routes-write";
@@ -83,13 +84,19 @@ export function registerCreateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     if (body.inference) {
       await setInferenceSetting(env, worldId, body.inference);
     }
+    if (body.provenance) {
+      await setProvenanceSetting(env, worldId, true);
+    }
 
     return respond(
       c,
       worldResource(
         metadata as WorldRow,
         await statusFor(env, metadata as WorldRow),
-        body.inference,
+        {
+          inference: body.inference,
+          provenance: body.provenance ?? false,
+        },
       ),
       201,
     );

@@ -3,7 +3,8 @@ import type { Env } from "../../env";
 import { execute, getDb, now, queryOne } from "../../lib/db";
 import { authorize, SCOPE_DATA_WRITE } from "../../lib/auth";
 import { clearSdkCacheForWorld } from "../../lib/world-db";
-import { getInferenceSetting, setInferenceSetting } from "../../lib/inference";
+import { setInferenceSetting } from "../../lib/inference";
+import { setProvenanceSetting } from "../../lib/provenance";
 import {
   getCredentialForModel,
   setWorldState,
@@ -11,10 +12,9 @@ import {
 import { respond } from "../../lib/respond";
 import { updateRoute } from "./routes-write";
 import {
+  loadWorldResource,
   requireWorldAccess,
   resolveWorldRow,
-  statusFor,
-  worldResource,
   type WorldRow,
 } from "./shared";
 
@@ -89,7 +89,11 @@ export function registerUpdateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       setArgs.push(body.minScore);
     }
 
-    if (setClauses.length === 0 && body.inference === undefined) {
+    if (
+      setClauses.length === 0 &&
+      body.inference === undefined &&
+      body.provenance === undefined
+    ) {
       return respond(
         c,
         {
@@ -113,6 +117,9 @@ export function registerUpdateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     if (body.inference !== undefined) {
       await setInferenceSetting(env, worldId, body.inference);
     }
+    if (body.provenance !== undefined) {
+      await setProvenanceSetting(env, worldId, body.provenance);
+    }
 
     if (modelChanged) {
       // Search stays keyword-only until an explicit reindex rebuilds vectors
@@ -126,13 +133,6 @@ export function registerUpdateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       [worldId],
     );
     clearSdkCacheForWorld(worldId);
-    return respond(
-      c,
-      worldResource(
-        updated!,
-        await statusFor(env, updated!),
-        await getInferenceSetting(env, worldId),
-      ),
-    );
+    return respond(c, await loadWorldResource(env, updated!));
   });
 }

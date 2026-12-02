@@ -8,6 +8,7 @@ import {
   unauthorized,
 } from "../../lib/auth";
 import { sparqlMaxQueryLength } from "../../lib/abuse";
+import { writeProvenance } from "../../lib/provenance";
 import { getWorldSdk, resolveWorldDatabase } from "../../lib/world-db";
 import { respond } from "../../lib/respond";
 import { writeBudgetRefusal } from "../../lib/write-budget";
@@ -118,6 +119,7 @@ export function registerSparqlWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     }
 
     const client = await getWorldSdk(env, ref);
-    return executeSparql(c, env, client, worldId, body.query);
+    const provenance = isUpdate ? writeProvenance(ref, auth) : undefined;
+    return executeSparql(c, env, client, worldId, body.query, provenance);
   });
 }

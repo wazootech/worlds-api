@@ -6,6 +6,7 @@ import {
   embeddingFailureResponse,
 } from "../../lib/embeddings/failure";
 import { restartWindowedPass } from "../../lib/embeddings/store";
+import type { WriteProvenance } from "../../lib/provenance";
 import type { getWorldSdk } from "../../lib/world-db";
 import { respond } from "../../lib/respond";
 import { materializeBindings, SPARQL_TIMEOUT_MESSAGE } from "./helpers";
@@ -17,12 +18,14 @@ export async function executeSparql(
   client: Awaited<ReturnType<typeof getWorldSdk>>,
   worldId: string,
   query: string,
+  provenance?: WriteProvenance,
 ) {
   try {
     const result = await client.sparql({
       query: query,
       signal: c.req.raw.signal,
       timeoutMs: sparqlTimeoutMs(env),
+      ...(provenance && { provenance }),
     });
     if (result.kind === "select") {
       const data = {

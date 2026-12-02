@@ -185,11 +185,11 @@ importers:
         specifier: npm:@jsr/wazoo__sparql-engine@^0.5.7
         version: '@jsr/wazoo__sparql-engine@0.5.7'
       '@worlds/cloudflare':
-        specifier: npm:@jsr/worlds__cloudflare@^0.15.2
-        version: '@jsr/worlds__cloudflare@0.15.2(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)'
+        specifier: npm:@jsr/worlds__cloudflare@^0.15.5
+        version: '@jsr/worlds__cloudflare@0.15.5(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)'
       '@worlds/sdk':
-        specifier: npm:@jsr/worlds__sdk@^0.11.0
-        version: '@jsr/worlds__sdk@0.11.0(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)'
+        specifier: npm:@jsr/worlds__sdk@^0.11.2
+        version: '@jsr/worlds__sdk@0.11.2(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)'
       '@worlds/sqlite':
         specifier: npm:@jsr/worlds__sqlite@^0.8.1
         version: '@jsr/worlds__sqlite@0.8.2(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)'
@@ -767,14 +767,14 @@ packages:
   '@jsr/wazoo__sparql-engine@0.5.7':
     resolution: {integrity: sha512-eS+3Zb+kb+72FBb1CsRkyBoRgch8th6uksiH5ZvAH/TlSRVhUs97wP8fAefu7Mgmei3WIRgmmvF8JfA5xz0yjA==, tarball: https://npm.jsr.io/~/11/@jsr/wazoo__sparql-engine/0.5.7.tgz}
 
-  '@jsr/worlds__client@0.1.0':
-    resolution: {integrity: sha512-Z5iL51C6EXn4Iu1S+zTM+CGRdYRwFUZrEHOVOP2mQslCID0qNaWO7GuNNvGRZMpokjPXSBnL7pHmz72R8Yw3bA==, tarball: https://npm.jsr.io/~/11/@jsr/worlds__client/0.1.0.tgz}
+  '@jsr/worlds__client@0.8.0':
+    resolution: {integrity: sha512-1WW20mdVOCOcLrU0J16/9AH9nLpMd1oNqzjKI2DrseVIXlbDQaBPCT2VMSUJxRf3EADqPOkhvg0+94u/To/MLA==, tarball: https://npm.jsr.io/~/11/@jsr/worlds__client/0.8.0.tgz}
 
-  '@jsr/worlds__cloudflare@0.15.2':
-    resolution: {integrity: sha512-JvmDb+zSx1p6fNNA5LtHpSLfGJsiebJAkLDEb0Mbo3cZ9KG5NpjrD0XAYwZfOo/OVUDR157r5/FFuNM6lMLg7Q==, tarball: https://npm.jsr.io/~/11/@jsr/worlds__cloudflare/0.15.2.tgz}
+  '@jsr/worlds__cloudflare@0.15.5':
+    resolution: {integrity: sha512-Pba4fSLChOuhejgFlU10PmBddtM91rxXw0o5FVVjnFIY5bELr2clsbN5eaOibWGv9z0gaNufO4T6jx3toMfq6g==, tarball: https://npm.jsr.io/~/11/@jsr/worlds__cloudflare/0.15.5.tgz}
 
-  '@jsr/worlds__sdk@0.11.0':
-    resolution: {integrity: sha512-QRtlzcZhfB6GiQ2s0+ohf6dm4pOrEzVaU39b5jjKCLU3svxOuBSB61kPvSJhCPBmoZE8nkuqn+ihjSXIRGhtxw==, tarball: https://npm.jsr.io/~/11/@jsr/worlds__sdk/0.11.0.tgz}
+  '@jsr/worlds__sdk@0.11.2':
+    resolution: {integrity: sha512-XO4hRp2QmLiq2q4Yl173Nl+/5TcGs60hg/OEtplvXWz2sXfOl5ObBaut700eSX+L7A9QemzG/g5s5VQrh+wHsw==, tarball: https://npm.jsr.io/~/11/@jsr/worlds__sdk/0.11.2.tgz}
 
   '@jsr/worlds__sqlite@0.8.2':
     resolution: {integrity: sha512-u4hPixxKrmzU6Au+iUEBl1nqHHLohqaHPK+8yI0xyxnGvc3VCJcZGNhavsCeNtut+wdiz/fPFp/c+WAzTlGL2Q==, tarball: https://npm.jsr.io/~/11/@jsr/worlds__sqlite/0.8.2.tgz}
@@ -2459,13 +2459,13 @@ snapshots:
     dependencies:
       '@rdfjs/types': 2.0.1
 
-  '@jsr/worlds__client@0.1.0': {}
+  '@jsr/worlds__client@0.8.0': {}
 
-  '@jsr/worlds__cloudflare@0.15.2(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)':
+  '@jsr/worlds__cloudflare@0.15.5(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)':
     dependencies:
       '@jsr/wazoo__reasoner': 0.4.2
       '@jsr/wazoo__sparql-engine': 0.5.7
-      '@jsr/worlds__sdk': 0.11.0(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)
+      '@jsr/worlds__sdk': 0.11.2(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)
       '@jsr/worlds__sqlite': 0.8.2(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)
       '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))
       '@rdfjs/types': 2.0.1
@@ -2476,12 +2476,12 @@ snapshots:
       - seedrandom
       - zod
 
-  '@jsr/worlds__sdk@0.11.0(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)':
+  '@jsr/worlds__sdk@0.11.2(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)':
     dependencies:
       '@jsr/std__encoding': 1.0.11
       '@jsr/std__path': 1.1.6
       '@jsr/wazoo__sparql-engine': 0.5.7
-      '@jsr/worlds__client': 0.1.0
+      '@jsr/worlds__client': 0.8.0
       '@rdfjs/types': 2.0.1
       '@tensorflow/tfjs': 4.22.0(seedrandom@3.0.5)
       '@tensorflow/tfjs-backend-wasm': 4.22.0(@tensorflow/tfjs-core@4.22.0)
@@ -2497,7 +2497,7 @@ snapshots:
   '@jsr/worlds__sqlite@0.8.2(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)':
     dependencies:
       '@jsr/wazoo__sparql-engine': 0.5.7
-      '@jsr/worlds__sdk': 0.11.0(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)
+      '@jsr/worlds__sdk': 0.11.2(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)
       '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))
       '@rdfjs/types': 2.0.1
       sqlite-vec: 0.1.9

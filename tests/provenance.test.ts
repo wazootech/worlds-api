@@ -1,0 +1,283 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  addApiKey,
+  addWorld,
+  db,
+  http,
+  makeEnv,
+  useCleanupHarness,
+  WORLD_A,
+  WORLD_B,
+} from "./helpers/byok-cleanup-harness";
+import { readJson, type ErrorBody } from "./helpers/json";
+
+// Runs the real @worlds/cloudflare engine.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
+
+useCleanupHarness();
+
+type Row = Record<string, string | undefined>;
+const CAR = "urn:car";
+const COLOR = "urn:color";
+
+const call = (token: string, path: string, body: unknown, method = "POST") =>
+  http(makeEnv(), token, `/worlds/${path}`, {
+    method,
+    body: JSON.stringify(body),
+  });
+const setProvenance = (worldId: string, provenance: boolean) =>
+  call("w-token", worldId, { provenance }, "PATCH");
+const importColor = (color: string, extra = {}, token = "w-token") =>
+  call(token, `${WORLD_A}/import`, {
+    data: `<${CAR}> <${COLOR}> "${color}" .`,
+    ...extra,
+  });
+const recolor = (color: string, token = "w-token") =>
+  call(token, `${WORLD_A}/sparql`, {
+    query: `DELETE { <${CAR}> <${COLOR}> ?o } INSERT { <${CAR}> <${COLOR}> "${color}" } WHERE { <${CAR}> <${COLOR}> ?o }`,
+  });
+
+async function read(body: object = {}, token = "w-token", worldId = WORLD_A) {
+  const res = await call(token, `${worldId}/provenance`, {
+    subject: CAR,
+    ...body,
+  });
+  expect(res.status).toBe(200);
+  return (await readJson<{ records: Row[] }>(res)).records;
+}
+
+async function keyNamed(token: string, name: string, namespace = "ns-1") {
+  await addApiKey(token, namespace, ["data:read", "data:write"]);
+  const row = db.raw
+    .prepare("SELECT uid FROM api_keys ORDER BY rowid DESC LIMIT 1")
+    .get() as { uid: string };
+  db.raw
+    .prepare("UPDATE api_keys SET name = ? WHERE uid = ?")
+    .run(name, row.uid);
+  return row.uid;
+}
+
+beforeEach(() => {
+  db.raw.exec("DROP TABLE IF EXISTS provenance");
+  db.raw.exec("DELETE FROM world_provenance");
+});
+
+describe("the provenance setting", () => {
+  it("is off by default, and shown on the world, in lists and after changes", async () => {
+    const get = async () =>
+      (
+        await readJson<{ provenance: boolean }>(
+          await http(makeEnv(), "w-token", `/worlds/${WORLD_A}`),
+        )
+      ).provenance;
+    const listed = async () =>
+      (
+        await readJson<{ worlds: Array<{ provenance: boolean }> }>(
+          await http(makeEnv(), "w-token", "/worlds"),
+        )
+      ).worlds.map((world) => world.provenance);
+
+    expect(await get()).toBe(false);
+    expect(await listed()).toEqual([false]);
+    const on = await setProvenance(WORLD_A, true);
+    expect((await readJson<{ provenance: boolean }>(on)).provenance).toBe(true);
+    expect(await get()).toBe(true);
+    expect(await listed()).toEqual([true]);
+    await setProvenance(WORLD_A, false);
+    expect(await get()).toBe(false);
+  });
+
+  it("can be set when creating a world", async () => {
+    const created = await http(makeEnv(), "w-token", "/worlds", {
+      method: "POST",
+      body: JSON.stringify({ provenance: true }),
+    });
+    expect(created.status).toBe(201);
+    const world = await readJson<{ id: string; provenance: boolean }>(created);
+    expect(world.provenance).toBe(true);
+    expect(await read({}, "w-token", world.id)).toEqual([]);
+  });
+
+  it("applies to the next write, with no records for what came before", async () => {
+    await importColor("red");
+    expect(
+      db.raw
+        .prepare("SELECT name FROM sqlite_master WHERE name = 'provenance'")
+        .get(),
+    ).toBeUndefined();
+
+    // Set in the database only, as if another isolate had handled the PATCH.
+    db.raw
+      .prepare("INSERT INTO world_provenance VALUES (?, 1, 'now')")
+      .run(WORLD_A);
+    await importColor("blue");
+    const rows = await read();
+    expect(rows.map((row) => [row.object, row.type]).sort()).toEqual([
+      ["blue", "write"],
+      ["red", undefined],
+    ]);
+    const old = rows.find((row) => row.object === "red")!;
+    expect(Object.keys(old).sort()).toEqual([
+      "factId",
+      "object",
+      "predicate",
+      "subject",
+    ]);
+  });
+});
+
+describe("recording writes", () => {
+  beforeEach(() => setProvenance(WORLD_A, true));
+
+  it("stamps an import with its key and source, whatever the caller claims", async () => {
+    const uid = await keyNamed("crm-token", "crm");
+    const res = await importColor(
+      "red",
+      {
+        source: "crm-sync",
+        writer: "someone-else",
+        provenance: { writer: "someone-else" },
+      },
+      "crm-token",
+    );
+    expect(res.status).toBe(200);
+    const [row, ...rest] = await read();
+    expect(rest).toEqual([]);
+    expect(row).toEqual({
+      factId: expect.stringMatching(/^q2\./),
+      subject: CAR,
+      predicate: COLOR,
+      object: "red",
+      type: "write",
+      time: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+      writerKeyId: uid,
+      writerName: "crm",
+      source: "crm-sync",
+    });
+  });
+
+  it("stamps JSON and text imports too", async () => {
+    const uid = await keyNamed("feed-token", "feed");
+    const json = JSON.stringify([
+      { subject: CAR, predicate: COLOR, object: "red" },
+    ]);
+    for (const [data, contentType, subject] of [
+      [json, "application/json", CAR],
+      ["a line of text", "text/plain", "urn:wazoo:chunk:0"],
+    ]) {
+      const res = await call("feed-token", `${WORLD_A}/import`, {
+        data,
+        contentType,
+        source: "feed",
+      });
+      expect(res.status).toBe(200);
+      const [row] = await read({ subject });
+      expect(row).toMatchObject({ writerKeyId: uid, source: "feed" });
+    }
+  });
+
+  it("stamps a SPARQL correction with its own key and links what it replaced", async () => {
+    const importer = await keyNamed("import-token", "importer");
+    const fixer = await keyNamed("fix-token", "fixer");
+    await importColor("red", {}, "import-token");
+    const [red] = await read();
+    expect(red!.writerKeyId).toBe(importer);
+
+    expect((await recolor("blue", "fix-token")).status).toBe(200);
+    const rows = await read();
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      object: "blue",
+      writerKeyId: fixer,
+      writerName: "fixer",
+      replacesFactId: red!.factId,
+    });
+  });
+
+  it("gives one row per event when a fact comes back", async () => {
+    await importColor("red");
+    await recolor("blue", "admin-key");
+    await recolor("red", "admin-key");
+    const rows = await read();
+    expect(rows.map((row) => [row.type, row.writerKeyId === "admin"])).toEqual([
+      ["write", true],
+      ["remove", true],
+      ["write", false],
+    ]);
+    expect(new Set(rows.map((row) => row.factId)).size).toBe(1);
+    expect(await read({ limit: 2 })).toEqual(rows.slice(0, 2));
+  });
+
+  it("names a key after it is revoked, and the platform's key as admin", async () => {
+    const uid = await keyNamed("once-token", "mcp");
+    await importColor("red", {}, "once-token");
+    db.raw
+      .prepare("UPDATE api_keys SET revoked_at = 'now' WHERE uid = ?")
+      .run(uid);
+    expect((await read())[0]).toMatchObject({
+      writerKeyId: uid,
+      writerName: "mcp",
+    });
+
+    await recolor("blue", "admin-key");
+    const [row] = await read();
+    expect(row!.writerKeyId).toBe("admin");
+    expect(row).not.toHaveProperty("writerName");
+  });
+});
+
+describe("POST /worlds/{worldId}/provenance", () => {
+  it("filters by predicate and limits the rows", async () => {
+    await setProvenance(WORLD_A, true);
+    const parts = Array.from(
+      { length: 30 },
+      (_, i) => `<${CAR}> <urn:part> "${i}" .`,
+    );
+    await call("w-token", `${WORLD_A}/import`, {
+      data: [`<${CAR}> <${COLOR}> "red" .`, ...parts].join("\n"),
+    });
+    expect(await read()).toHaveLength(20);
+    expect(await read({ limit: 100 })).toHaveLength(31);
+    expect((await read({ predicate: COLOR })).map((r) => r.object)).toEqual([
+      "red",
+    ]);
+    for (const limit of [0, 101]) {
+      const res = await call("w-token", `${WORLD_A}/provenance`, {
+        subject: CAR,
+        limit,
+      });
+      expect(res.status).toBe(400);
+    }
+  });
+
+  it("answers 409 while provenance is off, and keeps the records for later", async () => {
+    await setProvenance(WORLD_A, true);
+    await importColor("red");
+    await setProvenance(WORLD_A, false);
+    const res = await call("w-token", `${WORLD_A}/provenance`, {
+      subject: CAR,
+    });
+    expect(res.status).toBe(409);
+    expect((await readJson<ErrorBody>(res)).error.code).toBe(
+      "PROVENANCE_NOT_ENABLED",
+    );
+    await setProvenance(WORLD_A, true);
+    expect(await read()).toHaveLength(1);
+  });
+
+  it("needs data:read on the world, and never shows another world's records", async () => {
+    await addWorld(WORLD_B, "ns-2");
+    await keyNamed("other-token", "other", "ns-2");
+    await addApiKey("write-only", "ns-1", ["data:write"]);
+    await setProvenance(WORLD_A, true);
+    await call("other-token", WORLD_B, { provenance: true }, "PATCH");
+    await importColor("red");
+
+    const status = async (token: string) =>
+      (await call(token, `${WORLD_A}/provenance`, { subject: CAR })).status;
+    expect(await status("other-token")).toBe(403);
+    expect(await status("write-only")).toBe(403);
+    expect(await status("no-such-key")).toBe(401);
+    expect(await read({}, "other-token", WORLD_B)).toEqual([]);
+  });
+});

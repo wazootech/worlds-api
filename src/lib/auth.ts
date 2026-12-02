@@ -9,6 +9,8 @@ export const SCOPE_EMBEDDINGS_ADMIN = "embeddings:admin";
 
 export type AuthResult = {
   admin: boolean;
+  /** The API key's uid. Absent for the admin key. */
+  keyId?: string;
   namespace?: string;
   worldId?: string;
   scopes?: string[];
@@ -64,10 +66,11 @@ export async function authorize(
   try {
     const stmt = db
       .prepare(
-        "SELECT namespace, world_id, scopes FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL",
+        "SELECT uid, namespace, world_id, scopes FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL",
       )
       .bind(hash);
     const rs = await stmt.all<{
+      uid: string;
       namespace: string;
       world_id: string | null;
       scopes: string | null;
@@ -95,6 +98,7 @@ export async function authorize(
 
     return {
       admin: false,
+      keyId: row.uid,
       namespace,
       worldId: worldId ?? undefined,
       scopes,

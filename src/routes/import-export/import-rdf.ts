@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import { parseTurtleQuads } from "@wazoo/sparql-engine";
+import type { WriteProvenance } from "../../lib/provenance";
 import { respond } from "../../lib/respond";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
 import type { WorldSdk } from "./import-branches";
@@ -10,6 +11,7 @@ export async function importRdf(
   data: string,
   mediaType: string,
   quadsCap: number,
+  provenance?: WriteProvenance,
 ) {
   let quads;
   try {
@@ -40,7 +42,10 @@ export async function importRdf(
       413,
     );
   }
-  await client.import({ source: { kind: "quads", quads } });
+  await client.import({
+    source: { kind: "quads", quads },
+    ...(provenance && { provenance }),
+  });
   return respond(c, { imported: { quads: quads.length, chunks: 0 } });
 }
 

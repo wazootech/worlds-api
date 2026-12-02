@@ -1,6 +1,7 @@
 import type { Context } from "hono";
 import type { getWorldSdk } from "../../lib/world-db";
 import { respond } from "../../lib/respond";
+import type { WriteProvenance } from "../../lib/provenance";
 import { quadToNQuad, type QuadRow } from "./nquads";
 
 export type WorldSdk = Awaited<ReturnType<typeof getWorldSdk>>;
@@ -10,6 +11,7 @@ export async function importJsonQuads(
   client: WorldSdk,
   data: string,
   quadsCap: number,
+  provenance?: WriteProvenance,
 ) {
   const items = JSON.parse(data) as QuadRow[];
   if (items.length > quadsCap) {
@@ -30,6 +32,7 @@ export async function importJsonQuads(
       contentType: "application/n-quads",
       data: items.map(quadToNQuad).join(""),
     },
+    ...(provenance && { provenance }),
   });
 
   return respond(c, { imported: { quads: items.length, chunks: 0 } });
@@ -40,6 +43,7 @@ export async function importTextChunks(
   client: WorldSdk,
   data: string,
   quadsCap: number,
+  provenance?: WriteProvenance,
 ) {
   const lines = data
     .split("\n")
@@ -74,6 +78,7 @@ export async function importTextChunks(
       contentType: "application/n-quads",
       data: chunks.map(quadToNQuad).join(""),
     },
+    ...(provenance && { provenance }),
   });
 
   return respond(c, {

@@ -1,7 +1,11 @@
 import type { Env } from "../../env";
 import { getDb, queryOne } from "../../lib/db";
 import { authorize, requireAccess } from "../../lib/auth";
-import type { InferenceSetting } from "../../lib/inference";
+import {
+  getInferenceSetting,
+  type InferenceSetting,
+} from "../../lib/inference";
+import { getProvenanceSetting } from "../../lib/provenance";
 import {
   loadEmbeddingStatuses,
   type EmbeddingStatus,
@@ -29,8 +33,9 @@ export interface WorldRow {
 export function worldResource(
   row: WorldRow,
   embeddingStatus: EmbeddingStatus,
-  inference?: InferenceSetting | null,
+  settings: { inference?: InferenceSetting | null; provenance: boolean },
 ) {
+  const { inference, provenance } = settings;
   return {
     id: row.world_id,
     displayName: row.display_name,
@@ -43,6 +48,7 @@ export function worldResource(
     minScore: row.min_score,
     createTime: row.create_time,
     ...(inference && { inference }),
+    provenance,
     updateTime: row.update_time,
     deleteTime: row.delete_time ?? undefined,
     expireTime: row.expire_time ?? undefined,
@@ -69,6 +75,14 @@ export async function statusFor(
 ): Promise<EmbeddingStatus> {
   const statuses = await loadEmbeddingStatuses(env, [row]);
   return statuses.get(row.world_id) ?? "unconfigured";
+}
+
+/** The world as the API returns it, with its status and settings. */
+export async function loadWorldResource(env: Env, row: WorldRow) {
+  return worldResource(row, await statusFor(env, row), {
+    inference: await getInferenceSetting(env, row.world_id),
+    provenance: await getProvenanceSetting(env, row.world_id),
+  });
 }
 
 export function requireWorldAccess(

@@ -64,7 +64,7 @@ function addProvenance(worldId: string, records: number) {
     "CREATE TABLE IF NOT EXISTS provenance (record_id INTEGER PRIMARY KEY, quad_id TEXT NOT NULL, type TEXT NOT NULL, recorded_at TEXT NOT NULL, writer TEXT, source TEXT, supersedes_quad_id TEXT, world_id TEXT NOT NULL)",
   );
   const insert = db.raw.prepare(
-    "INSERT INTO provenance (quad_id, type, recorded_at, writer, world_id) VALUES (?, 'insertion', '2026-12-02T00:00:00.000Z', 'key-1', ?)",
+    "INSERT INTO provenance (quad_id, type, recorded_at, writer, world_id) VALUES (?, 'write', '2026-12-02T00:00:00.000Z', 'key-1', ?)",
   );
   for (let i = 0; i < records; i++) insert.run(`q2.${i}`, worldId);
 }
