@@ -21,13 +21,7 @@ import {
   WORLD_B,
 } from "./helpers/byok-cleanup-harness";
 
-// vitest.config.ts aliases "@worlds/cloudflare" to a type stub (the package's
-// source tree is not loadable through its public specifier here). This file
-// wants the real engine, so it loads the package entry by path.
-vi.mock(
-  "@worlds/cloudflare",
-  async () => await import("../node_modules/@worlds/cloudflare/src/mod.js"),
-);
+// Runs the real @worlds/cloudflare engine.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
 
 useCleanupHarness();

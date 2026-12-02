@@ -1,3 +1,4 @@
+import type { D1DatabaseLike } from "@worlds/cloudflare";
 import { budgetActive, pending } from "./state";
 
 type D1Database = import("@cloudflare/workers-types").D1Database;
@@ -14,7 +15,10 @@ function rowsWritten(result: unknown): number {
  * `meta.rows_written` of everything it executes (index writes included) under
  * the namespace. flushWriteUsage stores the totals.
  */
-export function meterDatabase(db: D1Database, namespace: string): D1Database {
+export function meterDatabase(
+  db: D1Database,
+  namespace: string,
+): D1DatabaseLike {
   const add = (rows: number) => {
     if (rows > 0 && budgetActive.get(namespace) !== false) {
       pending.set(namespace, (pending.get(namespace) ?? 0) + rows);
@@ -53,5 +57,5 @@ export function meterDatabase(db: D1Database, namespace: string): D1Database {
     },
     exec: (sql: string) => db.exec(sql),
     dump: () => db.dump(),
-  } as unknown as D1Database;
+  } as unknown as D1DatabaseLike;
 }

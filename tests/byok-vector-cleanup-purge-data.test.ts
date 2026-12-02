@@ -14,10 +14,6 @@ import {
 } from "./helpers/byok-cleanup-harness";
 
 // The real engine creates the data-plane tables on first import.
-vi.mock(
-  "@worlds/cloudflare",
-  async () => await import("../node_modules/@worlds/cloudflare/src/mod.js"),
-);
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
 
 useCleanupHarness();

@@ -14,14 +14,9 @@ import {
   WORLD_A,
 } from "./helpers/byok-cleanup-harness";
 
-// Runs the real @worlds/cloudflare engine (see byok-vector-cleanup.test.ts for
-// why it is loaded by path) against a failing embedding provider. Since
-// @worlds/cloudflare 0.15 an embedding failure throws on commit and reindex
-// with nothing written, and the routes answer it with a typed 502.
-vi.mock(
-  "@worlds/cloudflare",
-  async () => await import("../node_modules/@worlds/cloudflare/src/mod.js"),
-);
+// Runs the real @worlds/cloudflare engine against a failing embedding provider.
+// Since @worlds/cloudflare 0.15 an embedding failure throws on commit and
+// reindex with nothing written, and the routes answer it with a typed 502.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
 
 useCleanupHarness();
