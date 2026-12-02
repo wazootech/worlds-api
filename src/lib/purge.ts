@@ -8,10 +8,10 @@ import { cleanupOk, cleanupWorldVectors } from "./embeddings/vectors";
  * them purged. With the single-D1 model, there's no external database to
  * destroy — purging is just marking the metadata row.
  *
- * Before marking a world purged the sweep deletes its vectors, then its quads,
- * chunks (with FTS entries), inference setting and embedding state, in bounded
- * batches. A world with rows left, or any failure, stays pending and is
- * retried by the next sweep.
+ * Before marking a world purged the sweep deletes its vectors, then its
+ * provenance records, chunks (with FTS entries), quads, inference setting and
+ * embedding state, in bounded batches. A world with rows left, or any failure,
+ * stays pending and is retried by the next sweep.
  */
 export async function runPurgeSweep(
   env: Env,
