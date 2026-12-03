@@ -96,6 +96,8 @@ export async function getWorldSdk(
     // Off unless the world opted in. The data plane additionally needs the
     // quads.derived column (a commit fails without it).
     ...(ref.inference?.enabled && { inference: ref.inference }),
+    // Off until the API can say why a write was refused (worlds-api#215).
+    shacl: { enabled: false },
     // The API returns records only, so skip the correction chains.
     ...(ref.provenance && { provenance: { enabled: true, history: false } }),
     ...(windowed && { include: { subjects: options.includeSubjects } }),
