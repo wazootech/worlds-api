@@ -12,6 +12,7 @@ import { respond } from "../../lib/respond";
 import {
   serializeQuadsToJsonLd,
   serializeQuadsToTurtle,
+  termText,
 } from "../../lib/export-serializers";
 import {
   DEFAULT_EXPORT_LIMIT,
@@ -126,18 +127,20 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
       }
       return respond(c, {
         quads: page.map((q) => ({
-          subject: q.subject.value,
+          subject: termText(q.subject),
           predicate: q.predicate.value,
-          object: q.object.value,
+          object: termText(q.object),
           graph:
-            q.graph.termType === "DefaultGraph" ? undefined : q.graph.value,
+            q.graph.termType === "DefaultGraph" ? undefined : termText(q.graph),
         })),
         nextOffset,
       });
     }
     const body =
       fmt === "text/plain"
-        ? page.map((q) => `${q.subject.value}\t${q.object.value}`).join("\n")
+        ? page
+            .map((q) => `${termText(q.subject)}\t${termText(q.object)}`)
+            .join("\n")
         : fmt === "application/trig"
           ? serializeQuadsToTurtle(page)
           : fmt === "application/ld+json"

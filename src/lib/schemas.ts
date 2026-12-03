@@ -379,17 +379,18 @@ export const ImportResponseSchema = z
 export const QuadSchema = z
   .object({
     subject: z.string().openapi({
-      description: "RDF subject URI.",
+      description: "RDF subject URI, or a blank node written as `_:label`.",
     }),
     predicate: z.string().openapi({
       description: "RDF predicate URI.",
     }),
     object: z.string().openapi({
-      description: "RDF object URI or literal value.",
+      description:
+        "RDF object URI, blank node written as `_:label`, or literal value.",
     }),
     graph: z.string().optional().openapi({
       description:
-        "Named graph URI. Null when the quad belongs to the default graph.",
+        "Named graph URI, or a blank node written as `_:label`. Null when the quad belongs to the default graph.",
     }),
   })
   .openapi("Quad");
