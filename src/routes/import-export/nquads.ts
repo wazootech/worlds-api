@@ -23,7 +23,8 @@ function literal(value: string) {
   return `"${value
     .replace(/\\/g, "\\\\")
     .replace(/"/g, '\\"')
-    .replace(/\n/g, "\\n")}"`;
+    .replace(/\n/g, "\\n")
+    .replace(/\r/g, "\\r")}"`;
 }
 
 function isNamedNodeValue(value: string) {
