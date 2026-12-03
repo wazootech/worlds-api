@@ -81,6 +81,8 @@ were never explicitly resolved. This section resolves them:
 - Worlds: `/worlds`, `/worlds/:worldId`
 - Search: `/worlds/:worldId/search`
 - Provenance (per-world, off by default): `/worlds/:worldId/provenance`
+- SHACL shapes (per-world, on by default): put them in the graph
+  `https://wazoo.dev/ns/worlds#shapes`, and a write that breaks them gets a 422
 - Import: `/worlds/:worldId/import`
 - Export: `/worlds/:worldId/export`
 - API keys: `/api-keys`

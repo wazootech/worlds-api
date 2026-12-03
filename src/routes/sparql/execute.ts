@@ -9,6 +9,7 @@ import { restartWindowedPass } from "../../lib/embeddings/store";
 import type { WriteProvenance } from "../../lib/provenance";
 import type { getWorldSdk } from "../../lib/world-db";
 import { respond } from "../../lib/respond";
+import { isShaclError, shaclFailureResponse } from "../../lib/shacl-failure";
 import { materializeBindings, SPARQL_TIMEOUT_MESSAGE } from "./helpers";
 import { reconcileAfterUpdate } from "./reconcile";
 
@@ -86,6 +87,7 @@ export async function executeSparql(
     // client error.
     const embedding = embeddingFailureOf(error);
     if (embedding) return embeddingFailureResponse(c, embedding);
+    if (isShaclError(error)) return shaclFailureResponse(c, error);
     return respond(
       c,
       {

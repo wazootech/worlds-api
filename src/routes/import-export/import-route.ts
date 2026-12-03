@@ -6,6 +6,7 @@ import {
   worldIdParam,
 } from "../../lib/schemas";
 import { EmbeddingFailureResponseSchema } from "../../lib/embeddings/failure";
+import { shaclFailureResponses } from "../../lib/shacl-failure";
 
 export const importRoute = createRoute({
   method: "post",
@@ -43,6 +44,7 @@ export const importRoute = createRoute({
         },
       },
     },
+    ...shaclFailureResponses,
     429: {
       description:
         "The namespace has used its daily database write budget (WRITE_BUDGET_EXCEEDED). Nothing was written; it resets at 00:00 UTC. Reads are unaffected. A 429 EMBEDDING_BUDGET_EXCEEDED means the daily embedding budget ran out during the write; nothing was written.",

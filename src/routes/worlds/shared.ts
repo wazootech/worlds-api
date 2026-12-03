@@ -6,6 +6,7 @@ import {
   type InferenceSetting,
 } from "../../lib/inference";
 import { getProvenanceSetting } from "../../lib/provenance";
+import { getShaclSetting } from "../../lib/shacl";
 import {
   loadEmbeddingStatuses,
   type EmbeddingStatus,
@@ -33,9 +34,13 @@ export interface WorldRow {
 export function worldResource(
   row: WorldRow,
   embeddingStatus: EmbeddingStatus,
-  settings: { inference?: InferenceSetting | null; provenance: boolean },
+  settings: {
+    inference?: InferenceSetting | null;
+    provenance: boolean;
+    shacl: boolean;
+  },
 ) {
-  const { inference, provenance } = settings;
+  const { inference, provenance, shacl } = settings;
   return {
     id: row.world_id,
     displayName: row.display_name,
@@ -49,6 +54,7 @@ export function worldResource(
     createTime: row.create_time,
     ...(inference && { inference }),
     provenance,
+    shacl,
     updateTime: row.update_time,
     deleteTime: row.delete_time ?? undefined,
     expireTime: row.expire_time ?? undefined,
@@ -82,6 +88,7 @@ export async function loadWorldResource(env: Env, row: WorldRow) {
   return worldResource(row, await statusFor(env, row), {
     inference: await getInferenceSetting(env, row.world_id),
     provenance: await getProvenanceSetting(env, row.world_id),
+    shacl: await getShaclSetting(env, row.world_id),
   });
 }
 
