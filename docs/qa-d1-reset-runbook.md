@@ -65,7 +65,7 @@ world_id, found uid`. Dropping `worlds` and `api_keys` fixed it immediately.
 > (it was deleted in merged #93 — [worlds-api#88](https://github.com/wazootech/worlds-api/issues/88)).
 
 The data plane is the opposite. `CONTROL_PLANE_DDL` deliberately excludes it, and
-`@worlds/cloudflare` **asserts rather than migrates**. In `ensureSchema()`:
+`@wazootech/worlds-cloudflare` **asserts rather than migrates**. In `ensureSchema()`:
 
 ```js
 if (existingTables.rows.length > 0) {

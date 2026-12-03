@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { buildSearchResultId } from "@worlds/sqlite/sql-core";
+import { buildSearchResultId } from "@wazootech/worlds-sqlite/sql-core";
 import type { Env } from "../env";
 import { authorize, requireAccess, unauthorized } from "../lib/auth";
 import { SCOPE_DATA_READ } from "../lib/auth";

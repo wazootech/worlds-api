@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { DataFactory } from "@wazoo/sparql-engine/data-model";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import type { Env } from "../env";
 import {
   authorize,

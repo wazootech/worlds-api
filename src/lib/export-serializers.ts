@@ -1,8 +1,8 @@
-import { serializeTurtle } from "@wazoo/sparql-engine";
+import { serializeTurtle } from "@wazootech/sparql-engine";
 import type * as rdfjs from "@rdfjs/types";
 
 /**
- * Serializes quads to Turtle/TriG via @wazoo/sparql-engine.
+ * Serializes quads to Turtle/TriG via @wazootech/sparql-engine.
  * The serializer auto-upgrades Turtle to TriG when named graphs are present.
  *
  * TriG preserves named graphs: each graph becomes a named graph block, and

@@ -1,6 +1,6 @@
-import { createCloudflareWorldsSdk } from "@worlds/cloudflare";
+import { createCloudflareWorldsSdk } from "@wazootech/worlds-cloudflare";
 import { meterDatabase, namespaceWriteBudget } from "./write-budget";
-import type { WorldsSdkInterface } from "@worlds/sdk";
+import type { WorldsSdkInterface } from "@wazootech/worlds-sdk";
 import type { Env } from "../env";
 import { EMBEDDING_DIMENSIONS } from "./embeddings/catalog";
 import { resolveEmbeddingService } from "./embeddings/service";

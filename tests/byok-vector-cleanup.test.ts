@@ -1,7 +1,12 @@
+import { buildSearchResultId } from "@wazootech/worlds-cloudflare";
 import { describe, expect, it, vi } from "vitest";
 import { getWorldState, setWorldState } from "@/lib/embeddings/store";
 import { physicalVectorId } from "@/lib/embeddings/vectors";
-import { clearSdkCache } from "@/lib/world-db";
+import {
+  clearSdkCache,
+  getWorldSdk,
+  resolveWorldDatabase,
+} from "@/lib/world-db";
 import {
   addWorld,
   chunkRows,
@@ -21,28 +26,43 @@ import {
   WORLD_B,
 } from "./helpers/byok-cleanup-harness";
 
-// Runs the real @worlds/cloudflare engine.
+// Runs the real @wazootech/worlds-cloudflare engine.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
 
 useCleanupHarness();
 
 describe("physical vector ids", () => {
-  it("match the installed @worlds/cloudflare VectorizeVectorSearchIndex", async () => {
-    const mod: any =
-      await import("../node_modules/@worlds/cloudflare/src/cloudflare/search-index/vector-search/vectorize-vector-search-index.js");
-    const seen: string[] = [];
-    const index = new mod.VectorizeVectorSearchIndex({
-      worldId: WORLD_A,
-      index: {
-        deleteByIds: async (ids: string[]) => void seen.push(...ids),
-      },
-    });
-    await index.deleteByIds(["result-id-1", "result-id-2"]);
-    expect(seen).toEqual([
-      await physicalVectorId(WORLD_A, "result-id-1"),
-      await physicalVectorId(WORLD_A, "result-id-2"),
-    ]);
-    expect(seen[0]).toMatch(/^v\.[A-Za-z0-9_-]{43}$/);
+  it("match what the installed @wazootech/worlds-cloudflare writes and deletes", async () => {
+    const env = makeEnv();
+    await seedReadyWorld(env);
+
+    // Written by the package: keys are its physical ids, and the metadata
+    // holds the result id and the chunk that cleanup computes them from.
+    const written = [...vectorize.store.entries()];
+    expect(written).toHaveLength(2);
+    for (const [id, { metadata }] of written) {
+      const { subject, predicate, graph, value, result_id } = metadata;
+      expect(
+        await buildSearchResultId({
+          subject: subject!,
+          predicate: predicate!,
+          graph: graph!,
+          text: value!,
+        }),
+      ).toBe(result_id);
+      expect(id).toBe(await physicalVectorId(WORLD_A, result_id!));
+      expect(id).toMatch(/^v\.[A-Za-z0-9_-]{43}$/);
+    }
+
+    // Deleted by the package: a rebuild replaces both vectors. Calling the SDK
+    // directly leaves this repository's own cleanup out of it.
+    const deleteByIds = vi.spyOn(vectorize, "deleteByIds");
+    const ref = await resolveWorldDatabase(env, WORLD_A);
+    const sdk = await getWorldSdk(env, ref!, undefined, { forReindex: true });
+    await sdk.reindex!();
+    expect(deleteByIds.mock.calls.flatMap(([ids]) => ids).sort()).toEqual(
+      written.map(([id]) => id).sort(),
+    );
   });
 });
 

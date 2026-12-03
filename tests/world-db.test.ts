@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createCloudflareWorldsSdk } from "@worlds/cloudflare";
+import { createCloudflareWorldsSdk } from "@wazootech/worlds-cloudflare";
 import {
   clearSdkCache,
   clearSdkCacheForWorld,
@@ -7,7 +7,7 @@ import {
   resolveWorldDatabase,
 } from "@/lib/world-db";
 
-vi.mock("@worlds/cloudflare", () => ({
+vi.mock("@wazootech/worlds-cloudflare", () => ({
   createCloudflareWorldsSdk: vi.fn(),
 }));
 

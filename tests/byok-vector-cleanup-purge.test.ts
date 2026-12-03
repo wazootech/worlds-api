@@ -22,7 +22,7 @@ import {
   WORLD_B,
 } from "./helpers/byok-cleanup-harness";
 
-// Runs the real @worlds/cloudflare engine.
+// Runs the real @wazootech/worlds-cloudflare engine.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
 
 useCleanupHarness();

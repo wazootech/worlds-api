@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { serializeTurtle } from "@wazoo/sparql-engine";
+import { serializeTurtle } from "@wazootech/sparql-engine";
 import type { Env } from "../../env";
 import {
   authorize,

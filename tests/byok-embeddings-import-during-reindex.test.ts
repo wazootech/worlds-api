@@ -14,7 +14,7 @@ import {
 } from "./helpers/byok-embeddings-harness";
 import { setCredential } from "@/lib/embeddings/store";
 
-vi.mock("@worlds/cloudflare", () => ({
+vi.mock("@wazootech/worlds-cloudflare", () => ({
   createCloudflareWorldsSdk: vi.fn(),
 }));
 

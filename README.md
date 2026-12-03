@@ -20,10 +20,10 @@ beta, `wazoo-api` passes `namespace = user.uid`.
 The Wazoo Worlds surface is split into two planes, each with its own auth
 surface and its own client package:
 
-| Plane                 | Service                         | Auth                     | Owns                                                                                                                           | Client                                                                                 |
-| --------------------- | ------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Platform (management) | `wazoo-api` (`api.wazoo.dev`)   | platform tokens (`wzp_`) | accounts, platform tokens, usage/limits/billing, and the _policy facade_ over worlds                                           | `@wazoo/client` (generated from the platform OpenAPI)                                  |
-| Data plane            | `worlds-api` (`data.wazoo.dev`) | world keys (`wzw_`)      | world data in shared Cloudflare D1, metadata, keys, quad/chunk storage, search/SPARQL/import/export/reindex, lifecycle + purge | the generated `@worlds/client` data-plane HTTP client and the embeddable `@worlds/sdk` |
+| Plane                 | Service                         | Auth                     | Owns                                                                                                                           | Client                                                                                                     |
+| --------------------- | ------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Platform (management) | `wazoo-api` (`api.wazoo.dev`)   | platform tokens (`wzp_`) | accounts, platform tokens, usage/limits/billing, and the _policy facade_ over worlds                                           | `@wazootech/client` (generated from the platform OpenAPI)                                                  |
+| Data plane            | `worlds-api` (`data.wazoo.dev`) | world keys (`wzw_`)      | world data in shared Cloudflare D1, metadata, keys, quad/chunk storage, search/SPARQL/import/export/reindex, lifecycle + purge | the generated `@wazootech/worlds-client` data-plane HTTP client and the embeddable `@wazootech/worlds-sdk` |
 
 ### The cut (intentional)
 
@@ -67,11 +67,11 @@ were never explicitly resolved. This section resolves them:
 
 ### Consequences for client packages
 
-- `@wazoo/client` covers the platform plane only (management-plane operations).
+- `@wazootech/client` covers the platform plane only (management-plane operations).
 - The data plane needs its own typed HTTP client generated from this repo's
   OpenAPI document (`GET /openapi.json`), replacing hand-rolled `fetch` in
   consumers such as `wazoo-cli`.
-- `@worlds/sdk` is the embeddable SDK (in-process graph operations over any
+- `@wazootech/worlds-sdk` is the embeddable SDK (in-process graph operations over any
   backend). Its `import`/`export`/`search`/`sparql`/`reindex` methods must stay
   shape-identical with the data-plane HTTP endpoints so the SDK and the HTTP
   client expose one contract.
@@ -127,7 +127,7 @@ resources and uses your own `.dev.vars`; it needs no org credentials. See
 each receive the deployed values.
 
 Worlds API's control-plane DDL is defined in `src/lib/d1-schema.ts`. The
-`@worlds/cloudflare` package owns data-plane tables, indexes, and schema
+`@wazootech/worlds-cloudflare` package owns data-plane tables, indexes, and schema
 compatibility checks. Schema initialization is not an in-place migration; any
 database reset remains a separately approved rollout action.
 

@@ -1,5 +1,6 @@
 import type { Context } from "hono";
-import { parseTurtleQuads } from "@wazoo/sparql-engine";
+import { parseTurtleQuads } from "@wazootech/sparql-engine";
+import { materializeImportQuads } from "@wazootech/worlds-sdk/quad-store";
 import type { WriteProvenance } from "../../lib/provenance";
 import { respond } from "../../lib/respond";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
@@ -13,9 +14,12 @@ export async function importRdf(
   quadsCap: number,
   provenance?: WriteProvenance,
 ) {
-  let quads;
+  // Counts the quads and reports syntax errors. These quads are not stored:
+  // the parser numbers unnamed nodes from b1 in every document, so storing
+  // them would join nodes of unrelated documents.
+  let count: number;
   try {
-    quads = parseTurtleQuads(data);
+    count = parseTurtleQuads(data).length;
   } catch (error) {
     return respond(
       c,
@@ -30,7 +34,7 @@ export async function importRdf(
       400,
     );
   }
-  if (quads.length > quadsCap) {
+  if (count > quadsCap) {
     return respond(
       c,
       {
@@ -42,6 +46,13 @@ export async function importRdf(
       413,
     );
   }
+  // Labels blank nodes per document. Only after the cap, so that a refused
+  // import costs one parse.
+  const quads = await materializeImportQuads({
+    kind: "serialized",
+    contentType: mediaType,
+    data,
+  });
   await client.import({
     source: { kind: "quads", quads },
     ...(provenance && { provenance }),

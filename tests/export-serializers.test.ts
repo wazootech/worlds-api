@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Quad } from "@rdfjs/types";
-import { DataFactory } from "@wazoo/sparql-engine/data-model";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import {
   serializeQuadsToJsonLd,
   serializeQuadsToTurtle,
@@ -55,7 +55,7 @@ describe("serializeQuadsToTurtle", () => {
   });
 
   it("round-trips through the sparql-engine parser", async () => {
-    const { parseTurtleQuads } = await import("@wazoo/sparql-engine");
+    const { parseTurtleQuads } = await import("@wazootech/sparql-engine");
     const quads = sampleQuads();
     const trig = serializeQuadsToTurtle(quads);
     const parsed = Array.from(await parseTurtleQuads(trig));

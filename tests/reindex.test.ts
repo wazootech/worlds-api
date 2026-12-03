@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorldsSdkInterface } from "@worlds/sdk";
+import type { WorldsSdkInterface } from "@wazootech/worlds-sdk";
 import app from "@/app";
 import {
   clearSdkCacheForWorld,

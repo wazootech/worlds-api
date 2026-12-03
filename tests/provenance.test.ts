@@ -11,7 +11,7 @@ import {
 } from "./helpers/byok-cleanup-harness";
 import { readJson, type ErrorBody } from "./helpers/json";
 
-// Runs the real @worlds/cloudflare engine.
+// Runs the real @wazootech/worlds-cloudflare engine.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
 
 useCleanupHarness();

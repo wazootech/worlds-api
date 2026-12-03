@@ -3,7 +3,7 @@ import { execute, getDb, now, query, queryOne } from "./db";
 
 /**
  * Per-world OWL 2 RL inference setting (control plane). Mirrors the data-plane
- * `InferenceOptions` of @worlds/cloudflare. A world with no row has inference
+ * `InferenceOptions` of @wazootech/worlds-cloudflare. A world with no row has inference
  * off, so the setting is additive: existing worlds and databases are unchanged.
  */
 export interface InferenceSetting {

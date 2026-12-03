@@ -4,7 +4,7 @@ import type { D1Database } from "@cloudflare/workers-types";
  * Control-plane D1 schema for worlds-api.
  *
  * RDF quads, search chunks, FTS tables, and their indexes are data-plane
- * objects owned and initialized by @worlds/cloudflare.
+ * objects owned and initialized by @wazootech/worlds-cloudflare.
  */
 export const CONTROL_PLANE_DDL = [
   `CREATE TABLE IF NOT EXISTS worlds (
@@ -83,7 +83,7 @@ export const CONTROL_PLANE_DDL = [
   // so the existing CREATE TABLE IF NOT EXISTS mechanism applies it with no
   // ALTER. A missing row means inference is off. This is the control-plane
   // flag only; the data plane additionally needs quads.derived (see
-  // @worlds/cloudflare migrations/0001-quads-derived-column.sql).
+  // worlds-cloudflare repository: migrations/0001-quads-derived-column.sql).
   `CREATE TABLE IF NOT EXISTS world_inference (
     world_id TEXT NOT NULL PRIMARY KEY,
     enabled INTEGER NOT NULL DEFAULT 0,
@@ -92,7 +92,7 @@ export const CONTROL_PLANE_DDL = [
     update_time TEXT NOT NULL
   )`,
   // Per-world provenance setting. A missing row means provenance is off. The
-  // records themselves are a data-plane table that @worlds/cloudflare creates.
+  // records themselves are a data-plane table that @wazootech/worlds-cloudflare creates.
   `CREATE TABLE IF NOT EXISTS world_provenance (
     world_id TEXT NOT NULL PRIMARY KEY,
     enabled INTEGER NOT NULL DEFAULT 0,
@@ -250,7 +250,7 @@ export async function assertControlPlaneSchema(db: D1Database): Promise<void> {
   }
 }
 
-/** @deprecated Data-plane tables are owned by @worlds/cloudflare. */
+/** @deprecated Data-plane tables are owned by @wazootech/worlds-cloudflare. */
 export const PER_WORLD_DDL: string[] = [];
 
 /** @deprecated Data-plane schema initialization is performed by the SDK factory. */

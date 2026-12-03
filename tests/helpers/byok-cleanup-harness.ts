@@ -14,7 +14,7 @@ import { createSqliteD1, type SqliteD1 } from "./sqlite-d1";
 /**
  * Shared fixtures for the byok vector-cleanup tests: a sqlite-backed D1 shim, an
  * in-memory Vectorize and a fake OpenAI. The calling test files declare the
- * `@worlds/cloudflare` vi.mock (see byok-vector-cleanup.test.ts) and call
+ * `@wazootech/worlds-cloudflare` vi.mock (see byok-vector-cleanup.test.ts) and call
  * useCleanupHarness(). `db`, `vectorize`, `kek` and `fetchMock` are live
  * bindings, reassigned by the hooks.
  */
