@@ -42,6 +42,18 @@ beforeEach(async () => {
 });
 
 describe("the SPARQL engine behind the API", () => {
+  it("runs patterns, and says so when one is not supported", async () => {
+    const find = (pattern: string) =>
+      `SELECT ?x { :odd :n ?n FILTER(REGEX(?n, "${pattern}", "i"))
+        BIND(REPLACE(?n, "(e+)$", "<$1>") AS ?x) }`;
+    expect(await select(find("^TH"))).toEqual(["thr<ee>"]);
+
+    const res = await run(find("th(?=ree)"));
+    expect(res.status).toBe(400);
+    const { error } = await readJson<ErrorBody>(res);
+    expect(error.message).toContain('"th(?=ree)" is not supported');
+  });
+
   it("keeps blank nodes from different isolates apart", async () => {
     for (const name of ["Ann", "Bob"]) {
       clearSdkCache(); // a new isolate starts with a new engine
