@@ -181,18 +181,18 @@ importers:
       '@std/ulid':
         specifier: npm:@jsr/std__ulid@^1.0.0
         version: '@jsr/std__ulid@1.0.0'
-      '@wazoo/sparql-engine':
-        specifier: npm:@jsr/wazoo__sparql-engine@^0.5.7
-        version: '@jsr/wazoo__sparql-engine@0.5.7'
-      '@worlds/cloudflare':
-        specifier: npm:@jsr/worlds__cloudflare@^0.15.5
-        version: '@jsr/worlds__cloudflare@0.15.5(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)'
-      '@worlds/sdk':
-        specifier: npm:@jsr/worlds__sdk@^0.11.2
-        version: '@jsr/worlds__sdk@0.11.2(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)'
-      '@worlds/sqlite':
-        specifier: npm:@jsr/worlds__sqlite@^0.8.1
-        version: '@jsr/worlds__sqlite@0.8.2(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)'
+      '@wazootech/sparql-engine':
+        specifier: ^0.5.9
+        version: 0.5.9
+      '@wazootech/worlds-cloudflare':
+        specifier: ^0.15.6
+        version: 0.15.6(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(ws@8.21.0)
+      '@wazootech/worlds-sdk':
+        specifier: ^0.11.4
+        version: 0.11.4(seedrandom@3.0.5)
+      '@wazootech/worlds-sqlite':
+        specifier: ^0.8.4
+        version: 0.8.4(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(ws@8.21.0)
       hono:
         specifier: ^4.10.3
         version: 4.12.31
@@ -749,35 +749,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.9':
     resolution: {integrity: sha512-3Belt6tdc8bPgAtbcmdtNJlirVoTmEb5e2gC94PnkwEW9jI6CAHUeoG85tjWP5WquqfavoMtMwiG4P926ZKKuQ==}
 
-  '@jsr/std__encoding@1.0.11':
-    resolution: {integrity: sha512-4SmW8WXf4x4FjkxVpxbir06QYwxw/h/2+RU5A66iKXbJC9WAYCICZkH01mcOGj8FgSitF/lSTlT585RZfo8Ukg==, tarball: https://npm.jsr.io/~/11/@jsr/std__encoding/1.0.11.tgz}
-
-  '@jsr/std__internal@1.0.14':
-    resolution: {integrity: sha512-JT8b/t40WcR9q0GDwRZUooY7aXeXnFal8iidE/5TckdAFtvpVAsaJ71/Xgf1SfoChs41s6CZkuCYM8toaNgdvA==, tarball: https://npm.jsr.io/~/11/@jsr/std__internal/1.0.14.tgz}
-
-  '@jsr/std__path@1.1.6':
-    resolution: {integrity: sha512-H1Cmg6z8jFyIsQbVV+vZB4eOx4k6Qg8lyUM6l7nZysj5MZumg89kb0M1bsPBTGQis3fw6mJFkJELo5+AK6oCFA==, tarball: https://npm.jsr.io/~/11/@jsr/std__path/1.1.6.tgz}
-
   '@jsr/std__ulid@1.0.0':
     resolution: {integrity: sha512-RvVolUwRoFtoSuYZROBmhCYEIuI4xsxeHjGGbJQZVDCBnDBJwfm16vOJyE1Va9+BnTl1iW7o1nCloBI+EQAWVg==, tarball: https://npm.jsr.io/~/11/@jsr/std__ulid/1.0.0.tgz}
-
-  '@jsr/wazoo__reasoner@0.4.2':
-    resolution: {integrity: sha512-DcuUViw6I55r8GTLBm+4pNmkPiQGNwvGe0+gbJ9t0v3ZVo8xj2SfPT1u3iq8cqjvpmiDnAoRz+zMJVmBs8Hfdg==, tarball: https://npm.jsr.io/~/11/@jsr/wazoo__reasoner/0.4.2.tgz}
-
-  '@jsr/wazoo__sparql-engine@0.5.7':
-    resolution: {integrity: sha512-eS+3Zb+kb+72FBb1CsRkyBoRgch8th6uksiH5ZvAH/TlSRVhUs97wP8fAefu7Mgmei3WIRgmmvF8JfA5xz0yjA==, tarball: https://npm.jsr.io/~/11/@jsr/wazoo__sparql-engine/0.5.7.tgz}
-
-  '@jsr/worlds__client@0.8.0':
-    resolution: {integrity: sha512-1WW20mdVOCOcLrU0J16/9AH9nLpMd1oNqzjKI2DrseVIXlbDQaBPCT2VMSUJxRf3EADqPOkhvg0+94u/To/MLA==, tarball: https://npm.jsr.io/~/11/@jsr/worlds__client/0.8.0.tgz}
-
-  '@jsr/worlds__cloudflare@0.15.5':
-    resolution: {integrity: sha512-Pba4fSLChOuhejgFlU10PmBddtM91rxXw0o5FVVjnFIY5bELr2clsbN5eaOibWGv9z0gaNufO4T6jx3toMfq6g==, tarball: https://npm.jsr.io/~/11/@jsr/worlds__cloudflare/0.15.5.tgz}
-
-  '@jsr/worlds__sdk@0.11.2':
-    resolution: {integrity: sha512-XO4hRp2QmLiq2q4Yl173Nl+/5TcGs60hg/OEtplvXWz2sXfOl5ObBaut700eSX+L7A9QemzG/g5s5VQrh+wHsw==, tarball: https://npm.jsr.io/~/11/@jsr/worlds__sdk/0.11.2.tgz}
-
-  '@jsr/worlds__sqlite@0.8.2':
-    resolution: {integrity: sha512-u4hPixxKrmzU6Au+iUEBl1nqHHLohqaHPK+8yI0xyxnGvc3VCJcZGNhavsCeNtut+wdiz/fPFp/c+WAzTlGL2Q==, tarball: https://npm.jsr.io/~/11/@jsr/worlds__sqlite/0.8.2.tgz}
 
   '@keyv/bigmap@1.3.1':
     resolution: {integrity: sha512-WbzE9sdmQtKy8vrNPa9BRnwZh5UF4s1KTmSK0KUVLo3eff5BlQNNWDnFOouNpKfPKDnms9xynJjsMYjMaT/aFQ==}
@@ -996,9 +969,6 @@ packages:
   '@types/long@4.0.2':
     resolution: {integrity: sha512-MqTGEo5bj5t157U6fA/BiDynNkn0YknVdh48CMPkTSpFTVmvao5UQmm7uEF6xBEo7qIMAlY/JSleYaE6VOdpaA==}
 
-  '@types/n3@1.26.1':
-    resolution: {integrity: sha512-TilYHzpU6ecXVJAbV+6o17Z8ZkWLWx6ZJD3IluaU4RiGHxqjU2or9fopxFHS6iXS6qcl5Mg1K3wSx9L8xxJaJQ==}
-
   '@types/node-fetch@2.6.13':
     resolution: {integrity: sha512-QGpRVpzSaUs30JBSGPjOg4Uveu384erbHBoT1zeONvyCfwQxIkUshLAOqN/k9EjGviPRmWTTe6aH2qySWKTVSw==}
 
@@ -1114,6 +1084,30 @@ packages:
 
   '@vitest/utils@4.1.10':
     resolution: {integrity: sha512-fy9am/HWxbaGt/Sawrp90vt6Y6jQwf1RX77cz3uwoJwJVMli/e1IEwRPnMNJ7vKfPTwo0diXifkpPvwH9v7nGA==}
+
+  '@wazootech/reasoner@0.4.4':
+    resolution: {integrity: sha512-bUG5zPvNMdAXCGqusUwuaG+eeo5G8hk0EAP0XZ2uc0xMAR/W3/Na+y27+zKSACo6Dh40XzKeSizIJN12TvjxTw==}
+    engines: {node: '>=22'}
+
+  '@wazootech/sparql-engine@0.5.9':
+    resolution: {integrity: sha512-upKry2iN1tJIUT/ZWdW9p4XbMwxJ/Pz3aR5ZZW2a0TgzzRWTMfjtjO0Nm+Zor0p1nA7i45XjTjk5b3hHhdzBaA==}
+    engines: {node: '>=22'}
+
+  '@wazootech/worlds-client@0.8.2':
+    resolution: {integrity: sha512-BaWRyr0Safdz7b7jwNVsuGvOUWNyZTFUBbHC0RHLtGlspw0HPq0vywwcqD/AvJLsi25AGt1XB9kilziLpcfVCQ==}
+    engines: {node: '>=22'}
+
+  '@wazootech/worlds-cloudflare@0.15.6':
+    resolution: {integrity: sha512-ij9flsTrxaUxivQP1a2Rz/F8B0Q/0upf5G2SqbtD1KQ3q/A6CD4+Vb4EuCV/klOvz7It2WwGgKNfHRL9juItiQ==}
+    engines: {node: '>=22.13'}
+
+  '@wazootech/worlds-sdk@0.11.4':
+    resolution: {integrity: sha512-DklK0F0OoCoLWhcVnKjfSBn6ipvz/CjeHRDzfkkee3rm0Z4tvsgLGcbNrl9qczcuoPwwVhr76iwkqWW1H4XuIw==}
+    engines: {node: '>=22'}
+
+  '@wazootech/worlds-sqlite@0.8.4':
+    resolution: {integrity: sha512-kD3nh79xdT8u+cl/uf43Fp8iE6pjwZCax1E93D8m02Bb1YWACWGMHNzb9eD9nVB2binUeADKQ0DL2qSpdzlQjw==}
+    engines: {node: '>=22.13'}
 
   '@webgpu/types@0.1.38':
     resolution: {integrity: sha512-7LrhVKz2PRh+DD7+S+PVaFd5HxaWQvoMqBbsV9fNJO1pjUs1P8bM2vQVNfk+3URTqbuTI7gkXi0rfsN0IadoBA==}
@@ -2440,73 +2434,7 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
 
-  '@jsr/std__encoding@1.0.11': {}
-
-  '@jsr/std__internal@1.0.14': {}
-
-  '@jsr/std__path@1.1.6':
-    dependencies:
-      '@jsr/std__internal': 1.0.14
-
   '@jsr/std__ulid@1.0.0': {}
-
-  '@jsr/wazoo__reasoner@0.4.2':
-    dependencies:
-      '@jsr/wazoo__sparql-engine': 0.5.7
-      '@rdfjs/types': 2.0.1
-
-  '@jsr/wazoo__sparql-engine@0.5.7':
-    dependencies:
-      '@rdfjs/types': 2.0.1
-
-  '@jsr/worlds__client@0.8.0': {}
-
-  '@jsr/worlds__cloudflare@0.15.5(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)':
-    dependencies:
-      '@jsr/wazoo__reasoner': 0.4.2
-      '@jsr/wazoo__sparql-engine': 0.5.7
-      '@jsr/worlds__sdk': 0.11.2(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)
-      '@jsr/worlds__sqlite': 0.8.2(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)
-      '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))
-      '@rdfjs/types': 2.0.1
-    transitivePeerDependencies:
-      - '@langchain/core'
-      - '@tensorflow/tfjs-core'
-      - encoding
-      - seedrandom
-      - zod
-
-  '@jsr/worlds__sdk@0.11.2(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)':
-    dependencies:
-      '@jsr/std__encoding': 1.0.11
-      '@jsr/std__path': 1.1.6
-      '@jsr/wazoo__sparql-engine': 0.5.7
-      '@jsr/worlds__client': 0.8.0
-      '@rdfjs/types': 2.0.1
-      '@tensorflow/tfjs': 4.22.0(seedrandom@3.0.5)
-      '@tensorflow/tfjs-backend-wasm': 4.22.0(@tensorflow/tfjs-core@4.22.0)
-      '@types/n3': 1.26.1
-      ai: 6.0.264(zod@4.4.3)
-      n3: 2.13.12
-    transitivePeerDependencies:
-      - '@tensorflow/tfjs-core'
-      - encoding
-      - seedrandom
-      - zod
-
-  '@jsr/worlds__sqlite@0.8.2(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)':
-    dependencies:
-      '@jsr/wazoo__sparql-engine': 0.5.7
-      '@jsr/worlds__sdk': 0.11.2(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)(zod@4.4.3)
-      '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))
-      '@rdfjs/types': 2.0.1
-      sqlite-vec: 0.1.9
-    transitivePeerDependencies:
-      - '@langchain/core'
-      - '@tensorflow/tfjs-core'
-      - encoding
-      - seedrandom
-      - zod
 
   '@keyv/bigmap@1.3.1(keyv@5.6.0)':
     dependencies:
@@ -2710,11 +2638,6 @@ snapshots:
 
   '@types/long@4.0.2': {}
 
-  '@types/n3@1.26.1':
-    dependencies:
-      '@rdfjs/types': 2.0.1
-      '@types/node': 26.1.1
-
   '@types/node-fetch@2.6.13':
     dependencies:
       '@types/node': 26.1.1
@@ -2877,6 +2800,67 @@ snapshots:
       '@vitest/pretty-format': 4.1.10
       convert-source-map: 2.0.0
       tinyrainbow: 3.1.0
+
+  '@wazootech/reasoner@0.4.4':
+    dependencies:
+      '@rdfjs/types': 2.0.1
+      '@wazootech/sparql-engine': 0.5.9
+
+  '@wazootech/sparql-engine@0.5.9':
+    dependencies:
+      '@rdfjs/types': 2.0.1
+
+  '@wazootech/worlds-client@0.8.2': {}
+
+  '@wazootech/worlds-cloudflare@0.15.6(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(ws@8.21.0)':
+    dependencies:
+      '@langchain/core': 1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))
+      '@rdfjs/types': 2.0.1
+      '@wazootech/reasoner': 0.4.4
+      '@wazootech/sparql-engine': 0.5.9
+      '@wazootech/worlds-sdk': 0.11.4(seedrandom@3.0.5)
+      '@wazootech/worlds-sqlite': 0.8.4(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(ws@8.21.0)
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+      - '@opentelemetry/exporter-trace-otlp-proto'
+      - '@opentelemetry/sdk-trace-base'
+      - encoding
+      - openai
+      - seedrandom
+      - ws
+
+  '@wazootech/worlds-sdk@0.11.4(seedrandom@3.0.5)':
+    dependencies:
+      '@rdfjs/types': 2.0.1
+      '@tensorflow/tfjs': 4.22.0(seedrandom@3.0.5)
+      '@tensorflow/tfjs-backend-wasm': 4.22.0(@tensorflow/tfjs-core@4.22.0)
+      '@tensorflow/tfjs-core': 4.22.0
+      '@wazootech/sparql-engine': 0.5.9
+      '@wazootech/worlds-client': 0.8.2
+      ai: 6.0.264(zod@4.4.3)
+      n3: 2.13.12
+      zod: 4.4.3
+    transitivePeerDependencies:
+      - encoding
+      - seedrandom
+
+  '@wazootech/worlds-sqlite@0.8.4(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(ws@8.21.0)':
+    dependencies:
+      '@langchain/core': 1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))
+      '@rdfjs/types': 2.0.1
+      '@wazootech/sparql-engine': 0.5.9
+      '@wazootech/worlds-sdk': 0.11.4(seedrandom@3.0.5)
+      sqlite-vec: 0.1.9
+    transitivePeerDependencies:
+      - '@opentelemetry/api'
+      - '@opentelemetry/exporter-trace-otlp-proto'
+      - '@opentelemetry/sdk-trace-base'
+      - encoding
+      - openai
+      - seedrandom
+      - ws
 
   '@webgpu/types@0.1.38': {}
 

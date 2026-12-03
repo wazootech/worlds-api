@@ -33,7 +33,7 @@ import {
   WORLD_A,
 } from "./helpers/byok-embeddings-harness";
 
-vi.mock("@worlds/cloudflare", () => ({
+vi.mock("@wazootech/worlds-cloudflare", () => ({
   createCloudflareWorldsSdk: vi.fn(),
 }));
 

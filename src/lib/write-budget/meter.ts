@@ -1,4 +1,4 @@
-import type { D1DatabaseLike } from "@worlds/cloudflare";
+import type { D1DatabaseLike } from "@wazootech/worlds-cloudflare";
 import { budgetActive, pending } from "./state";
 
 type D1Database = import("@cloudflare/workers-types").D1Database;

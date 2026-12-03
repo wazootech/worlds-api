@@ -20,13 +20,13 @@ import {
   WORLD_A,
 } from "./helpers/byok-embeddings-harness";
 
-vi.mock("@worlds/cloudflare", () => ({
+vi.mock("@wazootech/worlds-cloudflare", () => ({
   createCloudflareWorldsSdk: vi.fn(),
 }));
 
 useEmbeddingsHarness();
 
-// @worlds/cloudflare (worlds-cloudflare#91, released in 0.15) throws when the
+// @wazootech/worlds-cloudflare (worlds-cloudflare#91, released in 0.15) throws when the
 // embedding service fails, before writing anything. These tests stand in for
 // it with a stub SDK that throws what the shared core throws: its
 // "failed to vectorize literal chunk blocks" wrapper around our EmbeddingError.

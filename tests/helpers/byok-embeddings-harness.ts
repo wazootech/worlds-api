@@ -1,5 +1,5 @@
 import { afterEach, beforeAll, beforeEach, vi } from "vitest";
-import { createCloudflareWorldsSdk } from "@worlds/cloudflare";
+import { createCloudflareWorldsSdk } from "@wazootech/worlds-cloudflare";
 import app from "@/app";
 import type { Env } from "@/env";
 import { sha256Hex } from "@/lib/crypto";
@@ -10,7 +10,7 @@ import { createSqliteD1, type SqliteD1 } from "./sqlite-d1";
 
 /**
  * Shared fixtures for the byok-embeddings tests. The calling test files declare
- * the `@worlds/cloudflare` vi.mock and call useEmbeddingsHarness(). `db`, `kek1`
+ * the `@wazootech/worlds-cloudflare` vi.mock and call useEmbeddingsHarness(). `db`, `kek1`
  * and `kek2` are live bindings, assigned by the hooks.
  */
 export const createSdkMock = vi.mocked(createCloudflareWorldsSdk);

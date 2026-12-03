@@ -127,7 +127,7 @@ only the data-plane tables left `/ready` returning 503 with
 `missing columns: world_id; legacy columns present: uid`.
 
 The data plane behaves the same way but in the opposite direction.
-`@worlds/cloudflare` **asserts rather than migrates** — if `quads`/`chunks` exist
+`@wazootech/worlds-cloudflare` **asserts rather than migrates** — if `quads`/`chunks` exist
 it validates them and throws; if they are absent it creates them from its own DDL
 and stamps the version. Its own error text says:
 
@@ -413,7 +413,7 @@ route to the target schema.
   "what is wrong today" table is **stale**; QA was reset on 2026-09-30 and is green.
 - Tracking: [wazootech/workspace#152](https://github.com/wazootech/workspace/issues/152)
 - DDL source of truth: `src/lib/d1-schema.ts` (`CONTROL_PLANE_DDL`)
-- Data-plane objects are owned by `@worlds/cloudflare`
+- Data-plane objects are owned by `@wazootech/worlds-cloudflare`
 - [`worlds-api#91`](https://github.com/wazootech/worlds-api/pull/91) (canonical
   world identity) is **open, draft, and currently CONFLICTING**. The reset in this
   runbook is deliberately scoped so it does not depend on #91 merging.

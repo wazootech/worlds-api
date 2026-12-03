@@ -1,4 +1,4 @@
-import { SparqlParser } from "@wazoo/sparql-engine/parser";
+import { SparqlParser } from "@wazootech/sparql-engine/parser";
 
 /**
  * The engine rejects timeouts with this exact message (WazooSparqlEngine's

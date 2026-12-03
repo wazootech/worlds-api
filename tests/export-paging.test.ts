@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorldsSdkInterface } from "@worlds/sdk";
+import type { WorldsSdkInterface } from "@wazootech/worlds-sdk";
 import app from "@/app";
 import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
-import { DataFactory } from "@wazoo/sparql-engine/data-model";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
 
 const { namedNode, literal, quad, defaultGraph } = DataFactory;
 

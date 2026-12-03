@@ -14,8 +14,8 @@ import {
   WORLD_A,
 } from "./helpers/byok-cleanup-harness";
 
-// Runs the real @worlds/cloudflare engine against a failing embedding provider.
-// Since @worlds/cloudflare 0.15 an embedding failure throws on commit and
+// Runs the real @wazootech/worlds-cloudflare engine against a failing embedding provider.
+// Since @wazootech/worlds-cloudflare 0.15 an embedding failure throws on commit and
 // reindex with nothing written, and the routes answer it with a typed 502.
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
 
@@ -35,7 +35,7 @@ async function expectEmbeddingFailed(res: Response) {
   expect(body.error.reason).toBe("bad_request");
 }
 
-describe("embedding outage against the real @worlds/cloudflare", () => {
+describe("embedding outage against the real @wazootech/worlds-cloudflare", () => {
   it("import answers 502, writes nothing, keeps the world ready", async () => {
     const env = makeEnv();
     await seedReadyWorld(env);

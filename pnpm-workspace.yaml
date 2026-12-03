@@ -7,8 +7,7 @@ allowBuilds:
   sharp: false
   # core-js's postinstall only prints a funding banner.
   core-js: false
-# pnpm 12 skips releases younger than a day. Our own JSR packages are
+# pnpm 12 skips releases younger than a day. Our own packages are
 # consumed right after they publish, so they bypass that delay.
 minimumReleaseAgeExclude:
-  - '@jsr/wazoo__*'
-  - '@jsr/worlds__*'
+  - "@wazootech/*"

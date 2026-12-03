@@ -10,7 +10,7 @@ import {
 } from "./helpers/write-budget-harness";
 
 const mocks = vi.hoisted(() => ({ backfillInference: vi.fn() }));
-vi.mock("@worlds/cloudflare", () => ({
+vi.mock("@wazootech/worlds-cloudflare", () => ({
   backfillInference: mocks.backfillInference,
 }));
 vi.mock("@/lib/world-db", () => ({

@@ -7,7 +7,7 @@ const mocks = vi.hoisted(() => ({
   resolveWorldDatabase: vi.fn(),
 }));
 
-vi.mock("@worlds/cloudflare", () => ({
+vi.mock("@wazootech/worlds-cloudflare", () => ({
   backfillInference: mocks.backfillInference,
 }));
 vi.mock("@/lib/world-db", () => ({

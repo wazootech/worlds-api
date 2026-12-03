@@ -1,7 +1,7 @@
 /**
  * Physical Vectorize id of a chunk vector.
  *
- * `@worlds/cloudflare` does not export its VectorizeVectorSearchIndex from any
+ * `@wazootech/worlds-cloudflare` does not export its VectorizeVectorSearchIndex from any
  * public entry point, so this mirrors its private `physicalId`: vectors are
  * namespaced per world (two worlds holding the same text must not share or
  * delete each other's vectors) and, since Vectorize caps ids at 64 bytes,

@@ -4,7 +4,7 @@ import { respond } from "../respond";
 import { EmbeddingError, type EmbeddingErrorCode } from "./errors";
 
 /**
- * `@worlds/cloudflare` throws when the embedding service fails or returns
+ * `@wazootech/worlds-cloudflare` throws when the embedding service fails or returns
  * vectors of the wrong length, before anything is written (worlds-cloudflare#91).
  * The SDK wraps the embedder's own error ("failed to vectorize literal chunk
  * blocks", cause = our EmbeddingError), but a wrong-length vector has no typed

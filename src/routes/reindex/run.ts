@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import type { ReindexResponse } from "@worlds/sdk/search-index";
+import type { ReindexResponse } from "@wazootech/worlds-sdk/search-index";
 import type { Env } from "../../env";
 import {
   clearSdkCacheForWorld,
