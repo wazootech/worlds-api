@@ -1,5 +1,6 @@
 import type { Context } from "hono";
 import type { getWorldSdk } from "../../lib/world-db";
+import { sha256Hex } from "../../lib/crypto";
 import { respond } from "../../lib/respond";
 import type { WriteProvenance } from "../../lib/provenance";
 import { quadToNQuad, type QuadRow } from "./nquads";
@@ -63,12 +64,15 @@ export async function importTextChunks(
     );
   }
 
+  // Named after the document's text and the line's place, as the SDK labels
+  // blank nodes: the same text again adds nothing, and two texts share no item.
+  const document = (await sha256Hex(data)).slice(0, 32);
   const chunks = lines.map((text, index) => {
     return {
-      subject: `urn:wazoo:chunk:${index}`,
+      subject: `urn:wazoo:chunk:${document}:${index}`,
       predicate: "http://schema.org/text",
       object: text,
-      graph: `urn:wazoo:import:${index}`,
+      graph: `urn:wazoo:import:${document}:${index}`,
     };
   });
 

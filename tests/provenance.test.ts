@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { sha256Hex } from "@/lib/crypto";
 import {
   addApiKey,
   addWorld,
@@ -161,9 +162,11 @@ describe("recording writes", () => {
     const json = JSON.stringify([
       { subject: CAR, predicate: COLOR, object: "red" },
     ]);
+    const line = "a line of text";
+    const chunk = `urn:wazoo:chunk:${(await sha256Hex(line)).slice(0, 32)}:0`;
     for (const [data, contentType, subject] of [
       [json, "application/json", CAR],
-      ["a line of text", "text/plain", "urn:wazoo:chunk:0"],
+      [line, "text/plain", chunk],
     ]) {
       const res = await call("feed-token", `${WORLD_A}/import`, {
         data,
