@@ -66,6 +66,11 @@ const canonicalSchema = {
     { name: "enabled", pk: 0 },
     { name: "update_time", pk: 0 },
   ],
+  world_shacl: [
+    { name: "world_id", pk: 1 },
+    { name: "enabled", pk: 0 },
+    { name: "update_time", pk: 0 },
+  ],
 };
 
 function makeDb(

@@ -11,6 +11,7 @@ import {
 } from "../../lib/auth";
 import { loadInferenceSettings } from "../../lib/inference";
 import { loadProvenanceWorlds } from "../../lib/provenance";
+import { loadUncheckedWorlds } from "../../lib/shacl";
 import { loadEmbeddingStatuses } from "../../lib/embeddings/store";
 import { respond } from "../../lib/respond";
 import { getRoute, listRoute } from "./routes-read";
@@ -48,11 +49,13 @@ export function registerListWorlds(app: OpenAPIHono<{ Bindings: Env }>) {
     const namespace = auth.admin ? undefined : auth.namespace!;
     const inference = await loadInferenceSettings(env, namespace);
     const provenance = await loadProvenanceWorlds(env, namespace);
+    const unchecked = await loadUncheckedWorlds(env, namespace);
     return respond(c, {
       worlds: (rows ?? []).map((row) =>
         worldResource(row, statuses.get(row.world_id) ?? "unconfigured", {
           inference: inference.get(row.world_id),
           provenance: provenance.has(row.world_id),
+          shacl: !unchecked.has(row.world_id),
         }),
       ),
     });

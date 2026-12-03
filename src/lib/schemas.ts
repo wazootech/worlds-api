@@ -85,6 +85,10 @@ export const WorldResourceSchema = z
       description:
         "Whether the world records when each fact was written or removed, by which API key and from what source. Read the records with POST /worlds/{worldId}/provenance.",
     }),
+    shacl: z.boolean().openapi({
+      description:
+        "Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://wazoo.dev/ns/worlds#shapes. On by default, and without effect while the world has no shapes.",
+    }),
     createTime: z.string().openapi({
       description: "ISO 8601 timestamp when the world was created.",
     }),
@@ -131,6 +135,10 @@ export const CreateWorldRequestSchema = z
       description:
         "Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses.",
     }),
+    shacl: z.boolean().optional().openapi({
+      description:
+        "Check writes against the world's SHACL shapes. On when omitted. Turn it off for a world whose data is already checked elsewhere.",
+    }),
   })
   .openapi("CreateWorldRequest");
 
@@ -159,6 +167,10 @@ export const UpdateWorldRequestSchema = z
     provenance: z.boolean().optional().openapi({
       description:
         "Turns provenance recording on or off. Facts written while it is off never get records. Turning it off keeps the existing records, but they cannot be read until it is on again.",
+    }),
+    shacl: z.boolean().optional().openapi({
+      description:
+        "Turns checking writes against the world's SHACL shapes on or off. Turning it on does not check facts that are already stored.",
     }),
   })
   .openapi("UpdateWorldRequest");

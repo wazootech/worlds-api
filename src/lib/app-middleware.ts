@@ -12,6 +12,7 @@ import {
   embeddingFailureOf,
   embeddingFailureResponse,
 } from "./embeddings/failure";
+import { isShaclError, shaclFailureResponse } from "./shacl-failure";
 import { flushWriteUsage } from "./write-budget";
 
 type AppEnv = { Bindings: Env };
@@ -56,11 +57,15 @@ export const rateLimitMiddleware: MiddlewareHandler<AppEnv> = async (
 };
 
 export const onAppError: ErrorHandler<AppEnv> = (err, c) => {
-  console.error(err);
+  // An import the world's shapes refused is the caller's to fix. Not logged: the
+  // error repeats stored facts.
+  const refused = isShaclError(err);
+  if (!refused) console.error(err);
   const origin = allowedOrigin(c);
   if (origin) c.header("Access-Control-Allow-Origin", origin);
   c.header("Access-Control-Allow-Headers", "*");
   c.header("Access-Control-Allow-Methods", "*");
+  if (refused) return shaclFailureResponse(c, err);
   const message = err instanceof Error ? err.message : String(err);
   if (
     err instanceof SyntaxError ||

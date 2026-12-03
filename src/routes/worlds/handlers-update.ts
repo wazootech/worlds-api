@@ -5,6 +5,7 @@ import { authorize, SCOPE_DATA_WRITE } from "../../lib/auth";
 import { clearSdkCacheForWorld } from "../../lib/world-db";
 import { setInferenceSetting } from "../../lib/inference";
 import { setProvenanceSetting } from "../../lib/provenance";
+import { setShaclSetting } from "../../lib/shacl";
 import {
   getCredentialForModel,
   setWorldState,
@@ -92,7 +93,8 @@ export function registerUpdateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     if (
       setClauses.length === 0 &&
       body.inference === undefined &&
-      body.provenance === undefined
+      body.provenance === undefined &&
+      body.shacl === undefined
     ) {
       return respond(
         c,
@@ -119,6 +121,9 @@ export function registerUpdateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     }
     if (body.provenance !== undefined) {
       await setProvenanceSetting(env, worldId, body.provenance);
+    }
+    if (body.shacl !== undefined) {
+      await setShaclSetting(env, worldId, body.shacl);
     }
 
     if (modelChanged) {

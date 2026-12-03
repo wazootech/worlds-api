@@ -50,7 +50,6 @@ describe("getWorldSdk", () => {
     expect(createSdkMock).toHaveBeenCalledWith({
       database: meteredDb,
       worldId: "w_00000000000000000000000001",
-      shacl: { enabled: false },
       candidateCount: 40,
       vectorize: env.VECTORIZE_INDEX,
     });
@@ -92,7 +91,6 @@ describe("getWorldSdk", () => {
     expect(createSdkMock).toHaveBeenCalledWith({
       database: meteredDb,
       worldId: "w_00000000000000000000000001",
-      shacl: { enabled: false },
     });
   });
 
@@ -102,7 +100,6 @@ describe("getWorldSdk", () => {
     expect(createSdkMock).toHaveBeenCalledWith({
       database: meteredDb,
       worldId: "w_00000000000000000000000001",
-      shacl: { enabled: false },
       vectorize: env.VECTORIZE_INDEX,
     });
   });

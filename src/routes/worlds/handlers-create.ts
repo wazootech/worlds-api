@@ -11,6 +11,7 @@ import {
 import { provisionWorld } from "../../lib/d1-provision";
 import { setInferenceSetting } from "../../lib/inference";
 import { setProvenanceSetting } from "../../lib/provenance";
+import { setShaclSetting } from "../../lib/shacl";
 import { getCredentialForModel } from "../../lib/embeddings/store";
 import { respond } from "../../lib/respond";
 import { createRouteDef } from "./routes-write";
@@ -87,6 +88,9 @@ export function registerCreateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     if (body.provenance) {
       await setProvenanceSetting(env, worldId, true);
     }
+    if (body.shacl === false) {
+      await setShaclSetting(env, worldId, false);
+    }
 
     return respond(
       c,
@@ -96,6 +100,7 @@ export function registerCreateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
         {
           inference: body.inference,
           provenance: body.provenance ?? false,
+          shacl: body.shacl ?? true,
         },
       ),
       201,
