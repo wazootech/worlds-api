@@ -13,6 +13,15 @@ export function serializeQuadsToTurtle(quads: rdfjs.Quad[]): string {
   return serializeTurtle(quads, { format: "turtle" });
 }
 
+/**
+ * Returns a term's text for formats that write terms as bare strings. A blank
+ * node keeps its `_:`; without it, its label reads as plain text or as a
+ * relative address.
+ */
+export function termText(term: rdfjs.Term): string {
+  return term.termType === "BlankNode" ? `_:${term.value}` : term.value;
+}
+
 interface JsonLdGraph {
   "@id"?: string;
   "@graph"?: JsonLdNode[];
@@ -36,7 +45,7 @@ function isNamedGraph(graph: rdfjs.Term): boolean {
 
 function valueToJsonLd(term: rdfjs.Term): JsonLdValue {
   if (term.termType === "NamedNode" || term.termType === "BlankNode") {
-    return { "@id": term.value };
+    return { "@id": termText(term) };
   }
   if (term.termType === "Literal") {
     const value: JsonLdValue = { "@value": term.value };
@@ -65,7 +74,7 @@ export function serializeQuadsToJsonLd(quads: rdfjs.Quad[]): string {
   const graphs = new Map<string, rdfjs.Quad[]>();
 
   for (const quad of quads) {
-    const graphKey = isNamedGraph(quad.graph) ? quad.graph.value : "";
+    const graphKey = isNamedGraph(quad.graph) ? termText(quad.graph) : "";
     const bucket = graphs.get(graphKey) ?? [];
     bucket.push(quad);
     graphs.set(graphKey, bucket);
@@ -77,7 +86,7 @@ export function serializeQuadsToJsonLd(quads: rdfjs.Quad[]): string {
     const nodes = new Map<string, JsonLdNode>();
 
     for (const quad of graphQuads) {
-      const subjectKey = quad.subject.value;
+      const subjectKey = termText(quad.subject);
       const node = nodes.get(subjectKey) ?? { "@id": subjectKey };
       nodes.set(subjectKey, node);
 

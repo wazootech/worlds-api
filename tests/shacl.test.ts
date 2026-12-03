@@ -216,6 +216,17 @@ describe("shapes", () => {
     expect(error.message).toContain("minCuont");
   });
 
+  it("can't have very large patterns", async () => {
+    const error = await refused(
+      await addShapes(`
+        ex:S a sh:NodeShape ; sh:targetSubjectsOf ex:code ; sh:property ex:P .
+        ex:P sh:path ex:code ; sh:pattern "a{600}b{600}" .
+      `),
+    );
+    expect(error.code).toBe("INVALID_SHAPES");
+    expect(error.message).toContain("too complex");
+  });
+
   it("list at most 20 of their problems", async () => {
     const bad = Array.from(
       { length: 25 },

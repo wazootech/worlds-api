@@ -1,8 +1,12 @@
 import type { Context } from "hono";
+import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import type { getWorldSdk } from "../../lib/world-db";
+import { sha256Hex } from "../../lib/crypto";
 import { respond } from "../../lib/respond";
 import type { WriteProvenance } from "../../lib/provenance";
 import { quadToNQuad, type QuadRow } from "./nquads";
+
+const { literal, namedNode, quad } = DataFactory;
 
 export type WorldSdk = Awaited<ReturnType<typeof getWorldSdk>>;
 
@@ -63,25 +67,26 @@ export async function importTextChunks(
     );
   }
 
-  const chunks = lines.map((text, index) => {
-    return {
-      subject: `urn:wazoo:chunk:${index}`,
-      predicate: "http://schema.org/text",
-      object: text,
-      graph: `urn:wazoo:import:${index}`,
-    };
-  });
+  // Named after the document's text and the line's place, as the SDK labels
+  // blank nodes: the same text again adds nothing, and two texts share no item.
+  const document = (await sha256Hex(data)).slice(0, 32);
+  // Passed on as quads, not as N-Quads: a line is text even when it looks like
+  // an address, and nothing has to be escaped and read back.
+  const quads = lines.map((text, index) =>
+    quad(
+      namedNode(`urn:wazoo:chunk:${document}:${index}`),
+      namedNode("http://schema.org/text"),
+      literal(text),
+      namedNode(`urn:wazoo:import:${document}:${index}`),
+    ),
+  );
 
   await client.import({
-    source: {
-      kind: "serialized",
-      contentType: "application/n-quads",
-      data: chunks.map(quadToNQuad).join(""),
-    },
+    source: { kind: "quads", quads },
     ...(provenance && { provenance }),
   });
 
   return respond(c, {
-    imported: { quads: 0, chunks: chunks.length },
+    imported: { quads: 0, chunks: quads.length },
   });
 }

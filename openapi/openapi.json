@@ -517,7 +517,7 @@
         "properties": {
           "subject": {
             "type": "string",
-            "description": "RDF subject URI."
+            "description": "RDF subject URI, or a blank node written as `_:label`."
           },
           "predicate": {
             "type": "string",
@@ -525,11 +525,11 @@
           },
           "object": {
             "type": "string",
-            "description": "RDF object URI or literal value."
+            "description": "RDF object URI, blank node written as `_:label`, or literal value."
           },
           "graph": {
             "type": "string",
-            "description": "Named graph URI. Null when the quad belongs to the default graph."
+            "description": "Named graph URI, or a blank node written as `_:label`. Null when the quad belongs to the default graph."
           }
         },
         "required": [
