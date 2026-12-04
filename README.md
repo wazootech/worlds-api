@@ -1,7 +1,7 @@
 # Worlds API
 
 Data-plane API for Wazoo worlds. This repo owns the `data.wazoo.dev`
-Cloudflare Worker and the optional Docker image used by VPS compositions.
+Cloudflare Worker.
 
 ## Responsibility
 
@@ -9,8 +9,7 @@ Cloudflare Worker and the optional Docker image used by VPS compositions.
 - Quad/chunk storage backed by Cloudflare D1.
 - Search, import, and export endpoints.
 - World-scoped API keys with the `wzw_` prefix.
-- Deployment config for this one service: `wrangler.toml`, `Dockerfile`,
-  `docker-compose.yml`, and CI.
+- Deployment config for this one service: `wrangler.toml` and CI.
 
 This service treats `namespace` as an opaque grouping string. In Wazoo private
 beta, `wazoo-api` passes `namespace = user.uid`.
@@ -178,13 +177,6 @@ Cloudflare Worker:
 ```sh
 pnpm run deploy --dry-run
 pnpm run deploy
-```
-
-Docker component:
-
-```sh
-docker build -t ghcr.io/wazootech/worlds-api:latest .
-docker compose up
 ```
 
 GitHub Actions checks formatting, lint, types, and tests. Cloudflare Workers

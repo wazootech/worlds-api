@@ -54,7 +54,6 @@ export type Env = {
   WORLDS_API_ADMIN_KEY?: string;
   /** Deploy environment: "prod", "preview" (PR previews), legacy "qa", or unset locally. */
   WAZOO_ENV?: string;
-  PORT?: string;
   // Abuse-prevention knobs (all optional, defaults applied in code).
   SPARQL_TIMEOUT_MS?: string;
   SPARQL_MAX_QUERY_LENGTH?: string;
@@ -90,7 +89,6 @@ export function fromBindings(env: Record<string, unknown>): Env {
       ? String(env.WORLDS_API_ADMIN_KEY)
       : undefined,
     WAZOO_ENV: env.WAZOO_ENV ? String(env.WAZOO_ENV) : undefined,
-    PORT: env.PORT ? String(env.PORT) : undefined,
     SPARQL_TIMEOUT_MS: env.SPARQL_TIMEOUT_MS
       ? String(env.SPARQL_TIMEOUT_MS)
       : undefined,
@@ -111,38 +109,5 @@ export function fromBindings(env: Record<string, unknown>): Env {
       ? String(env.RATE_LIMIT_BURST)
       : undefined,
     CORS_ORIGINS: env.CORS_ORIGINS ? String(env.CORS_ORIGINS) : undefined,
-  };
-}
-
-/** Bindings miniflare injects on globalThis for local development. */
-interface LocalBindingGlobals {
-  __D1_DATABASE__?: unknown;
-  __VECTORIZE_INDEX__?: unknown;
-}
-
-export function fromProcessEnv(): Env {
-  // D1 bindings aren't available via process.env — this path is only used
-  // for local development with miniflare, where DB is injected at runtime.
-  return {
-    DB: (globalThis as LocalBindingGlobals)
-      .__D1_DATABASE__ as import("@cloudflare/workers-types").D1Database,
-    VECTORIZE_INDEX: (globalThis as LocalBindingGlobals).__VECTORIZE_INDEX__ as
-      import("@cloudflare/workers-types").VectorizeIndex | undefined,
-    EMBEDDING_KEK_V1: process.env.EMBEDDING_KEK_V1,
-    EMBEDDING_KEK_V2: process.env.EMBEDDING_KEK_V2,
-    EMBEDDING_DAILY_BUDGET: process.env.EMBEDDING_DAILY_BUDGET,
-    EMBEDDING_DAILY_QUERY_BUDGET: process.env.EMBEDDING_DAILY_QUERY_BUDGET,
-    EMBEDDING_REINDEX_MAX_CHUNKS: process.env.EMBEDDING_REINDEX_MAX_CHUNKS,
-    WORLDS_API_ADMIN_KEY: process.env.WORLDS_API_ADMIN_KEY,
-    WAZOO_ENV: process.env.WAZOO_ENV,
-    PORT: process.env.PORT,
-    SPARQL_TIMEOUT_MS: process.env.SPARQL_TIMEOUT_MS,
-    SPARQL_MAX_QUERY_LENGTH: process.env.SPARQL_MAX_QUERY_LENGTH,
-    SPARQL_MAX_RESULTS: process.env.SPARQL_MAX_RESULTS,
-    MAX_IMPORT_BYTES: process.env.MAX_IMPORT_BYTES,
-    MAX_IMPORT_QUADS: process.env.MAX_IMPORT_QUADS,
-    RATE_LIMIT_RPM: process.env.RATE_LIMIT_RPM,
-    RATE_LIMIT_BURST: process.env.RATE_LIMIT_BURST,
-    CORS_ORIGINS: process.env.CORS_ORIGINS,
   };
 }

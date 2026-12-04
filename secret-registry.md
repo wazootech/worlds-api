@@ -41,7 +41,7 @@ which looks identical to a failed credential re-seed.
 
 ### Non-secret configuration
 
-`WAZOO_ENV`, `PORT`, `CORS_ORIGINS`, and the abuse
+`WAZOO_ENV`, `CORS_ORIGINS`, and the abuse
 knobs (`SPARQL_*`, `MAX_IMPORT_*`, `RATE_LIMIT_*`) are configuration, not
 secrets.
 
