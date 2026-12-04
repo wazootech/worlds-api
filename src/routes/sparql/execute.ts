@@ -2,6 +2,10 @@ import type { Context } from "hono";
 import type { Env } from "../../env";
 import { sparqlMaxResults, sparqlTimeoutMs } from "../../lib/abuse";
 import {
+  concurrentWriteResponse,
+  isConcurrentWriteError,
+} from "../../lib/concurrent-writes";
+import {
   embeddingFailureOf,
   embeddingFailureResponse,
 } from "../../lib/embeddings/failure";
@@ -88,6 +92,7 @@ export async function executeSparql(
     const embedding = embeddingFailureOf(error);
     if (embedding) return embeddingFailureResponse(c, embedding);
     if (isShaclError(error)) return shaclFailureResponse(c, error);
+    if (isConcurrentWriteError(error)) return concurrentWriteResponse(c);
     return respond(
       c,
       {

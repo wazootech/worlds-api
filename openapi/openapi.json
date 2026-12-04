@@ -328,6 +328,31 @@
           "imported"
         ]
       },
+      "ErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Machine-readable error code, e.g. NOT_FOUND, INVALID_ARGUMENT, RATE_LIMITED."
+              },
+              "message": {
+                "type": "string",
+                "description": "Human-readable error message describing what went wrong."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
       "ShaclFailureResponse": {
         "type": "object",
         "properties": {
@@ -400,31 +425,6 @@
           "focusNode",
           "constraint",
           "message"
-        ]
-      },
-      "ErrorResponse": {
-        "type": "object",
-        "properties": {
-          "error": {
-            "type": "object",
-            "properties": {
-              "code": {
-                "type": "string",
-                "description": "Machine-readable error code, e.g. NOT_FOUND, INVALID_ARGUMENT, RATE_LIMITED."
-              },
-              "message": {
-                "type": "string",
-                "description": "Human-readable error message describing what went wrong."
-              }
-            },
-            "required": [
-              "code",
-              "message"
-            ]
-          }
-        },
-        "required": [
-          "error"
         ]
       },
       "EmbeddingFailureResponse": {
@@ -2283,6 +2283,16 @@
               }
             }
           },
+          "409": {
+            "description": "Other writes kept changing the world while this one was checked against its SHACL shapes or used for inference (CONCURRENT_WRITES). Nothing was written and the same request can be retried.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "422": {
             "description": "The write was refused because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes. Nothing was written. Set shacl to false on the world to store writes unchecked.",
             "content": {
@@ -2667,6 +2677,16 @@
                   "required": [
                     "error"
                   ]
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Other writes kept changing the world while this one was checked against its SHACL shapes or used for inference (CONCURRENT_WRITES). Nothing was written and the same request can be retried.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

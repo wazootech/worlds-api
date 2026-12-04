@@ -30,7 +30,8 @@ const missingTable = (error: unknown) =>
 /**
  * Deletes a purged world's rows from the shared D1: provenance records, chunks
  * (and their FTS entries) and quads in bounded batches, then the world's
- * inference, provenance and SHACL settings, embedding state and usage counters.
+ * inference, provenance and SHACL settings, embedding state, usage counters and
+ * the engine's count of its writes.
  * Idempotent. Returns true once nothing is left; false when `budget` ran out
  * first, so the caller leaves the world pending and the next sweep continues.
  * Throws on a D1 error so the world is retried too.
@@ -62,6 +63,7 @@ export async function deleteWorldData(
     }
   }
   for (const table of [
+    "world_versions",
     "world_inference",
     "world_provenance",
     "world_shacl",
@@ -71,7 +73,11 @@ export async function deleteWorldData(
     await db
       .prepare(`DELETE FROM ${table} WHERE world_id = ?`)
       .bind(worldId)
-      .run();
+      .run()
+      .catch((error: unknown) => {
+        // The engine creates world_versions when it first opens a world.
+        if (table !== "world_versions" || !missingTable(error)) throw error;
+      });
   }
   return true;
 }

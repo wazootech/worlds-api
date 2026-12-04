@@ -5,6 +5,7 @@ import {
   worldIdParam,
 } from "../../lib/schemas";
 import { EmbeddingFailureResponseSchema } from "../../lib/embeddings/failure";
+import { concurrentWriteResponses } from "../../lib/concurrent-writes";
 import { shaclFailureResponses } from "../../lib/shacl-failure";
 
 export const sparqlNoWorldRoute = createRoute({
@@ -69,6 +70,7 @@ export const sparqlWorldRoute = createRoute({
         },
       },
     },
+    ...concurrentWriteResponses,
     ...shaclFailureResponses,
     429: {
       description:

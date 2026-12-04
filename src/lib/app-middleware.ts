@@ -6,6 +6,10 @@ import type {
 } from "hono";
 import type { Env } from "../env";
 import { checkRateLimit, isOriginAllowed } from "./abuse";
+import {
+  concurrentWriteResponse,
+  isConcurrentWriteError,
+} from "./concurrent-writes";
 import { sha256Hex } from "./crypto";
 import { ensureControlPlaneSchema } from "./d1-schema";
 import {
@@ -66,6 +70,7 @@ export const onAppError: ErrorHandler<AppEnv> = (err, c) => {
   c.header("Access-Control-Allow-Headers", "*");
   c.header("Access-Control-Allow-Methods", "*");
   if (refused) return shaclFailureResponse(c, err);
+  if (isConcurrentWriteError(err)) return concurrentWriteResponse(c);
   const message = err instanceof Error ? err.message : String(err);
   if (
     err instanceof SyntaxError ||
