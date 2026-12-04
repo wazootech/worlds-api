@@ -5,6 +5,7 @@ import { authorize, requireAccess, unauthorized } from "../lib/auth";
 import { SCOPE_DATA_READ } from "../lib/auth";
 import { resolveWorldDatabase, getWorldSdk } from "../lib/world-db";
 import { respond } from "../lib/respond";
+import { countWorldUsage } from "../lib/world-usage";
 import { searchRoute } from "./search/route";
 
 export function registerSearchRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
@@ -37,6 +38,7 @@ export function registerSearchRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
       SCOPE_DATA_READ,
     );
     if (accessErr) return accessErr;
+    countWorldUsage(c, worldId, { requests: 1 });
 
     if (!body.query) {
       return respond(

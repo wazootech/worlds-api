@@ -10,6 +10,7 @@ import {
 import { loadWriterNames, provenanceRows } from "../lib/provenance";
 import { respond } from "../lib/respond";
 import { getWorldSdk, resolveWorldDatabase } from "../lib/world-db";
+import { countWorldUsage } from "../lib/world-usage";
 import { provenanceRoute } from "./provenance/route";
 
 export function registerProvenanceRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
@@ -35,6 +36,7 @@ export function registerProvenanceRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
       SCOPE_DATA_READ,
     );
     if (accessErr) return accessErr;
+    countWorldUsage(c, worldId, { requests: 1 });
 
     if (!ref.provenance) {
       return respond(

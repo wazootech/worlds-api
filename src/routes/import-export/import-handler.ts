@@ -10,6 +10,7 @@ import { maxImportQuads, maxImportBytes } from "../../lib/abuse";
 import { restartWindowedPass } from "../../lib/embeddings/store";
 import { writeProvenance } from "../../lib/provenance";
 import { getWorldSdk, resolveWorldDatabase } from "../../lib/world-db";
+import { countWorldUsage } from "../../lib/world-usage";
 import { respond } from "../../lib/respond";
 import { writeBudgetRefusal } from "../../lib/write-budget";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
@@ -62,6 +63,7 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
       SCOPE_DATA_WRITE,
     );
     if (accessErr) return accessErr;
+    countWorldUsage(c, worldId, { requests: 1 });
     const contentType = body.contentType ?? "text/turtle";
 
     if (!body.data) {

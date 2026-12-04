@@ -5,12 +5,18 @@ import type { getWorldSdk } from "../../lib/world-db";
 import { sha256Hex } from "../../lib/crypto";
 import { respond } from "../../lib/respond";
 import type { WriteProvenance } from "../../lib/provenance";
+import { countWorldUsage } from "../../lib/world-usage";
 import { checkJsonRows, JsonRowsError, parseJsonRows } from "./json-rows";
 import { quadToNQuad } from "./nquads";
 
 const { literal, namedNode, quad } = DataFactory;
 
 export type WorldSdk = Awaited<ReturnType<typeof getWorldSdk>>;
+
+/** Counts the statements of an accepted import. Call it once they are stored. */
+export function countImported(c: Context, quadsImported: number): void {
+  countWorldUsage(c, c.req.param("worldId")!, { quadsImported });
+}
 
 export async function importJsonQuads(
   c: Context,
@@ -54,6 +60,7 @@ export async function importJsonQuads(
     ...(provenance && { provenance }),
   });
 
+  countImported(c, items.length);
   return respond(c, { imported: { quads: items.length, chunks: 0 } });
 }
 
@@ -110,6 +117,7 @@ export async function importTextChunks(
     ...(provenance && { provenance }),
   });
 
+  countImported(c, quads.length);
   return respond(c, {
     imported: { quads: 0, chunks: quads.length },
   });
