@@ -85,6 +85,8 @@ were never explicitly resolved. This section resolves them:
   `https://wazoo.dev/ns/worlds#shapes`, and a write that breaks them gets a 422
 - Import: `/worlds/:worldId/import`
 - Export: `/worlds/:worldId/export`
+- Usage per UTC day, kept for 400 days: `/worlds/:worldId/usage`, and
+  `/admin/namespaces/:namespace/usage` for the admin key
 - API keys: `/api-keys`
 - Liveness: `/health`
 - Readiness: `/ready`
@@ -98,6 +100,16 @@ Normal data-plane keys resolve namespace from the key. Admin calls pass
 
 The `/admin/namespaces/{namespace}/delete` and `/admin/purge` endpoints are
 admin-only and exist for the platform facade and account-deletion flows.
+
+## Usage counters
+
+The API counts each world's requests, SPARQL runs, imported and exported
+statements in the `world_usage` table, one row per world and UTC day. It calls
+nobody: whoever needs the numbers reads them.
+
+An isolate or process collects the counts and stores them 10 seconds later, off
+the response path. Counts not yet stored are lost when it stops, so a number can
+be slightly too low. Don't bill from it.
 
 ## World lifecycle
 
