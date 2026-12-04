@@ -1,10 +1,12 @@
 import type { Context } from "hono";
 import { DataFactory } from "@wazootech/sparql-engine/data-model";
+import { materializeImportQuads } from "@wazootech/worlds-sdk/quad-store";
 import type { getWorldSdk } from "../../lib/world-db";
 import { sha256Hex } from "../../lib/crypto";
 import { respond } from "../../lib/respond";
 import type { WriteProvenance } from "../../lib/provenance";
-import { quadToNQuad, type QuadRow } from "./nquads";
+import { checkJsonRows, JsonRowsError, parseJsonRows } from "./json-rows";
+import { quadToNQuad } from "./nquads";
 
 const { literal, namedNode, quad } = DataFactory;
 
@@ -17,7 +19,12 @@ export async function importJsonQuads(
   quadsCap: number,
   provenance?: WriteProvenance,
 ) {
-  const items = JSON.parse(data) as QuadRow[];
+  let items: unknown[];
+  try {
+    items = parseJsonRows(data);
+  } catch (error) {
+    return invalidRows(c, error);
+  }
   if (items.length > quadsCap) {
     return respond(
       c,
@@ -30,16 +37,33 @@ export async function importJsonQuads(
       413,
     );
   }
-  await client.import({
-    source: {
+  // Through N-Quads, so that blank nodes get labels of their own document. Read
+  // here and not by the store, to answer 400 to an address that isn't one.
+  let quads: Awaited<ReturnType<typeof materializeImportQuads>>;
+  try {
+    quads = await materializeImportQuads({
       kind: "serialized",
       contentType: "application/n-quads",
-      data: items.map(quadToNQuad).join(""),
-    },
+      data: checkJsonRows(items).map(quadToNQuad).join(""),
+    });
+  } catch (error) {
+    return invalidRows(c, error);
+  }
+  await client.import({
+    source: { kind: "quads", quads },
     ...(provenance && { provenance }),
   });
 
   return respond(c, { imported: { quads: items.length, chunks: 0 } });
+}
+
+function invalidRows(c: Context, error: unknown) {
+  const reason = error instanceof Error ? error.message : String(error);
+  const message =
+    error instanceof JsonRowsError
+      ? reason
+      : `Could not read the JSON rows as RDF: ${reason}`;
+  return respond(c, { error: { code: "INVALID_ARGUMENT", message } }, 400);
 }
 
 export async function importTextChunks(
