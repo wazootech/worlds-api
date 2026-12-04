@@ -1,11 +1,11 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { buildSearchResultId } from "@wazootech/worlds-sqlite/sql-core";
 import type { Env } from "../env";
 import { authorize, requireAccess, unauthorized } from "../lib/auth";
 import { SCOPE_DATA_READ } from "../lib/auth";
 import { resolveWorldDatabase, getWorldSdk } from "../lib/world-db";
 import { respond } from "../lib/respond";
 import { countWorldUsage } from "../lib/world-usage";
+import { fallbackSearch, logSearchFailure } from "./search/fallback";
 import { searchRoute } from "./search/route";
 
 export function registerSearchRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
@@ -84,39 +84,10 @@ export function registerSearchRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
         // contract D5 (worlds-api#30).
         mode: response.mode ?? "keyword",
       });
-    } catch {
-      const likePattern = `%${body.query}%`;
-
-      // Fallback LIKE search. The world_id scope must group all three LIKE
-      // clauses or operator precedence binds it to `o LIKE` only, leaking
-      // quads from other worlds (worlds-api#74).
-      const stmt = env.DB.prepare(
-        "SELECT s, p, o, g FROM quads WHERE (s LIKE ? OR p LIKE ? OR o LIKE ?) AND world_id = ? ORDER BY s LIMIT ?",
-      ).bind(likePattern, likePattern, likePattern, worldId, limit);
-      const quadRows = await stmt.all<{
-        s: string;
-        p: string;
-        o: string;
-        g: string;
-      }>();
-
+    } catch (error) {
+      logSearchFailure(worldId, body, error);
       return respond(c, {
-        results: await Promise.all(
-          quadRows.results.map(async (r) => ({
-            id: await buildSearchResultId({
-              subject: r.s,
-              predicate: r.p,
-              graph: r.g,
-              text: r.o,
-            }),
-            subject: r.s,
-            predicate: r.p,
-            graph: r.g,
-            content: r.o,
-            score: null,
-            scoreType: "unranked",
-          })),
-        ),
+        results: await fallbackSearch(env, worldId, body),
         mode: "fallback",
       });
     }
