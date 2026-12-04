@@ -20,6 +20,7 @@ import { registerReindexRoutes } from "./routes/reindex";
 import { registerInferRoutes } from "./routes/infer";
 import { registerProvenanceRoutes } from "./routes/provenance";
 import { registerNamespaceBudgetRoutes } from "./routes/namespace-budget";
+import { registerUsageRoutes } from "./routes/usage";
 
 const app = new OpenAPIHono<{ Bindings: Env }>();
 
@@ -60,6 +61,7 @@ registerReindexRoutes(app);
 registerInferRoutes(app);
 registerProvenanceRoutes(app);
 registerNamespaceBudgetRoutes(app);
+registerUsageRoutes(app);
 registerEmbeddingRoutes(app);
 
 /**
