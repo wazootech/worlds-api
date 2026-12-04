@@ -4,7 +4,7 @@ import { materializeImportQuads } from "@wazootech/worlds-sdk/quad-store";
 import type { WriteProvenance } from "../../lib/provenance";
 import { respond } from "../../lib/respond";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
-import type { WorldSdk } from "./import-branches";
+import { countImported, type WorldSdk } from "./import-branches";
 
 export async function importRdf(
   c: Context,
@@ -57,6 +57,7 @@ export async function importRdf(
     source: { kind: "quads", quads },
     ...(provenance && { provenance }),
   });
+  countImported(c, quads.length);
   return respond(c, { imported: { quads: quads.length, chunks: 0 } });
 }
 

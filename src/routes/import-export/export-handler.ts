@@ -8,6 +8,7 @@ import {
   unauthorized,
 } from "../../lib/auth";
 import { getWorldSdk, resolveWorldDatabase } from "../../lib/world-db";
+import { countWorldUsage } from "../../lib/world-usage";
 import { respond } from "../../lib/respond";
 import {
   serializeQuadsToJsonLd,
@@ -53,6 +54,7 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
       SCOPE_DATA_READ,
     );
     if (accessErr) return accessErr;
+    countWorldUsage(c, worldId, { requests: 1 });
 
     const fmt = query.format ?? "application/json";
     // JSON and text chunks have always paged by default. Serialized RDF
@@ -116,6 +118,7 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
         ? all.filter((q) => q.predicate.value === "http://schema.org/text")
         : all;
     const page = source.slice(offset, offset + limit);
+    countWorldUsage(c, worldId, { quadsExported: page.length });
     const nextOffset =
       source.length > offset + limit ? offset + limit : undefined;
     const pagingHeaders: Record<string, string> =

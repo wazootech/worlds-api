@@ -6,6 +6,7 @@ import { SCOPE_DATA_WRITE } from "../lib/auth";
 import { resolveWorldDatabase } from "../lib/world-db";
 import { respond } from "../lib/respond";
 import { meterDatabase, writeBudgetRefusal } from "../lib/write-budget";
+import { countWorldUsage } from "../lib/world-usage";
 import { inferRoute } from "./infer/route";
 
 export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
@@ -30,6 +31,7 @@ export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
       SCOPE_DATA_WRITE,
     );
     if (accessErr) return accessErr;
+    countWorldUsage(c, worldId, { requests: 1 });
 
     if (!ref.inference?.enabled) {
       return respond(

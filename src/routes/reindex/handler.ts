@@ -7,6 +7,7 @@ import {
   unauthorized,
 } from "../../lib/auth";
 import { resolveWorldDatabase } from "../../lib/world-db";
+import { countWorldUsage } from "../../lib/world-usage";
 import { respond } from "../../lib/respond";
 import { getEmbeddingModel } from "../../lib/embeddings/catalog";
 import {
@@ -45,6 +46,7 @@ export function registerReindex(app: OpenAPIHono<{ Bindings: Env }>) {
       SCOPE_DATA_WRITE,
     );
     if (accessErr) return accessErr;
+    countWorldUsage(c, worldId, { requests: 1 });
 
     // Spend guard (design 4.3): refuse before any provider call when the
     // namespace has no budget left and an embedder would actually run. The
