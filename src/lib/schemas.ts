@@ -303,7 +303,7 @@ export const ImportRequestSchema = z
     }),
     contentType: z.string().optional().default("text/turtle").openapi({
       description:
-        "MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (quad rows), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle.",
+        "MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (an array of quad rows, or the object a JSON export returns), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle. A blank node label means one node within a request and never joins nodes of two requests, so import the pages of one export together.",
     }),
     source: z.string().min(1).max(200).optional().openapi({
       description:
