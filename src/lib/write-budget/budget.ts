@@ -5,22 +5,29 @@ import {
   OVERRIDE_CACHE_MAX,
   OVERRIDE_TTL_MS,
   overrides,
-  pending,
+  rowsInMemory,
   rowWriteBudget,
   utcDay,
 } from "./state";
 
-/** Rows a namespace has written today, as stored plus this isolate's pending. */
+/**
+ * Rows a namespace has written today, as stored plus what this isolate holds.
+ * What it holds is read before and after the lookup, because a store can finish
+ * in between: its rows would be missing from both numbers. Rows being stored
+ * can count twice for that moment, never zero times.
+ */
 export async function rowsWrittenToday(
   env: Env,
   namespace: string,
 ): Promise<number> {
+  const before = rowsInMemory(namespace);
   const row = await queryOne<{ rows_written: number }>(
     getDb(env),
     "SELECT rows_written FROM namespace_write_usage WHERE namespace = ? AND day = ?",
     [namespace, utcDay()],
   );
-  return Number(row?.rows_written ?? 0) + (pending.get(namespace) ?? 0);
+  const held = Math.max(before, rowsInMemory(namespace));
+  return Number(row?.rows_written ?? 0) + held;
 }
 
 /**

@@ -23,8 +23,43 @@ export function utcDay(date = new Date()): string {
   return date.toISOString().slice(0, 10);
 }
 
-/** Rows written by the data plane in this isolate, not yet stored. */
+/** Rows written by the data plane in this isolate, which no flush took yet. */
 export const pending = new Map<string, number>();
+
+export function addPending(namespace: string, rows: number): void {
+  pending.set(namespace, (pending.get(namespace) ?? 0) + rows);
+}
+
+/** Rows a flush took out of `pending` and is storing. */
+export const storing = new Set<{
+  namespace: string;
+  rows: number;
+  since: number;
+}>();
+
+/**
+ * A request that ends early takes its flush with it, so its store never
+ * settles. The statement was already sent, so after this long (a D1 query gets
+ * 30 seconds) its rows count as stored and not as held here.
+ */
+const STORE_ABANDONED_MS = 60_000;
+
+export function dropAbandonedStores(): void {
+  const oldest = Date.now() - STORE_ABANDONED_MS;
+  for (const store of storing) {
+    if (store.since < oldest) storing.delete(store);
+  }
+}
+
+/** A namespace's rows that this isolate holds, the ones being stored included. */
+export function rowsInMemory(namespace: string): number {
+  dropAbandonedStores();
+  let rows = pending.get(namespace) ?? 0;
+  for (const store of storing) {
+    if (store.namespace === namespace) rows += store.rows;
+  }
+  return rows;
+}
 
 /**
  * Whether a budget currently applies to a namespace, as last resolved by
@@ -45,6 +80,7 @@ export const overrides = new Map<
 /** For tests. */
 export function resetPendingWriteUsage(): void {
   pending.clear();
+  storing.clear();
   overrides.clear();
   budgetActive.clear();
 }
