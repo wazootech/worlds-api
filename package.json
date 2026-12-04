@@ -8,7 +8,6 @@
   "scripts": {
     "dev": "node scripts/dev.mjs",
     "build": "tsc",
-    "start": "node dist/server.js",
     "deploy": "wrangler deploy",
     "deploy:preview": "wrangler deploy -c wrangler.preview.toml",
     "versions:preview": "wrangler versions upload -c wrangler.preview.toml",
@@ -26,7 +25,6 @@
     "typecheck:tests": "tsc -p tsconfig.tests.json"
   },
   "dependencies": {
-    "@hono/node-server": "^1.17.1",
     "@hono/zod-openapi": "^1.5.1",
     "@langchain/core": "^1.2.3",
     "@rdfjs/types": "^2.0.1",
