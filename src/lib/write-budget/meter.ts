@@ -1,5 +1,5 @@
 import type { D1DatabaseLike } from "@wazootech/worlds-cloudflare";
-import { budgetActive, pending } from "./state";
+import { addPending, budgetActive } from "./state";
 
 type D1Database = import("@cloudflare/workers-types").D1Database;
 
@@ -21,7 +21,7 @@ export function meterDatabase(
 ): D1DatabaseLike {
   const add = (rows: number) => {
     if (rows > 0 && budgetActive.get(namespace) !== false) {
-      pending.set(namespace, (pending.get(namespace) ?? 0) + rows);
+      addPending(namespace, rows);
     }
   };
   const real = new WeakMap<object, Statement>();
