@@ -233,3 +233,7 @@ Workers Builds settings (Worker `worlds-api-preview`, connected to this repo):
   with a preview-only value (not the QA or prod value); Infisical does not sync
   it. Set `EMBEDDING_KEK_V1` only to exercise BYOK
   embeddings, also with its own value.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
