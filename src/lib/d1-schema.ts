@@ -121,6 +121,19 @@ export const CONTROL_PLANE_DDL = [
     daily_rows INTEGER NOT NULL,
     update_time TEXT NOT NULL
   )`,
+  // Daily per-world usage counters (worlds-api#17), by UTC day. The namespace
+  // comes from `worlds`. Not in REQUIRED_COLUMNS: /ready must not depend on
+  // counters.
+  `CREATE TABLE IF NOT EXISTS world_usage (
+    world_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    requests INTEGER NOT NULL DEFAULT 0,
+    sparql_runs INTEGER NOT NULL DEFAULT 0,
+    quads_imported INTEGER NOT NULL DEFAULT 0,
+    quads_exported INTEGER NOT NULL DEFAULT 0,
+    update_time TEXT NOT NULL,
+    PRIMARY KEY (world_id, day)
+  )`,
 ] as const;
 
 const REQUIRED_COLUMNS = {
