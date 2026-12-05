@@ -22,9 +22,9 @@ export function termText(term: rdfjs.Term): string {
   return term.termType === "BlankNode" ? `_:${term.value}` : term.value;
 }
 
-interface JsonLdGraph {
+export interface JsonLdGraph {
   "@id"?: string;
-  "@graph"?: JsonLdNode[];
+  "@graph": JsonLdNode[];
 }
 
 interface JsonLdNode {
@@ -71,6 +71,12 @@ function valueToJsonLd(term: rdfjs.Term): JsonLdValue {
  * preserved. The output round-trips through any JSON-LD 1.1 processor.
  */
 export function serializeQuadsToJsonLd(quads: rdfjs.Quad[]): string {
+  const graphs = quadsToJsonLdGraphs(quads);
+  return JSON.stringify({ "@context": {}, "@graph": graphs }, null, 2);
+}
+
+/** Groups quads into one JSON-LD object per graph, with one node per subject. */
+export function quadsToJsonLdGraphs(quads: rdfjs.Quad[]): JsonLdGraph[] {
   const graphs = new Map<string, rdfjs.Quad[]>();
 
   for (const quad of quads) {
@@ -108,5 +114,5 @@ export function serializeQuadsToJsonLd(quads: rdfjs.Quad[]): string {
     graphEntries.push(graphEntry);
   }
 
-  return JSON.stringify({ "@context": {}, "@graph": graphEntries }, null, 2);
+  return graphEntries;
 }
