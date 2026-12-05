@@ -5,7 +5,10 @@ export {
   rateLimitBurst,
   rateLimitRpm,
   sparqlMaxQueryLength,
+  sparqlMaxResponseBytes,
   sparqlMaxResults,
+  sparqlMaxRows,
+  sparqlMaxConcurrent,
   sparqlTimeoutMs,
 } from "./abuse/limits";
 export { checkRateLimit } from "./abuse/rate-limit";
