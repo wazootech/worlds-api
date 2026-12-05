@@ -58,6 +58,22 @@ export type Env = {
   SPARQL_TIMEOUT_MS?: string;
   SPARQL_MAX_QUERY_LENGTH?: string;
   SPARQL_MAX_RESULTS?: string;
+  /**
+   * Most rows one SPARQL request may build while it runs (default 100000).
+   * Long text and much work per row reach it with fewer rows.
+   * Anything but a positive number keeps the default: it can't be turned off.
+   */
+  SPARQL_MAX_ROWS?: string;
+  /**
+   * Most bytes the body of one SPARQL result may take (default 5 MiB). Keeps
+   * the default on anything but a positive number, like SPARQL_MAX_ROWS.
+   */
+  SPARQL_MAX_RESPONSE_BYTES?: string;
+  /**
+   * Most SPARQL requests one isolate runs at once (default 1); the next gets
+   * 503 SERVER_BUSY. Keeps the default on anything but a positive number.
+   */
+  SPARQL_MAX_CONCURRENT?: string;
   MAX_IMPORT_BYTES?: string;
   MAX_IMPORT_QUADS?: string;
   RATE_LIMIT_RPM?: string;
@@ -97,6 +113,15 @@ export function fromBindings(env: Record<string, unknown>): Env {
       : undefined,
     SPARQL_MAX_RESULTS: env.SPARQL_MAX_RESULTS
       ? String(env.SPARQL_MAX_RESULTS)
+      : undefined,
+    SPARQL_MAX_ROWS: env.SPARQL_MAX_ROWS
+      ? String(env.SPARQL_MAX_ROWS)
+      : undefined,
+    SPARQL_MAX_RESPONSE_BYTES: env.SPARQL_MAX_RESPONSE_BYTES
+      ? String(env.SPARQL_MAX_RESPONSE_BYTES)
+      : undefined,
+    SPARQL_MAX_CONCURRENT: env.SPARQL_MAX_CONCURRENT
+      ? String(env.SPARQL_MAX_CONCURRENT)
       : undefined,
     MAX_IMPORT_BYTES: env.MAX_IMPORT_BYTES
       ? String(env.MAX_IMPORT_BYTES)

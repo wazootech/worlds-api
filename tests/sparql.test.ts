@@ -237,6 +237,37 @@ describe("POST /worlds/:worldId/sparql endpoint", () => {
     expect(body).toBeNull();
   });
 
+  it("passes the default row limit to the SPARQL client", async () => {
+    const sparql = vi.fn().mockResolvedValue({ kind: "void" });
+    getWorldSdkMock.mockResolvedValue({ sparql } as never);
+    await request({ query: "SELECT * WHERE { ?s ?p ?o }" });
+    expect(sparql).toHaveBeenCalledWith(
+      expect.objectContaining({ maxRows: 100_000 }),
+    );
+  });
+
+  it.each([
+    ["without", {}],
+    ["with", { errorKind: "sparql-limit", kind: "time", limit: 5000 }],
+  ])(
+    "answers QUERY_TIMEOUT %s the engine's limit fields",
+    async (_, fields) => {
+      const timeout = Object.assign(
+        new Error("SPARQL query timed out"),
+        fields,
+      );
+      const sparql = vi.fn().mockRejectedValue(timeout);
+      getWorldSdkMock.mockResolvedValue({ sparql } as never);
+      const res = await request({ query: "SELECT * WHERE { ?s ?p ?o }" });
+      expect(res.status).toBe(400);
+      const body = await readJson<ErrorBody>(res);
+      expect(body.error).toEqual({
+        code: "QUERY_TIMEOUT",
+        message: "SPARQL query timed out",
+      });
+    },
+  );
+
   it("returns a structured 400 for unsupported SPARQL result kinds", async () => {
     const sparql = vi.fn().mockResolvedValue({ kind: "construct" });
     getWorldSdkMock.mockResolvedValue({ sparql } as never);

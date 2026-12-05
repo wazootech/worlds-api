@@ -130,6 +130,18 @@ skill.
 
 - `WORLDS_API_ADMIN_KEY`: admin key used by `wazoo-api` for provisioning and API-key
   management. This is the only secret worlds-api reads.
+- `SPARQL_MAX_ROWS` (default `100000`): most rows one SPARQL query or update may
+  build while it runs. Long text, or much more work than usual for each row,
+  reaches the limit with fewer rows. Past it, the request gets a 400
+  `QUERY_TOO_LARGE` and an update writes nothing. Zero, a negative number or text keeps the default.
+- `SPARQL_MAX_RESPONSE_BYTES` (default `5242880`, 5 MiB): largest body a SPARQL
+  `SELECT` may return. A larger result gets a 400 `QUERY_TOO_LARGE` and is never
+  shortened to fit. Invalid values keep the default, as above.
+- `SPARQL_MAX_CONCURRENT` (default `1`): most SPARQL requests one Worker isolate
+  runs at once. One more gets a 503 `SERVER_BUSY` with `Retry-After: 1` right
+  away and is not queued. Raise it only when one request's worst case (about
+  65 MB with the row limit above) times the value fits in the 128 MB an isolate
+  has. Invalid values keep the default, as above.
 
 Deployed secrets live in Infisical (`qa`, legacy, and `prod`) and reach the
 prod and legacy QA Workers through the Cloudflare Workers Secret Sync. The
