@@ -59,10 +59,15 @@ export const ShaclFailureResponseSchema = z
   .object({
     error: z.object({
       code: z
-        .enum(["SHACL_VIOLATION", "INVALID_SHAPES", "SHACL_LIMIT_EXCEEDED"])
+        .enum([
+          "SHACL_VIOLATION",
+          "INVALID_SHAPES",
+          "SHACL_LIMIT_EXCEEDED",
+          "INFERENCE_SIZE_GUARD",
+        ])
         .openapi({
           description:
-            "SHACL_VIOLATION: the write breaks the world's shapes. INVALID_SHAPES: the shapes themselves can't be used. SHACL_LIMIT_EXCEEDED: checking the write would read too many facts; split it into smaller writes.",
+            "SHACL_VIOLATION: the write breaks the world's shapes. INVALID_SHAPES: the shapes themselves can't be used. SHACL_LIMIT_EXCEEDED: checking the write would read too many facts; split it into smaller writes. INFERENCE_SIZE_GUARD: the world has inference on, and reasoning over it with this write would need too much. Write less at once, or make the world smaller. A world over a limit refuses deletions too. To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
         }),
       message: z.string(),
       violationCount: z.number().int().optional().openapi({
@@ -79,11 +84,11 @@ export const ShaclFailureResponseSchema = z
   })
   .openapi("ShaclFailureResponse");
 
-/** The 422 that write routes document. */
+/** The 422 that write routes document, for the world's shapes and for inference. */
 export const shaclFailureResponses = {
   422: {
     description:
-      "The write was refused because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes. Nothing was written. Set shacl to false on the world to store writes unchecked.",
+      "The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
     content: { "application/json": { schema: ShaclFailureResponseSchema } },
   },
 };

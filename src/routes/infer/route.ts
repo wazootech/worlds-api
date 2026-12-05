@@ -8,7 +8,7 @@ export const inferRoute = createRoute({
   operationId: "backfillWorldInference",
   summary: "Back-fill inference for a world's existing data",
   description:
-    "Materializes OWL 2 RL inference for data a world already holds. Enabling inference on a world only reacts to later writes; call this once afterwards to cover what is stored. It reads the world's asserted quads, runs the reasoner once, clears the world's inferred quads and writes the closure. Asserted quads are never changed. It is idempotent and safe to repeat; a failure part way leaves some inferred quads, so call it again. The world must have inference enabled. A world larger than its maxAssertedQuads limit is refused before any write (422 INFERENCE_SIZE_GUARD).",
+    "Materializes OWL 2 RL inference for data a world already holds. Enabling inference on a world only reacts to later writes; call this once afterwards to cover what is stored. It reads the world's asserted quads, runs the reasoner once, clears the world's inferred quads and writes the closure. Asserted quads are never changed. It is idempotent and safe to repeat; a failure part way leaves some inferred quads, so call it again. The world must have inference enabled. A world that is too large to reason over, because of its maxAssertedQuads limit or of how much follows from its data, is refused before any write (422 INFERENCE_SIZE_GUARD).",
   "x-mint": {
     metadata: { title: "Back-fill inference for a world's existing data" },
   },
@@ -49,7 +49,7 @@ export const inferRoute = createRoute({
     },
     422: {
       description:
-        "The world has more asserted quads than its maxAssertedQuads limit (INFERENCE_SIZE_GUARD). Nothing was written.",
+        "The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
       content: { "application/json": { schema: ErrorResponseSchema } },
     },
     429: {

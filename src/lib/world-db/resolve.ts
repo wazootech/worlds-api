@@ -1,6 +1,6 @@
 import type { Env } from "../../env";
 import { queryOne } from "../db";
-import type { InferenceSetting } from "../inference";
+import { clampInference, type InferenceSetting } from "../inference";
 
 /**
  * Per-world database reference. With the single-D1 model, there's no separate
@@ -70,7 +70,7 @@ export async function resolveWorldDatabase(
       shacl: Number(row.shacl_enabled) === 1,
     }),
     ...(row.inference_enabled != null && {
-      inference: {
+      inference: clampInference({
         enabled: Number(row.inference_enabled) === 1,
         ...(row.inference_graphs && {
           graphs: row.inference_graphs as "per-graph" | "union",
@@ -78,7 +78,7 @@ export async function resolveWorldDatabase(
         ...(row.inference_max_asserted_quads != null && {
           maxAssertedQuads: Number(row.inference_max_asserted_quads),
         }),
-      },
+      }),
     }),
   };
 }

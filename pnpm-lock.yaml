@@ -182,8 +182,8 @@ importers:
         specifier: ^0.5.13
         version: 0.5.13
       '@wazootech/worlds-cloudflare':
-        specifier: ^0.15.12
-        version: 0.15.12(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.21.0)
+        specifier: ^0.15.13
+        version: 0.15.13(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.21.0)
       '@wazootech/worlds-sdk':
         specifier: ^0.11.6
         version: 0.11.6(seedrandom@3.0.5)(supports-color@10.2.2)
@@ -1110,8 +1110,8 @@ packages:
     peerDependencies:
       '@rdfjs/types': ^2.0.0
 
-  '@wazootech/reasoner@0.4.4':
-    resolution: {integrity: sha512-bUG5zPvNMdAXCGqusUwuaG+eeo5G8hk0EAP0XZ2uc0xMAR/W3/Na+y27+zKSACo6Dh40XzKeSizIJN12TvjxTw==}
+  '@wazootech/reasoner@0.4.5':
+    resolution: {integrity: sha512-rZlV5GO/cLA1CE0G2VUrxyPXMEmVJgthru4CizhT9MZqpp+3bNDwqEnxsyTRBRob9X9biv5gumlZOweafTskWA==}
     engines: {node: '>=22'}
 
   '@wazootech/sparql-engine@0.5.13':
@@ -1122,8 +1122,8 @@ packages:
     resolution: {integrity: sha512-BaWRyr0Safdz7b7jwNVsuGvOUWNyZTFUBbHC0RHLtGlspw0HPq0vywwcqD/AvJLsi25AGt1XB9kilziLpcfVCQ==}
     engines: {node: '>=22'}
 
-  '@wazootech/worlds-cloudflare@0.15.12':
-    resolution: {integrity: sha512-N5wpne0jh6oaHghFJ+MssYpDAeohjxG5P1vH3BmIcnv9LbVswAYnThaMQz2IQzQAbwf0C2/o+XPKOQLdCNlwhg==}
+  '@wazootech/worlds-cloudflare@0.15.13':
+    resolution: {integrity: sha512-fUxYrnAV7uRTg56OubQbhWs5CjunbqrBYGbQXdu4zHip2eOaoeECGuOpCab0dEANpTX/hZidQqPkEB3xBguibA==}
     engines: {node: '>=22.13'}
 
   '@wazootech/worlds-sdk@0.11.6':
@@ -2891,7 +2891,7 @@ snapshots:
     dependencies:
       '@rdfjs/types': 2.0.1
 
-  '@wazootech/reasoner@0.4.4':
+  '@wazootech/reasoner@0.4.5':
     dependencies:
       '@rdfjs/types': 2.0.1
       '@wazootech/sparql-engine': 0.5.13
@@ -2902,12 +2902,12 @@ snapshots:
 
   '@wazootech/worlds-client@0.8.2': {}
 
-  '@wazootech/worlds-cloudflare@0.15.12(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.21.0)':
+  '@wazootech/worlds-cloudflare@0.15.13(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.21.0)':
     dependencies:
       '@langchain/core': 1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0)
       '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))
       '@rdfjs/types': 2.0.1
-      '@wazootech/reasoner': 0.4.4
+      '@wazootech/reasoner': 0.4.5
       '@wazootech/sparql-engine': 0.5.13
       '@wazootech/worlds-sdk': 0.11.6(seedrandom@3.0.5)(supports-color@10.2.2)
       '@wazootech/worlds-sqlite': 0.8.5(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.21.0)

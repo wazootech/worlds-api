@@ -4,6 +4,7 @@ import {
   EMBEDDING_PROVIDER_IDS,
   EMBEDDING_STATUSES,
 } from "./embeddings/catalog";
+import { INFERENCE_LIMITS } from "./inference";
 
 /** `w_` + lowercase Crockford base32 ULID; the first char caps the 48-bit time. */
 export const WORLD_ID_PATTERN = /^w_[0-7][0-9a-hjkmnp-tv-z]{25}$/;
@@ -32,10 +33,14 @@ export const InferenceSettingSchema = z
       description:
         "Named-graph mode. per-graph (default) lists each entailed quad in the graph(s) that entail it alone; union merges all graphs and lists everything in the default graph.",
     }),
-    maxAssertedQuads: z.number().int().positive().optional().openapi({
-      description:
-        "Size guard (default 100000). A commit that would exceed this many asserted quads fails before writing instead of exhausting the isolate.",
-    }),
+    maxAssertedQuads: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .openapi({
+        description: `How many asserted quads the world may hold with inference on (default and highest value ${INFERENCE_LIMITS.maxAssertedQuads}; a higher one is lowered to it). A write that would exceed it, or the other limits on what reasoning may use, is refused with INFERENCE_SIZE_GUARD. To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. A text import puts each line in its own graph, and in the default per-graph mode every graph costs reasoning work, so a text import stops at about 400 to 500 lines; graphs: "union" has no cost per graph.`,
+      }),
   })
   .openapi("InferenceSetting");
 

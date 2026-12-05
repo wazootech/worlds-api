@@ -12,6 +12,45 @@ export interface InferenceSetting {
   maxAssertedQuads?: number;
 }
 
+/**
+ * What reasoning over one world may use, the same for every world.
+ * maxAssertedQuads is also the highest value a world can choose.
+ */
+export const INFERENCE_LIMITS = {
+  maxAssertedQuads: 8_000,
+  maxAssertedBytes: 2_000_000,
+  maxDerivedQuads: 45_000,
+  maxDerivedSize: 3_000_000,
+  maxWork: 4_000_000,
+} as const;
+
+/**
+ * Lowers maxAssertedQuads to the highest value there is. Stored settings keep
+ * the value that was chosen, which can be from before there was a highest one.
+ */
+export function clampInference<T extends InferenceSetting>(setting: T): T {
+  const { maxAssertedQuads } = setting;
+  if (maxAssertedQuads === undefined) return setting;
+  return {
+    ...setting,
+    maxAssertedQuads: Math.min(
+      maxAssertedQuads,
+      INFERENCE_LIMITS.maxAssertedQuads,
+    ),
+  };
+}
+
+/** Returns what the data plane is given: the world's setting and all limits. */
+export function withInferenceLimits(setting: InferenceSetting) {
+  const { enabled, graphs, maxAssertedQuads } = clampInference(setting);
+  return {
+    ...INFERENCE_LIMITS,
+    enabled,
+    ...(graphs && { graphs }),
+    ...(maxAssertedQuads !== undefined && { maxAssertedQuads }),
+  };
+}
+
 type InferenceRow = {
   enabled: number;
   graphs: string | null;
@@ -19,13 +58,13 @@ type InferenceRow = {
 };
 
 function fromRow(row: InferenceRow): InferenceSetting {
-  return {
+  return clampInference({
     enabled: Number(row.enabled) === 1,
     ...(row.graphs && { graphs: row.graphs as "per-graph" | "union" }),
     ...(row.max_asserted_quads != null && {
       maxAssertedQuads: Number(row.max_asserted_quads),
     }),
-  };
+  });
 }
 
 /** Returns the world's inference setting, or null when it was never set. */
