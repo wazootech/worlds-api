@@ -15,6 +15,10 @@ import {
   embeddingFailureOf,
   embeddingFailureResponse,
 } from "../../lib/embeddings/failure";
+import {
+  inferenceFailureResponse,
+  isInferenceSizeGuard,
+} from "../../lib/inference-failure";
 import { restartWindowedPass } from "../../lib/embeddings/store";
 import type { WriteProvenance } from "../../lib/provenance";
 import type { getWorldSdk } from "../../lib/world-db";
@@ -149,6 +153,7 @@ async function runSparql(
     if (embedding) return embeddingFailureResponse(c, embedding);
     if (isShaclError(error)) return shaclFailureResponse(c, error);
     if (isConcurrentWriteError(error)) return concurrentWriteResponse(c);
+    if (isInferenceSizeGuard(error)) return inferenceFailureResponse(c, error);
     return respond(
       c,
       {

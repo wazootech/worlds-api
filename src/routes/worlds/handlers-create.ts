@@ -9,7 +9,7 @@ import {
   unauthorized,
 } from "../../lib/auth";
 import { provisionWorld } from "../../lib/d1-provision";
-import { setInferenceSetting } from "../../lib/inference";
+import { clampInference, setInferenceSetting } from "../../lib/inference";
 import { setProvenanceSetting } from "../../lib/provenance";
 import { setShaclSetting } from "../../lib/shacl";
 import { getCredentialForModel } from "../../lib/embeddings/store";
@@ -98,7 +98,7 @@ export function registerCreateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
         metadata as WorldRow,
         await statusFor(env, metadata as WorldRow),
         {
-          inference: body.inference,
+          inference: body.inference && clampInference(body.inference),
           provenance: body.provenance ?? false,
           shacl: body.shacl ?? true,
         },

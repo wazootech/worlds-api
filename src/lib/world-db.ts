@@ -3,6 +3,7 @@ import { meterDatabase, namespaceWriteBudget } from "./write-budget";
 import type { WorldsSdkInterface } from "@wazootech/worlds-sdk";
 import type { Env } from "../env";
 import { EMBEDDING_DIMENSIONS } from "./embeddings/catalog";
+import { withInferenceLimits } from "./inference";
 import { resolveEmbeddingService } from "./embeddings/service";
 import { KEY_CACHE_TTL_MS } from "./embeddings/store";
 import type { WorldDatabaseRef } from "./world-db/resolve";
@@ -96,7 +97,9 @@ export async function getWorldSdk(
     worldId: ref.worldId,
     // Off unless the world opted in. The data plane additionally needs the
     // quads.derived column (a commit fails without it).
-    ...(ref.inference?.enabled && { inference: ref.inference }),
+    ...(ref.inference?.enabled && {
+      inference: withInferenceLimits(ref.inference),
+    }),
     // The API returns records only, so skip the correction chains.
     ...(ref.provenance && { provenance: { enabled: true, history: false } }),
     // On unless the world opted out; a world without shapes is unaffected.
