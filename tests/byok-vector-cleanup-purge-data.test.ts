@@ -74,6 +74,7 @@ describe("purge sweep deletes the purged world's data", () => {
     const env = await seedTwoWorlds();
     expect(rows("quads", WORLD_A)).toBeGreaterThan(0);
     expect(rows("chunks", WORLD_A)).toBeGreaterThan(0);
+    expect(rows("world_versions", WORLD_A)).toBe(1);
     expect(ftsHits()).toBe(1);
     await expire(WORLD_A);
 
@@ -82,6 +83,7 @@ describe("purge sweep deletes the purged world's data", () => {
     for (const table of [
       "quads",
       "chunks",
+      "world_versions",
       "world_inference",
       "world_embedding_state",
     ]) {
@@ -117,6 +119,13 @@ describe("purge sweep deletes the purged world's data", () => {
     } finally {
       db.raw.exec("DROP TABLE provenance");
     }
+  });
+
+  it("doesn't need the table that counts writes", async () => {
+    const env = await seedTwoWorlds();
+    db.raw.exec("DROP TABLE world_versions");
+    expect(await deleteWorldData(env.DB, WORLD_A, { batches: 9 })).toBe(true);
+    expect(rows("quads", WORLD_A)).toBe(0);
   });
 
   it("spends no round on provenance when no world has opted in", async () => {
