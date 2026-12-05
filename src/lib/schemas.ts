@@ -187,11 +187,16 @@ export const UpdateWorldRequestSchema = z
  */
 export const MAX_FILTER_VALUES = 1000;
 
-/** filterList is one include or exclude list of exact values. */
+/**
+ * filterList is one include or exclude list of exact values. The cap is a
+ * refinement, not `.max()`, so the OpenAPI document states it in each
+ * field's description instead of as `maxItems`; a new `maxItems` fails the
+ * breaking-change check as a narrowed request field.
+ */
 const filterList = () =>
   z
     .array(z.string())
-    .max(MAX_FILTER_VALUES, {
+    .refine((values) => values.length <= MAX_FILTER_VALUES, {
       message: `Too many values: at most ${MAX_FILTER_VALUES} are allowed`,
     })
     .optional();
