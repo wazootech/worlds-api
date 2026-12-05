@@ -22,6 +22,21 @@ export interface ExportPage {
   nextOffset?: number;
 }
 
+/** ExportPageRequest says which page of a world's export to read. */
+export interface ExportPageRequest {
+  /** The world to export. */
+  worldId: string;
+  /** The format the page is written in. `text/plain` holds only text facts. */
+  format: ExportFormat;
+  /** How many quads, in the export's order, come before the page. */
+  offset: number;
+  /**
+   * The most quads the page holds. `Number.MAX_SAFE_INTEGER` means the whole
+   * world from `offset` on, as for a serialized format asked for without a limit.
+   */
+  limit: number;
+}
+
 /**
  * readExportPage reads the start of a page and finds where the page ends. A page
  * always holds `limit` quads when the world has them, however long they are:
@@ -30,12 +45,7 @@ export interface ExportPage {
  */
 export async function readExportPage(
   db: D1Database,
-  request: {
-    worldId: string;
-    format: ExportFormat;
-    offset: number;
-    limit: number;
-  },
+  request: ExportPageRequest,
 ): Promise<ExportPage> {
   const { worldId, format, offset, limit } = request;
   const range: QuadRange = {
