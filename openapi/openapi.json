@@ -652,21 +652,24 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Only match quads whose subject is in this list. Applied before ranking."
+                "maxItems": 1000,
+                "description": "Only match quads whose subject is in this list. Applied before ranking. At most 1000 values."
               },
               "predicates": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "Only match quads whose predicate is in this list. Applied before ranking."
+                "maxItems": 1000,
+                "description": "Only match quads whose predicate is in this list. Applied before ranking. At most 1000 values."
               },
               "graphs": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "Only match quads whose graph is in this list. Applied before ranking."
+                "maxItems": 1000,
+                "description": "Only match quads whose graph is in this list. Applied before ranking. At most 1000 values."
               }
             },
             "description": "Include allowlist: only quads matching these exact subject/predicate/graph values are candidates."
@@ -679,21 +682,24 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Exclude quads whose subject is in this list. Applied before ranking."
+                "maxItems": 1000,
+                "description": "Exclude quads whose subject is in this list. Applied before ranking. At most 1000 values."
               },
               "predicates": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "Exclude quads whose predicate is in this list. Applied before ranking."
+                "maxItems": 1000,
+                "description": "Exclude quads whose predicate is in this list. Applied before ranking. At most 1000 values."
               },
               "graphs": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "Exclude quads whose graph is in this list. Applied before ranking."
+                "maxItems": 1000,
+                "description": "Exclude quads whose graph is in this list. Applied before ranking. At most 1000 values."
               }
             },
             "description": "Exclude denylist: quads matching these exact subject/predicate/graph values are not candidates."

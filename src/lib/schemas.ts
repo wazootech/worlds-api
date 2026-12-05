@@ -180,21 +180,37 @@ export const UpdateWorldRequestSchema = z
   })
   .openapi("UpdateWorldRequest");
 
+/**
+ * MAX_FILTER_VALUES is the most values one search filter list accepts
+ * (worlds-api#238). Each list is one bound parameter, so the number is a
+ * request-size limit, not a database one.
+ */
+export const MAX_FILTER_VALUES = 1000;
+
+/** filterList is one include or exclude list of exact values. */
+const filterList = () =>
+  z
+    .array(z.string())
+    .max(MAX_FILTER_VALUES, {
+      message: `Too many values: at most ${MAX_FILTER_VALUES} are allowed`,
+    })
+    .optional();
+
 export const SearchFilterSchema = z
   .object({
     include: z
       .object({
-        subjects: z.array(z.string()).optional().openapi({
+        subjects: filterList().openapi({
           description:
-            "Only match quads whose subject is in this list. Applied before ranking.",
+            "Only match quads whose subject is in this list. Applied before ranking. At most 1000 values.",
         }),
-        predicates: z.array(z.string()).optional().openapi({
+        predicates: filterList().openapi({
           description:
-            "Only match quads whose predicate is in this list. Applied before ranking.",
+            "Only match quads whose predicate is in this list. Applied before ranking. At most 1000 values.",
         }),
-        graphs: z.array(z.string()).optional().openapi({
+        graphs: filterList().openapi({
           description:
-            "Only match quads whose graph is in this list. Applied before ranking.",
+            "Only match quads whose graph is in this list. Applied before ranking. At most 1000 values.",
         }),
       })
       .optional()
@@ -204,17 +220,17 @@ export const SearchFilterSchema = z
       }),
     exclude: z
       .object({
-        subjects: z.array(z.string()).optional().openapi({
+        subjects: filterList().openapi({
           description:
-            "Exclude quads whose subject is in this list. Applied before ranking.",
+            "Exclude quads whose subject is in this list. Applied before ranking. At most 1000 values.",
         }),
-        predicates: z.array(z.string()).optional().openapi({
+        predicates: filterList().openapi({
           description:
-            "Exclude quads whose predicate is in this list. Applied before ranking.",
+            "Exclude quads whose predicate is in this list. Applied before ranking. At most 1000 values.",
         }),
-        graphs: z.array(z.string()).optional().openapi({
+        graphs: filterList().openapi({
           description:
-            "Exclude quads whose graph is in this list. Applied before ranking.",
+            "Exclude quads whose graph is in this list. Applied before ranking. At most 1000 values.",
         }),
       })
       .optional()
