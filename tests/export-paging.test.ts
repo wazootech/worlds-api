@@ -124,7 +124,7 @@ _:x <http://schema.org/text> "in a blank graph" _:g .
     const parsed = parseTurtleQuads(
       await (await exportWorld(format, query)).text(),
     );
-    // Directions are not stored, so both sides lack them.
+    // Directions are stored since worlds-cloudflare 0.15.16, so both keep them.
     expect(parsed).toHaveLength(expected.length);
     for (const quad of expected) {
       expect(parsed.filter((other) => quad.equals(other))).toHaveLength(1);

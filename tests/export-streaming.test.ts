@@ -208,9 +208,10 @@ it("an export of many quads is whole, in order, and counted once", async () => {
 
 it("a small export reads no other world's quads", async () => {
   await importData('<urn:mine> <http://schema.org/text> "mine" .');
-  db.raw
-    .exec(`INSERT INTO quads SELECT quad_id || 'z', 'urn:theirs', s_type, p, o,
-    o_type, o_datatype, o_lang, g, g_type, derived, 'w_other' FROM quads`);
+  db.raw.exec(`INSERT INTO quads (quad_id, s, s_type, p, o, o_type, o_datatype,
+    o_lang, g, g_type, derived, world_id) SELECT quad_id || 'z', 'urn:theirs',
+    s_type, p, o, o_type, o_datatype, o_lang, g, g_type, derived, 'w_other'
+    FROM quads`);
   for (const format of FORMATS) {
     const res = await call(
       `/worlds/${WORLD}/export?format=${encodeURIComponent(format)}`,

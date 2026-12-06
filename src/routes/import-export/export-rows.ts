@@ -4,6 +4,7 @@ import {
   type QuadRowReader,
 } from "@wazootech/worlds-sdk/quad-store";
 import { query, queryOne } from "../../lib/db";
+import { withDirection } from "./row-direction";
 
 type D1Database = import("@cloudflare/workers-types").D1Database;
 
@@ -17,7 +18,8 @@ export const READ_ROWS = 5000;
 export const READ_BYTES = 1_000_000;
 
 const QUAD_COLUMNS = `s, s_type AS sType, p, o, o_type AS oType,
-  o_datatype AS oDatatype, o_lang AS oLang, g, g_type AS gType`;
+  o_datatype AS oDatatype, o_lang AS oLang, o_direction AS oDirection, g,
+  g_type AS gType`;
 
 /** Quads of one world, in the order of their IDs. */
 export interface QuadRange {
@@ -64,7 +66,7 @@ export async function readQuads(
   );
   const ids = idsThatFit(measured, wanted);
   if (ids.length === 0) return { quads: [], size: 0, more: false };
-  const found = await query<QuadRowReader>(
+  const found = await query<QuadRowReader & { oDirection?: string | null }>(
     db,
     `SELECT ${QUAD_COLUMNS} FROM quads
      WHERE world_id = ? AND quad_id IN (SELECT value FROM json_each(?))
@@ -72,7 +74,7 @@ export async function readQuads(
     [range.worldId, JSON.stringify(ids)],
   );
   return {
-    quads: found.map(quadFromRow),
+    quads: found.map((row) => withDirection(quadFromRow(row), row.oDirection)),
     size: ids.length,
     last: ids.at(-1),
     more: measured.length > ids.length,
