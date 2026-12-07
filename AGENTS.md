@@ -18,14 +18,17 @@ This repository contains the Worlds API service.
   finishing.
 - Local development brings its own resources: values come from a gitignored
   `.dev.vars` (copy `.dev.vars.example`) or your shell, and are your own, not
-  the platform's. The org vault's `qa` environment is being removed with QA,
-  which was retired on 2026-12-06. Never write vault secrets to disk.
+  the platform's. The org vault has `prod` and `preview` (PR previews)
+  environments; `qa` is being removed with QA, which was retired on
+  2026-12-06. Never write vault secrets to disk.
 
 ## Cross-repo impact
 
-- Production is the only auto-deployed environment. The legacy QA Worker and D1
-  still exist but CI no longer deploys them and they are being retired; PR
-  previews (`worlds-api-preview`, uploaded by hand) reuse the QA D1/Vectorize.
+- Production and the preview Worker's `main` deployment are the only
+  auto-deployed environments. QA was retired and its
+  Worker, D1 and Vectorize deleted on 2026-12-06. PR previews
+  (`worlds-api-preview`: `main` deployed by Workers Builds, branches uploaded by hand) have their own preview-only D1 and
+  Vectorize index; never bind a prod resource in `wrangler.preview.toml`.
   Cloudflare Workers Builds deploys every push to `main` after running the
   checks, then `post-deploy.yml` runs the canary, so a green `verify` on a pull
   request is not evidence that the change works live and merging **is**

@@ -144,9 +144,9 @@ skill.
   65 MB with the row limit above) times the value fits in the 128 MB an isolate
   has. Invalid values keep the default, as above.
 
-Deployed secrets live in Infisical (`qa`, legacy, and `prod`) and reach the
-prod and legacy QA Workers through the Cloudflare Workers Secret Sync. The
-preview Worker is not synced; see [PR previews](#pr-previews). Local development brings its own
+Deployed secrets live in Infisical (`prod`, and `preview` for PR previews) and
+reach the prod and preview Workers through the Cloudflare Workers Secret Sync;
+see [PR previews](#pr-previews). Local development brings its own
 resources and uses your own `.dev.vars`; it needs no org credentials. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for local setup and
 [secret-registry.md](secret-registry.md) for how the Workers Secret Sync and CI
@@ -192,47 +192,55 @@ pnpm run deploy
 
 GitHub Actions checks formatting, lint, types, and tests. Cloudflare Workers
 Builds deploys `data.wazoo.dev` from `main` (see [CONTRIBUTING](CONTRIBUTING.md#cicd)).
-Production is the only deployed environment. QA (`data-qa.wazoo.dev`) was
+Production and PR previews are the only deployed environments. QA (`data-qa.wazoo.dev`) was
 retired and deleted on 2026-12-06.
 
 ### PR previews
 
-The `worlds-api-preview` Worker exists and its secrets come from the vault folder of the
-same name, but nothing builds pull requests: preview builds would run unmerged
-code with a build token that can reach other Workers. Upload a preview by hand
-from the branch, signed in to the Wazoo Cloudflare account with `wrangler login`:
+Previews run on the `worlds-api-preview` Worker (`wrangler.preview.toml`),
+which has its own D1 database (`worlds-api-preview`) and Vectorize index
+(`worlds-api-preview-v1-metadata`, created like prod's), never prod's
+(wazootech/workspace#99). Every preview shares them, so branch code runs with
+write access to that data. The control-plane schema initialises itself on first
+request. Previews have no cron trigger.
+
+Cloudflare Workers Builds deploys `main` to the `worlds-api-preview` Worker on every
+push. Only the production branch builds: builds for other branches would run
+unmerged code with a token that can reach other Workers, so they stay off. Its
+settings (the Worker's Settings, Builds): production branch `main`, root
+directory `/`, build command empty (Wrangler bundles `src/index.ts`), deploy command
+`npx wrangler@4 deploy -c wrangler.preview.toml`, non-production branch builds off.
+
+A branch preview is uploaded by hand, signed in to the Wazoo Cloudflare account
+with `wrangler login`. Workers Previews need Wrangler 4.135 or newer, so these
+use `npx wrangler@4`:
+
+- **Main** deploys itself. To redeploy it by hand, from an up-to-date `main`:
+  `npx wrangler@4 deploy -c wrangler.preview.toml`. It serves
+  `https://preview.data.wazoo.dev`, the data plane every API preview calls.
+- **A branch**: `npx wrangler@4 preview -c wrangler.preview.toml --name <name>`.
+  It prints `https://<slug>.preview.data.wazoo.dev`; Cloudflare picks the slug
+  (the `main` Preview is `main-dino`). Browsers and scripts can reach it, but a
+  Worker can't fetch another Worker's Preview (the request fails at Cloudflare
+  before it reaches the Worker), so an API preview can't use it.
+
+Check one with `/health` and `/ready`, or
+`pnpm run health:local https://<slug>.preview.data.wazoo.dev` with the preview
+admin key in `WORLDS_API_ADMIN_KEY`.
+
+Secrets live in the Infisical `preview` environment, folder
+`/worlds-api-preview`. The Infisical sync of the same name puts them on the
+Worker (the main deployment). A Preview reads the Preview base config instead,
+so after changing a value, copy it there too without printing it:
 
 ```sh
-pnpm exec wrangler versions upload -c wrangler.preview.toml --preview-alias <alias> \
-  --define "BUILD_GIT_SHA:\"$(git rev-parse HEAD)\""
+infisical run --env=preview --path=/worlds-api-preview --   node -e "process.stdout.write(process.env.WORLDS_API_ADMIN_KEY)" |
+  npx wrangler@4 preview base-config secret put WORLDS_API_ADMIN_KEY -c wrangler.preview.toml
 ```
 
-Wrangler prints the preview's `workers.dev` address. The `*.preview.*.wazoo.dev`
-hostnames do not serve previews yet. The intended automated design follows: they come from Cloudflare
-Workers Builds using `wrangler.preview.toml`: a separate `worlds-api-preview`
-Worker whose build token is scoped to it alone, so it can't deploy prod. Each
-branch gets `<alias>.preview.data.wazoo.dev` (`WAZOO_ENV="preview"`), and the
-console previews at `*.preview.console.wazoo.dev` are allowed by CORS there
-(never on prod).
-
-Previews have no database right now. They borrowed the QA D1 database and
-Vectorize index, which were deleted with QA on 2026-12-06; giving them their own
-is wazootech/workspace#99. The preview has no cron trigger.
-
-Workers Builds settings (Worker `worlds-api-preview`, connected to this repo):
-
-- Root directory `/`; build command empty (wrangler bundles `src/index.ts`).
-- Deploy command (production branch `main`):
-  `npx wrangler deploy -c wrangler.preview.toml`
-- Non-production branch deploy command:
-  `npx wrangler versions upload -c wrangler.preview.toml`
-  (`pnpm run versions:preview` is the same command).
-- Enable non-production branch builds. In Domains & Routes, Previews Base tab,
-  keep preview URLs on and select `preview.data.wazoo.dev` as the base.
-- Secret `WORLDS_API_ADMIN_KEY` set in the Cloudflare dashboard on this Worker
-  with a preview-only value (not the QA or prod value); Infisical does not sync
-  it. Set `EMBEDDING_KEK_V1` only to exercise BYOK
-  embeddings, also with its own value.
+`WORLDS_API_ADMIN_KEY` there is preview-only and shared with
+`wazoo-api-preview`. Add `EMBEDDING_KEK_V1` only to exercise BYOK embeddings,
+with its own value.
 
 ## License
 
