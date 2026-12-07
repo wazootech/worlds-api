@@ -67,9 +67,10 @@ were never explicitly resolved. This section resolves them:
 ### Consequences for client packages
 
 - `@wazootech/client` covers the platform plane only (management-plane operations).
-- The data plane needs its own typed HTTP client generated from this repo's
-  OpenAPI document (`GET /openapi.json`), replacing hand-rolled `fetch` in
-  consumers such as `wazoo-cli`.
+- The data plane has its own typed HTTP client, `@wazootech/worlds-client`,
+  generated from this repo's OpenAPI document and kept in
+  [`clients/typescript`](clients/typescript), so a contract change and the
+  client move in one pull request.
 - `@wazootech/worlds-sdk` is the embeddable SDK (in-process graph operations over any
   backend). Its `import`/`export`/`search`/`sparql`/`reindex` methods must stay
   shape-identical with the data-plane HTTP endpoints so the SDK and the HTTP

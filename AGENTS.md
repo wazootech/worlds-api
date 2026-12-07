@@ -32,9 +32,14 @@ This repository contains the Worlds API service.
   request is not evidence that the change works live and merging **is**
   deploying. Say so explicitly in the PR body when you could not
   observe it.
-- Changing an OpenAPI schema or the World contract requires follow-ups in
-  `worlds-client-ts`, then `wazoo-console` / `wazoo-cli`. Name the required
+- Changing an OpenAPI schema or the World contract regenerates the TypeScript
+  client in the same PR: run `bun run generate` in `clients/typescript`
+  (`client-ts.yml` fails otherwise). `wazoo-console` / `wazoo-cli` get the change
+  only after a client version bump is merged and published. Name the required
   merge order in the PR.
+- `clients/typescript` is the `@wazootech/worlds-client` package: its own Bun
+  project with its own `AGENTS.md`, outside the server's pnpm, ESLint and
+  Prettier setup.
 - `CONTROL_PLANE_DDL` in `src/lib/d1-schema.ts` is the single source of truth
   for the control-plane schema. There is no `schema.sql`; do not reintroduce
   one or a second hand-maintained copy.
