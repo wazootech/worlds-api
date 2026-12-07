@@ -1,0 +1,61 @@
+{
+  "name": "worlds-api",
+  "language": "typescript",
+  "ignore": [
+    "openapi",
+    "coverage",
+    "clients/typescript/src/generated",
+    "THIRD_PARTY_NOTICES.md"
+  ],
+  "test": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "-t"
+  ],
+  "testMatch": "Tests +[1-9][0-9]* passed",
+  "testJson": [
+    "node",
+    "node_modules/vitest/vitest.mjs",
+    "run",
+    "--reporter=json",
+    "--outputFile={out}",
+    "-t",
+    "{filter}"
+  ],
+  "lexiconSources": {
+    "paths": [
+      "AGENTS.md",
+      "README.md",
+      "docs"
+    ]
+  },
+  "wellKnown": [
+    "wazoo",
+    "cloudflare",
+    "sparql",
+    "shacl",
+    "owl",
+    "rdf",
+    "turtle",
+    "byok",
+    "infisical",
+    "vectorize",
+    "qa",
+    "prod",
+    "production",
+    "actions",
+    "sync",
+    "deploy",
+    "secret",
+    "health",
+    "hybrid",
+    "keyword",
+    "skill",
+    "operation",
+    "secret sync",
+    "infisical cloudflare workers",
+    "cloudflare workers secret",
+    "wazoo worlds"
+  ]
+}

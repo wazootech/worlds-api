@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "concepts": [
+    {
+      "name": "world",
+      "definition": "A tenant's graph store: one row in the worlds table (world_id, namespace, settings), whose quads live in the shared D1 database filtered by world_id"
+    },
+    {
+      "name": "namespace",
+      "definition": "The account a world and its API keys belong to; a key reaches only worlds in its own namespace"
+    },
+    {
+      "name": "quads",
+      "definition": "RDF statements (subject, predicate, object, graph) stored per world"
+    },
+    {
+      "name": "worker",
+      "definition": "The Cloudflare Worker that serves this API (production, and PR previews uploaded by hand)"
+    },
+    {
+      "name": "provider",
+      "definition": "An embedding service a namespace brings its own key for (BYOK), used to embed chunks for search"
+    },
+    {
+      "name": "model",
+      "definition": "The embedding model a world's chunks are embedded with (worlds.embedding_model); changing it triggers a reindex"
+    },
+    {
+      "name": "chunks",
+      "definition": "Text pieces cut from a world's literals and embedded for vector search"
+    },
+    {
+      "name": "reindex",
+      "definition": "Re-embedding a world's chunks, after its embedding model or credential changes"
+    },
+    {
+      "name": "uid",
+      "definition": "A row's generated identifier (API keys, credentials), distinct from world_id"
+    }
+  ]
+}

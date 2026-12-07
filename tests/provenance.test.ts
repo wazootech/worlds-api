@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { sha256Hex } from "@/lib/crypto";
+import { writeProvenance } from "@/lib/provenance";
 import {
   addApiKey,
   addWorld,
@@ -33,10 +34,22 @@ const importColor = (color: string, extra = {}, token = "w-token") =>
     data: `<${CAR}> <${COLOR}> "${color}" .`,
     ...extra,
   });
-const recolor = (color: string, token = "w-token") =>
-  call(token, `${WORLD_A}/sparql`, {
-    query: `DELETE { <${CAR}> <${COLOR}> ?o } INSERT { <${CAR}> <${COLOR}> "${color}" } WHERE { <${CAR}> <${COLOR}> ?o }`,
+const recolor = (color: string, token = "w-token", headers = {}) =>
+  http(makeEnv(), token, `/worlds/${WORLD_A}/sparql`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      query: `DELETE { <${CAR}> <${COLOR}> ?o } INSERT { <${CAR}> <${COLOR}> "${color}" } WHERE { <${CAR}> <${COLOR}> ?o }`,
+    }),
   });
+
+/** Headers a caller might send to claim another writer. */
+const CLAIMED_WRITER_HEADERS = {
+  "x-wazoo-writer": "someone-else",
+  "x-writer": "someone-else",
+  "x-forwarded-user": "someone-else",
+  "x-on-behalf-of": "someone-else",
+};
 
 async function read(body: object = {}, token = "w-token", worldId = WORLD_A) {
   const res = await call(token, `${worldId}/provenance`, {
@@ -130,7 +143,7 @@ describe("the provenance setting", () => {
 describe("recording writes", () => {
   beforeEach(() => setProvenance(WORLD_A, true));
 
-  it("stamps an import with its key and source, whatever the caller claims", async () => {
+  it("stamps every write with its key, whatever the caller claims", async () => {
     const uid = await keyNamed("crm-token", "crm");
     const res = await importColor(
       "red",
@@ -155,6 +168,17 @@ describe("recording writes", () => {
       writerName: "crm",
       source: "crm-sync",
     });
+
+    const fixer = await keyNamed("fix-token", "fixer");
+    const fixed = await recolor("blue", "fix-token", CLAIMED_WRITER_HEADERS);
+    expect(fixed.status).toBe(200);
+    expect((await read())[0]).toMatchObject({ writerKeyId: fixer });
+
+    // A key with no uid gets no writer; never one taken from the request.
+    const keyless = { admin: false, namespace: "ns-1", scopes: ["data:write"] };
+    expect(
+      writeProvenance({ provenance: true }, keyless, "claimed")?.writer,
+    ).toBeUndefined();
   });
 
   it("stamps JSON and text imports too", async () => {

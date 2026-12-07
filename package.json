@@ -39,6 +39,7 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20260718.1",
     "@eslint/js": "^10.0.1",
+    "@posthog/coherence": "^1.18.0",
     "@types/node": "^26.1.1",
     "@vitest/coverage-v8": "^4.1.10",
     "eslint": "^10.13.0",
