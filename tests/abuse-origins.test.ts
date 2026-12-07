@@ -14,11 +14,11 @@ describe("isOriginAllowed", () => {
     }
   });
 
-  it("allows console preview origins on preview and legacy QA only", () => {
+  it("allows console preview origins on preview only", () => {
     expect(isOriginAllowed(preview, asEnv({ WAZOO_ENV: "preview" }))).toBe(
       true,
     );
-    expect(isOriginAllowed(preview, asEnv({ WAZOO_ENV: "qa" }))).toBe(true);
+    expect(isOriginAllowed(preview, asEnv({ WAZOO_ENV: "qa" }))).toBe(false);
     expect(isOriginAllowed(preview, asEnv({ WAZOO_ENV: "prod" }))).toBe(false);
     expect(isOriginAllowed(preview, asEnv({ WAZOO_ENV: "test" }))).toBe(false);
     expect(isOriginAllowed(preview, asEnv({}))).toBe(false);

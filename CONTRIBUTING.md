@@ -38,7 +38,6 @@
 ## Health checks
 
 - Local: `pnpm run health:local`
-- Legacy QA (frozen, being retired): `pnpm run health:local https://data-qa.wazoo.dev`
 - A PR preview: `pnpm run health:local https://<alias>.preview.data.wazoo.dev`
 
 The script checks `/health` for liveness and `/ready` for the control-plane schema. Its authenticated checks require `WORLDS_API_ADMIN_KEY`.
@@ -47,12 +46,6 @@ Against your local instance, export the same key you put in `.dev.vars`:
 
 ```sh
 WORLDS_API_ADMIN_KEY=<your local key> pnpm run health:local
-```
-
-Against the legacy QA Worker, org members with vault access inject the `qa` value:
-
-```sh
-infisical run --env=qa -- pnpm run health:local https://data-qa.wazoo.dev
 ```
 
 ## Environment files
@@ -97,9 +90,8 @@ continuously by the Infisical Cloudflare Workers Secret Sync.
 Production is the only auto-deployed environment. When the `Workers Builds:
 worlds-api` check passes on `main`, `post-deploy.yml` makes credential-free
 read-only GETs against production (`scripts/prod-canary.mjs`). `/health` reports
-the deployed commit as `gitSha`. The legacy QA Worker (`worlds-api-qa`,
-`data-qa.wazoo.dev`) and its D1 database still exist, but nothing deploys them
-and they are being retired. A secret that rotates with no deploy is not caught
+the deployed commit as `gitSha`. QA (`data-qa.wazoo.dev`) and its database
+were deleted on 2026-12-06. A secret that rotates with no deploy is not caught
 on a timer, so confirm a rotation by hand as below.
 
 **Rotation procedure** — name every consumer, because a rotation that half-lands

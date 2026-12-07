@@ -11,9 +11,8 @@ records only how worlds-api consumes it.
 
 - There is no `dev` environment in the vault. Local development brings its own
   resources: a gitignored `.dev.vars` copied from `.dev.vars.example`, holding
-  values you choose yourself. Vault values (`qa`, `prod`) are never copied into
-  local files. Org members inject the `qa` value (legacy QA Worker) only for QA checks, with
-  `infisical run --env=qa -- <command>`.
+  values you choose yourself. Vault values are never copied into local files.
+  The `qa` environment is being removed with QA, which was retired on 2026-12-06.
 - `.infisical.json` at the repo root is the committed project link
   (`workspaceId`, `defaultEnvironment: qa`). It holds no secret values and is
   safe to commit. It replaces the interactive `infisical init` step.
@@ -69,8 +68,8 @@ vault record in `wazootech/memory` (`wiki/Infisical_(vault).md`).
 | Target            | Path                                                                |
 | ----------------- | ------------------------------------------------------------------- |
 | Local dev         | `npm run dev` → `scripts/dev.mjs` → `wrangler dev`, reading your own gitignored `.dev.vars` (or shell variables, since `CLOUDFLARE_INCLUDE_PROCESS_ENV=true` makes Wrangler pass them into the Worker). No vault involvement. |
-| QA Worker (legacy; no longer deployed by CI, being retired) | Infisical Secret Sync (project `wazoo-n-jx-j`, source `/worlds-api`, env `qa`) → script `worlds-api-qa`. Deletion protection **on**. |
-| Preview Worker    | `worlds-api-preview` (`wrangler.preview.toml`, built by Cloudflare Workers Builds, not CI; reuses the QA D1/Vectorize). **Not** synced by Infisical: `WORLDS_API_ADMIN_KEY` is a preview-only value set in the Cloudflare dashboard on the Worker, different from the QA and prod values. |
+| QA Worker | Retired and deleted on 2026-12-06. Its Infisical Secret Sync to `worlds-api-qa` is to be removed. |
+| Preview Worker    | `worlds-api-preview` (`wrangler.preview.toml`, built by Cloudflare Workers Builds, not CI; no database until wazootech/workspace#99). **Not** synced by Infisical: `WORLDS_API_ADMIN_KEY` is a preview-only value set in the Cloudflare dashboard on the Worker, different from the prod value. |
 | Prod Worker       | Infisical Secret Sync (project `wazoo-n-jx-j`, source `/worlds-api`, env `prod`) → script `worlds-api`. Deletion protection **on**. |
 | Production deploys | Cloudflare Workers Builds, with a build token held by Cloudflare. GitHub Actions reads no vault secret and deploys nothing. `wrangler deploy` sets no Worker secrets; the Worker copy belongs to the sync. |
 
@@ -80,14 +79,11 @@ vault record in `wazootech/memory` (`wiki/Infisical_(vault).md`).
   first and the Secret Sync that publishes that name to Cloudflare was created
   after. Deploying to QA in the window between the two would have left the
   Worker with no admin key. Both halves are now done and verified.
-- **Verify, don't assume.** `npx wrangler secret list --env qa` should show
-  `WORLDS_API_ADMIN_KEY`. An authenticated probe through
-  `infisical run --env=qa -- npm run health:local -- https://data-qa.wazoo.dev`
-  confirms the value the Worker actually holds is the one in the vault.
+- **Verify, don't assume.** `npx wrangler secret list` should show
+  `WORLDS_API_ADMIN_KEY` on the prod Worker.
 - **Rotation** is a vault edit: change the value in Infisical and let the sync
   push it. No Cloudflare command, no CI secret, and no deploy is required. The
-  QA and prod values must differ, and the QA value must match what
-  `wazoo-api` sends.
+  prod value must match what `wazoo-api` sends.
 - **Deletion protection is on for both syncs.** Neither the QA nor the prod
   worlds-api sync will remove a secret from the Worker when it disappears from
   the source path. That is deliberate: the value is shared platform-wide, and an

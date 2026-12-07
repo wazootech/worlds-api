@@ -36,28 +36,6 @@ index_name = "worlds-api-v1-metadata"
 [vars]
 WAZOO_ENV = "prod"
 
-[env.qa]
-name = "worlds-api-qa"
-routes = [
-  { pattern = "data-qa.wazoo.dev", custom_domain = true }
-]
-
-[env.qa.triggers]
-crons = ["0 0 * * *"]
-
-[[env.qa.d1_databases]]
-binding = "DB"
-database_name = "worlds-api-qa"
-database_id = "35823dc3-c46f-43ad-9e7b-19fe1025493f"
-
-# Phase C seam — same Vectorize provisioning as prod (separate qa index).
-[[env.qa.vectorize]]
-binding = "VECTORIZE_INDEX"
-index_name = "worlds-api-qa-v1-metadata"
-
-[env.qa.vars]
-WAZOO_ENV = "qa"
-
 [observability]
 enabled = true
 head_sampling_rate = 1

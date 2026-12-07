@@ -18,9 +18,8 @@ This repository contains the Worlds API service.
   finishing.
 - Local development brings its own resources: values come from a gitignored
   `.dev.vars` (copy `.dev.vars.example`) or your shell, and are your own, not
-  the platform's. The org vault holds only `qa` (legacy) and `prod`; run legacy QA
-  commands through `infisical run --env=qa -- <command>`. Never write vault secrets to
-  disk.
+  the platform's. The org vault's `qa` environment is being removed with QA,
+  which was retired on 2026-12-06. Never write vault secrets to disk.
 
 ## Cross-repo impact
 
