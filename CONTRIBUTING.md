@@ -88,7 +88,8 @@ continuously by the Infisical Cloudflare Workers Secret Sync.
 
 ### Verification after a deploy
 
-Production is the only auto-deployed environment. When the `Workers Builds:
+Production is auto-deployed from `main`, as is the preview Worker's main
+deployment (README, "PR previews"). When the `Workers Builds:
 worlds-api` check passes on `main`, `post-deploy.yml` makes credential-free
 read-only GETs against production (`scripts/prod-canary.mjs`). `/health` reports
 the deployed commit as `gitSha`. QA (`data-qa.wazoo.dev`) and its database

@@ -1,6 +1,7 @@
 # Preview Worker for the data plane: a separate Worker from worlds-api (prod),
-# with preview-only resources. Nothing builds it; it is uploaded by hand (see
-# README, "PR previews"), so no PR workflow holds a deploy credential.
+# with preview-only resources. Workers Builds deploys `main` to it; branch
+# previews are uploaded by hand (see README, "PR previews"), so no PR build or
+# workflow holds a deploy credential.
 #
 #   Main (from main):  npx wrangler@4 deploy -c wrangler.preview.toml
 #                      serves preview.data.wazoo.dev, which API previews call.

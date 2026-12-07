@@ -24,9 +24,10 @@ This repository contains the Worlds API service.
 
 ## Cross-repo impact
 
-- Production is the only auto-deployed environment. QA was retired and its
+- Production and the preview Worker's `main` deployment are the only
+  auto-deployed environments. QA was retired and its
   Worker, D1 and Vectorize deleted on 2026-12-06. PR previews
-  (`worlds-api-preview`, uploaded by hand) have their own preview-only D1 and
+  (`worlds-api-preview`: `main` deployed by Workers Builds, branches uploaded by hand) have their own preview-only D1 and
   Vectorize index; never bind a prod resource in `wrangler.preview.toml`.
   Cloudflare Workers Builds deploys every push to `main` after running the
   checks, then `post-deploy.yml` runs the canary, so a green `verify` on a pull

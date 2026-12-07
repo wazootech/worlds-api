@@ -191,7 +191,7 @@ pnpm run deploy
 
 GitHub Actions checks formatting, lint, types, and tests. Cloudflare Workers
 Builds deploys `data.wazoo.dev` from `main` (see [CONTRIBUTING](CONTRIBUTING.md#cicd)).
-Production is the only deployed environment. QA (`data-qa.wazoo.dev`) was
+Production and PR previews are the only deployed environments. QA (`data-qa.wazoo.dev`) was
 retired and deleted on 2026-12-06.
 
 ### PR previews
@@ -203,12 +203,18 @@ which has its own D1 database (`worlds-api-preview`) and Vectorize index
 write access to that data. The control-plane schema initialises itself on first
 request. Previews have no cron trigger.
 
-Nothing builds previews: a build would run unmerged code with a token that can
-reach other Workers. Upload by hand, signed in to the Wazoo Cloudflare account
+Cloudflare Workers Builds deploys `main` to the `worlds-api-preview` Worker on every
+push. Only the production branch builds: builds for other branches would run
+unmerged code with a token that can reach other Workers, so they stay off. Its
+settings (the Worker's Settings, Builds): production branch `main`, root
+directory `/`, build command empty (Wrangler bundles `src/index.ts`), deploy command
+`npx wrangler@4 deploy -c wrangler.preview.toml`, non-production branch builds off.
+
+A branch preview is uploaded by hand, signed in to the Wazoo Cloudflare account
 with `wrangler login`. Workers Previews need Wrangler 4.135 or newer, so these
 use `npx wrangler@4`:
 
-- **Main**, from an up-to-date `main`:
+- **Main** deploys itself. To redeploy it by hand, from an up-to-date `main`:
   `npx wrangler@4 deploy -c wrangler.preview.toml`. It serves
   `https://preview.data.wazoo.dev`, the data plane every API preview calls.
 - **A branch**: `npx wrangler@4 preview -c wrangler.preview.toml --name <name>`.
