@@ -3,7 +3,9 @@
   "language": "typescript",
   "ignore": [
     "openapi",
-    "coverage"
+    "coverage",
+    "clients/typescript/src/generated",
+    "THIRD_PARTY_NOTICES.md"
   ],
   "test": [
     "node",
@@ -53,6 +55,7 @@
     "operation",
     "secret sync",
     "infisical cloudflare workers",
-    "cloudflare workers secret"
+    "cloudflare workers secret",
+    "wazoo worlds"
   ]
 }
