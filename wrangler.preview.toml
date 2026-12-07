@@ -1,19 +1,22 @@
-# PR preview Worker for the data plane, built by Cloudflare Workers Builds (not
-# GitHub Actions, so no PR workflow holds a deploy credential; contract-lint R5).
+# Preview Worker for the data plane: a separate Worker from worlds-api (prod),
+# with preview-only resources. Nothing builds it; it is uploaded by hand (see
+# README, "PR previews"), so no PR workflow holds a deploy credential.
 #
-#   Root directory:  /
-#   Build command:   (none)
-#   Deploy (main):   npx wrangler deploy -c wrangler.preview.toml
-#   Preview (PRs):   npx wrangler versions upload -c wrangler.preview.toml
+#   Main (from main):  npx wrangler@4 deploy -c wrangler.preview.toml
+#                      serves preview.data.wazoo.dev, which API previews call.
+#   PR (a branch):     npx wrangler@4 preview -c wrangler.preview.toml
+#                      serves <slug>.preview.data.wazoo.dev, from browsers and
+#                      scripts only: a Worker can't fetch another Worker's
+#                      Preview. Cloudflare picks the slug (`main` -> `main-dino`).
 #
-# A separate Worker from worlds-api (prod), with a build token
-# scoped to this Worker only. Previews are served at
-# <alias>.preview.data.wazoo.dev (wildcard DNS + cert; the route below only
-# enables previews on that host and does not attach a hostname, enabled=false).
-#
-# NO DATABASE YET. Previews borrowed the QA D1 database and Vectorize index,
-# which were deleted with QA on 2026-12-06. Until previews get their own
-# (wazootech/workspace#99), this config binds no DB and a preview can't run.
+# PREVIEWS SHARE ONE PREVIEW DATABASE. The D1 database and Vectorize index
+# below are preview-only (wazootech/workspace#99), never prod's. Every preview
+# writes to the same D1, and branch code runs with write access to it. The
+# control-plane schema initialises itself (src/lib/d1-schema.ts), so a preview
+# needs no migration step.
+# Secrets: the Infisical sync `worlds-api-preview` (env `preview`, folder
+# /worlds-api-preview) sets them on the Worker; Previews take theirs from the
+# Preview base config. See secret-registry.md.
 # No cron trigger: the daily job belongs to the prod Worker, not previews.
 name = "worlds-api-preview"
 main = "src/index.ts"
@@ -23,8 +26,19 @@ workers_dev = true
 preview_urls = true
 
 routes = [
-  { pattern = "preview.data.wazoo.dev", custom_domain = true, previews_enabled = true, enabled = false }
+  { pattern = "preview.data.wazoo.dev", custom_domain = true, previews_enabled = true }
 ]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "worlds-api-preview"
+database_id = "d86ed1fc-bc98-4390-92e7-efbcd8a6a2d2"
+
+# Created like prod's index: 1536 dimensions, cosine, `world_id` registered as
+# a filterable string property before any vector is written.
+[[vectorize]]
+binding = "VECTORIZE_INDEX"
+index_name = "worlds-api-preview-v1-metadata"
 
 [vars]
 WAZOO_ENV = "preview"
@@ -32,3 +46,19 @@ WAZOO_ENV = "preview"
 [observability]
 enabled = true
 head_sampling_rate = 1
+
+# Workers Previews (`wrangler preview`, open beta) serve
+# <name>.preview.data.wazoo.dev. They inherit none of the settings above, so
+# this block repeats the preview bindings and vars. Secrets come from the
+# Preview base config (`wrangler preview base-config secret put`), not the sync.
+[previews.vars]
+WAZOO_ENV = "preview"
+
+[[previews.d1_databases]]
+binding = "DB"
+database_name = "worlds-api-preview"
+database_id = "d86ed1fc-bc98-4390-92e7-efbcd8a6a2d2"
+
+[[previews.vectorize]]
+binding = "VECTORIZE_INDEX"
+index_name = "worlds-api-preview-v1-metadata"

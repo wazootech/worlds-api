@@ -12,9 +12,11 @@ records only how worlds-api consumes it.
 - There is no `dev` environment in the vault. Local development brings its own
   resources: a gitignored `.dev.vars` copied from `.dev.vars.example`, holding
   values you choose yourself. Vault values are never copied into local files.
-  The `qa` environment is being removed with QA, which was retired on 2026-12-06.
+  The vault's environments are `prod` and `preview` (PR previews); `qa` is
+  being removed with QA, which was retired on 2026-12-06.
 - `.infisical.json` at the repo root is the committed project link
-  (`workspaceId`, `defaultEnvironment: qa`). It holds no secret values and is
+  (`workspaceId`, `defaultEnvironment: preview`, so a bare `infisical` command
+  never reaches prod). It holds no secret values and is
   safe to commit. It replaces the interactive `infisical init` step.
 - Deployed Worker secrets are owned by an **Infisical Cloudflare Workers Secret
   Sync**, configured in the Infisical dashboard (Project Integrations → Secret
@@ -27,9 +29,9 @@ records only how worlds-api consumes it.
 
 | Secret                 | Infisical env | Prod Worker | QA Worker (legacy) | Preview Worker | Local dev   | Notes                                                                     |
 | ---------------------- | ------------- | ----------- | ------------------ | -------------- | ----------- | ------------------------------------------------------------------------- |
-| `WORLDS_API_ADMIN_KEY` | qa, prod      | via sync    | via sync           | preview-only value, set in the Cloudflare dashboard on the Worker (not synced) | own value   | Platform→data-plane admin key (`wzw_` prefix). Read by `src/env.ts` and accepted as `{ admin: true }` by `src/lib/auth.ts`, bypassing `api_keys`. |
-| `EMBEDDING_KEK_V1`     | qa, prod      | **not yet provisioned** | **provisioned** (2026-10-13) | optional, own value, set on the Worker only to exercise BYOK | own value | BYOK key-encryption key (worlds-api#1): base64 of 32 random bytes, one value per environment, QA and prod different. Required for embeddings: BYOK is the only embedding source and there is no mode switch, so this key is what turns it on. When absent the credential store fails closed (credential routes return 503, search stays keyword-only) and deploys are unaffected. Never rotate by overwriting: add `EMBEDDING_KEK_V2`; records re-wrap lazily on use; retire `_V1` only after a sweep. |
-| `EMBEDDING_KEK_V2`     | qa, prod      | rotation only | rotation only | n/a | n/a | Optional next KEK. Writes use the highest configured version. |
+| `WORLDS_API_ADMIN_KEY` | prod, preview | via sync    | retired            | via sync, preview-only value shared with `wazoo-api-preview` | own value   | Platform→data-plane admin key (`wzw_` prefix). Read by `src/env.ts` and accepted as `{ admin: true }` by `src/lib/auth.ts`, bypassing `api_keys`. |
+| `EMBEDDING_KEK_V1`     | prod          | **not yet provisioned** | retired | optional, own value, added to the preview folder only to exercise BYOK | own value | BYOK key-encryption key (worlds-api#1): base64 of 32 random bytes, one value per environment, QA and prod different. Required for embeddings: BYOK is the only embedding source and there is no mode switch, so this key is what turns it on. When absent the credential store fails closed (credential routes return 503, search stays keyword-only) and deploys are unaffected. Never rotate by overwriting: add `EMBEDDING_KEK_V2`; records re-wrap lazily on use; retire `_V1` only after a sweep. |
+| `EMBEDDING_KEK_V2`     | prod          | rotation only | rotation only | n/a | n/a | Optional next KEK. Writes use the highest configured version. |
 
 Only `WORLDS_API_ADMIN_KEY` and the optional `EMBEDDING_KEK_V<n>` secrets are
 consumed by this service. The name is canonical
@@ -69,7 +71,7 @@ vault record in `wazootech/memory` (`wiki/Infisical_(vault).md`).
 | ----------------- | ------------------------------------------------------------------- |
 | Local dev         | `npm run dev` → `scripts/dev.mjs` → `wrangler dev`, reading your own gitignored `.dev.vars` (or shell variables, since `CLOUDFLARE_INCLUDE_PROCESS_ENV=true` makes Wrangler pass them into the Worker). No vault involvement. |
 | QA Worker | Retired and deleted on 2026-12-06. Its Infisical Secret Sync to `worlds-api-qa` is to be removed. |
-| Preview Worker    | `worlds-api-preview` (`wrangler.preview.toml`, built by Cloudflare Workers Builds, not CI; no database until wazootech/workspace#99). **Not** synced by Infisical: `WORLDS_API_ADMIN_KEY` is a preview-only value set in the Cloudflare dashboard on the Worker, different from the prod value. |
+| Preview Worker    | Infisical Secret Sync (source `/worlds-api-preview`, env `preview`) → script `worlds-api-preview` (`wrangler.preview.toml`, uploaded by hand; wazootech/workspace#99). Its `WORLDS_API_ADMIN_KEY` is a preview-only value, the same one `wazoo-api-preview` sends, never the prod value. Workers Previews read the Preview base config instead, which is set from the same folder by hand (README, "PR previews"); a rotation updates both. |
 | Prod Worker       | Infisical Secret Sync (project `wazoo-n-jx-j`, source `/worlds-api`, env `prod`) → script `worlds-api`. Deletion protection **on**. |
 | Production deploys | Cloudflare Workers Builds, with a build token held by Cloudflare. GitHub Actions reads no vault secret and deploys nothing. `wrangler deploy` sets no Worker secrets; the Worker copy belongs to the sync. |
 
@@ -99,10 +101,11 @@ vault record in `wazootech/memory` (`wiki/Infisical_(vault).md`).
 ## Single source of truth for `WORLDS_API_ADMIN_KEY`
 
 The canonical value lives at the root of the shared `wazoo-n-jx-j` project,
-environment `qa` and `prod`. The `/worlds-api` folder holds a **literal copy**
+environment `prod`. The `preview` environment holds a separate value in
+`/worlds-api-preview` and `/wazoo-api-preview` only. The `/worlds-api` folder holds a **literal copy**
 (checked 2026-10-18; it is not an Infisical reference), and the two Worker syncs
 source from that folder. Rotating the key means editing root, `/worlds-api` and
-`/wazoo-api` in the same environment. The QA and prod values differ by design.
+`/wazoo-api` in the same environment. The preview and prod values differ by design.
 
 An earlier arrangement kept a second literal copy in an isolated `worlds-api`
 Infisical project that CI read directly. That project is retired as a source:

@@ -50,17 +50,18 @@ WORLDS_API_ADMIN_KEY=<your local key> pnpm run health:local
 
 ## Environment files
 
-The org vault (Infisical) holds only the `qa` (legacy) and `prod` environments.
+The org vault (Infisical) holds the `prod` and `preview` (PR previews)
+environments; `qa` is left from the retired QA environment and is being removed.
 There is no shared `dev` environment: local development brings its own
 resources.
 
 - `.dev.vars` — your own local values (gitignored). Copy it from
   `.dev.vars.example`.
-- `.dev.vars.example`, `.env.qa.example`, `.env.production.example` — committed
+- `.dev.vars.example`, `.env.preview.example`, `.env.production.example` — committed
   templates.
 - `.infisical.json` — CLI project link (committed; contains no secrets). Its
-  default environment is `qa`. Org members use it with
-  `infisical run --env=<qa|prod> -- <command>`.
+  default environment is `preview`. Org members use it with
+  `infisical run --env=<preview|prod> -- <command>`.
 
 Never copy a vault value into a local file.
 
