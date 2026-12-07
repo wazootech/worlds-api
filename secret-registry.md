@@ -30,7 +30,7 @@ records only how worlds-api consumes it.
 | Secret                 | Infisical env | Prod Worker | QA Worker (legacy) | Preview Worker | Local dev   | Notes                                                                     |
 | ---------------------- | ------------- | ----------- | ------------------ | -------------- | ----------- | ------------------------------------------------------------------------- |
 | `WORLDS_API_ADMIN_KEY` | prod, preview | via sync    | retired            | via sync, preview-only value shared with `wazoo-api-preview` | own value   | Platform→data-plane admin key (`wzw_` prefix). Read by `src/env.ts` and accepted as `{ admin: true }` by `src/lib/auth.ts`, bypassing `api_keys`. |
-| `EMBEDDING_KEK_V1`     | prod          | **not yet provisioned** | retired | optional, own value, added to the preview folder only to exercise BYOK | own value | BYOK key-encryption key (worlds-api#1): base64 of 32 random bytes, one value per environment, QA and prod different. Required for embeddings: BYOK is the only embedding source and there is no mode switch, so this key is what turns it on. When absent the credential store fails closed (credential routes return 503, search stays keyword-only) and deploys are unaffected. Never rotate by overwriting: add `EMBEDDING_KEK_V2`; records re-wrap lazily on use; retire `_V1` only after a sweep. |
+| `EMBEDDING_KEK_V1`     | prod          | set (confirmed 2026-12-07) | retired | optional, own value, added to the preview folder only to exercise BYOK | own value | BYOK key-encryption key (worlds-api#1): base64 of 32 random bytes, one value per environment, QA and prod different. Required for embeddings: BYOK is the only embedding source and there is no mode switch, so this key is what turns it on. When absent the credential store fails closed (credential routes return 503, search stays keyword-only) and deploys are unaffected. Never rotate by overwriting: add `EMBEDDING_KEK_V2`; records re-wrap lazily on use; retire `_V1` only after a sweep. |
 | `EMBEDDING_KEK_V2`     | prod          | rotation only | rotation only | n/a | n/a | Optional next KEK. Writes use the highest configured version. |
 
 Only `WORLDS_API_ADMIN_KEY` and the optional `EMBEDDING_KEK_V<n>` secrets are
@@ -61,9 +61,11 @@ routes 503, search keyword-only). Knobs, all unset by default:
 Customer provider keys are never Worker secrets and are deliberately **not** in
 the vault: they live envelope-encrypted (AES-256-GCM, AAD
 `namespace|credential_id|provider`) in D1 under the KEK above. The platform's
-own evaluation key is a different kind of secret and does live in the vault, at
-`/ci` (env `qa`) — a folder no Cloudflare Worker Secret Sync reads. See the
-vault record in `wazootech/memory` (`wiki/Infisical_(vault).md`).
+own evaluation key would be a different kind of secret and belongs in the
+vault, in a folder no Cloudflare Worker Secret Sync reads. None is stored
+now: the `/ci` folder lived in the `qa` environment, which was deleted on
+2026-12-07. See the vault record in `wazootech/memory`
+(`wiki/Infisical_(vault).md`).
 
 ## Runtime delivery
 
