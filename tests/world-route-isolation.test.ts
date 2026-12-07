@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import app, { openApiDocOptions } from "@/app";
+import app from "@/app";
 import { execute, getDb, queryOne } from "@/lib/db";
 import { sha256Hex } from "@/lib/crypto";
 import { createApiKeyDb } from "./helpers/api-key-db";
@@ -21,7 +21,7 @@ vi.mock("../src/lib/db", () => ({
   execute: vi.fn(),
 }));
 
-/** A route operation under /worlds/{worldId}, as the served spec lists it. */
+/** A route under /worlds/:worldId, as the app's router registers it. */
 interface WorldOperation {
   method: string;
   path: string;
@@ -51,11 +51,11 @@ const FOREIGN_KEYS: Record<string, KeyRow> = {
 
 /** A body each route's schema accepts, so validation never answers first. */
 const BODIES: Record<string, unknown> = {
-  "patch /worlds/{worldId}": { displayName: "renamed" },
-  "post /worlds/{worldId}/import": { data: "<urn:a> <urn:b> <urn:c> ." },
-  "post /worlds/{worldId}/search": { query: "anything" },
-  "post /worlds/{worldId}/sparql": { query: "ASK { ?s ?p ?o }" },
-  "post /worlds/{worldId}/provenance": { subject: "urn:a" },
+  "PATCH /worlds/:worldId": { displayName: "renamed" },
+  "POST /worlds/:worldId/import": { data: "<urn:a> <urn:b> <urn:c> ." },
+  "POST /worlds/:worldId/search": { query: "anything" },
+  "POST /worlds/:worldId/sparql": { query: "ASK { ?s ?p ?o }" },
+  "POST /worlds/:worldId/provenance": { subject: "urn:a" },
 };
 
 const worldRow = {
@@ -75,13 +75,17 @@ const worldRow = {
   update_time: "2026-01-01T00:00:00Z",
 };
 
+/**
+ * Every route the router serves under /worlds/:worldId, read from the router
+ * itself so a route registered outside the OpenAPI document is covered too.
+ */
 function worldOperations(): WorldOperation[] {
-  const doc = app.getOpenAPIDocument(openApiDocOptions);
-  return Object.entries(doc.paths ?? {})
-    .filter(([path]) => path.startsWith("/worlds/{worldId}"))
-    .flatMap(([path, item]) =>
-      Object.keys(item ?? {}).map((method) => ({ method, path })),
-    );
+  const seen = new Map<string, WorldOperation>();
+  for (const { method, path } of app.routes) {
+    if (method === "ALL" || !/^\/worlds\/:worldId(\/|$)/.test(path)) continue;
+    seen.set(`${method} ${path}`, { method, path });
+  }
+  return [...seen.values()];
 }
 
 async function call(key: KeyRow, op: WorldOperation): Promise<Response> {
@@ -90,9 +94,9 @@ async function call(key: KeyRow, op: WorldOperation): Promise<Response> {
     createApiKeyDb({ [await sha256Hex(token)]: key }) as never,
   );
   const body = BODIES[`${op.method} ${op.path}`];
-  const url = op.path.replace("{worldId}", worldRef.worldId);
+  const url = op.path.replace(":worldId", worldRef.worldId);
   return request(token, url, {
-    method: op.method.toUpperCase(),
+    method: op.method,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
 }

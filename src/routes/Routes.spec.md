@@ -4,7 +4,7 @@ The HTTP surface: one registration per route family, each authorizing its caller
 
 ## invariants
 - keys stay in their namespace: A key reaches a world only in its own namespace, and only its own world when it is scoped to one; every other request is refused before the world's data is read or written.
-  over: every operation under /worlds/{worldId} in the served OpenAPI document, called with a key from another namespace and a key scoped to another world, and with the owner's key
+  over: every route the app's router registers under /worlds/:worldId, documented or not, called with a key from another namespace and a key scoped to another world, and with the owner's key
   via: keeps every world route to its own namespace and world
   because: every customer's world lives in one shared D1 database, so a route that skips the check lets one customer's key read or change another customer's world
   crossing: caller -> world-data

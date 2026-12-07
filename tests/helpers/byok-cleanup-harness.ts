@@ -156,6 +156,7 @@ export function http(
     {
       ...init,
       headers: {
+        ...Object.fromEntries(new Headers(init.headers)),
         "content-type": "application/json",
         authorization: `Bearer ${token}`,
       },
