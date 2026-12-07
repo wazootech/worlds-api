@@ -1,7 +1,7 @@
 # Prod D1 reset runbook (worlds-api)
 
 Operational runbook for the **production** cutover of `worlds-api`, the production
-adaptation of [`qa-d1-reset-runbook.md`](./qa-d1-reset-runbook.md).
+adaptation of the QA runbook ([`qa-d1-reset-runbook.md`](https://github.com/wazootech/worlds-api/blob/b2c35e9/docs/qa-d1-reset-runbook.md), deleted with QA on 2026-12-06).
 
 **Scope: the production `worlds-api` D1 database only.** This runbook does **not**
 cover `wazoo-api`'s production database — see [§7](#7-the-wazoo-api-coupling-is-a-hard-gate),
@@ -409,7 +409,7 @@ route to the target schema.
 
 ## 10. Related
 
-- QA counterpart: [`qa-d1-reset-runbook.md`](./qa-d1-reset-runbook.md) — its §1
+- QA counterpart: [`qa-d1-reset-runbook.md`](https://github.com/wazootech/worlds-api/blob/b2c35e9/docs/qa-d1-reset-runbook.md), deleted with QA on 2026-12-06 — its §1
   "what is wrong today" table is **stale**; QA was reset on 2026-09-30 and is green.
 - Tracking: [wazootech/workspace#152](https://github.com/wazootech/workspace/issues/152)
 - DDL source of truth: `src/lib/d1-schema.ts` (`CONTROL_PLANE_DDL`)

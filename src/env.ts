@@ -45,14 +45,14 @@ export type Env = {
   EMBEDDING_REINDEX_MAX_CHUNKS?: string;
   /**
    * Platform→data-plane admin key. The name is canonical platform-wide: the
-   * value lives in Infisical as `WORLDS_API_ADMIN_KEY` for `qa` and `prod`, is
+   * value lives in Infisical as `WORLDS_API_ADMIN_KEY` for `prod`, is
    * chosen by each developer for local runs, and is delivered to the deployed
    * Worker by the Cloudflare
    * Workers Secret Sync. `src/lib/auth.ts` accepts it as `{ admin: true }`,
    * bypassing `api_keys`.
    */
   WORLDS_API_ADMIN_KEY?: string;
-  /** Deploy environment: "prod", "preview" (PR previews), legacy "qa", or unset locally. */
+  /** Deploy environment: "prod", "preview" (PR previews), or unset locally. */
   WAZOO_ENV?: string;
   // Abuse-prevention knobs (all optional, defaults applied in code).
   SPARQL_TIMEOUT_MS?: string;

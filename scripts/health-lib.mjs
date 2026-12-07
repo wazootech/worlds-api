@@ -6,15 +6,15 @@ try {
       url.protocol === "http:" &&
       (url.hostname === "localhost" || url.hostname === "127.0.0.1")
     ) &&
-    !(url.protocol === "https:" && url.hostname === "data-qa.wazoo.dev")
+    !(url.protocol === "https:" && url.hostname.endsWith(".preview.data.wazoo.dev"))
   ) {
     throw new Error(
-      `Invalid base URL: must be http://localhost, http://127.0.0.1, or https://data-qa.wazoo.dev`,
+      `Invalid base URL: must be http://localhost, http://127.0.0.1, or https://<alias>.preview.data.wazoo.dev`,
     );
   }
 } catch (err) {
   throw new Error(
-    `Invalid base URL: must be http://localhost, http://127.0.0.1, or https://data-qa.wazoo.dev`,
+    `Invalid base URL: must be http://localhost, http://127.0.0.1, or https://<alias>.preview.data.wazoo.dev`,
     { cause: err },
   );
 }

@@ -159,17 +159,15 @@ database reset remains a separately approved rollout action.
 ## Health checks
 
 - Local: `pnpm run health:local`
-- Legacy QA (frozen, being retired): `pnpm run health:local https://data-qa.wazoo.dev`
 - A PR preview: `pnpm run health:local https://<alias>.preview.data.wazoo.dev`
 
 `/health` checks liveness and database connectivity. `/ready` checks that the
 control-plane schema matches this service. The health script probes both and
 requires `WORLDS_API_ADMIN_KEY` for its authenticated checks. Export your local
-key for a local run, or inject the `qa` value (org members) for the legacy QA Worker:
+key for a local run:
 
 ```sh
 WORLDS_API_ADMIN_KEY=<your local key> pnpm run health:local
-infisical run --env=qa -- pnpm run health:local https://data-qa.wazoo.dev
 ```
 
 ## Development
@@ -193,9 +191,8 @@ pnpm run deploy
 
 GitHub Actions checks formatting, lint, types, and tests. Cloudflare Workers
 Builds deploys `data.wazoo.dev` from `main` (see [CONTRIBUTING](CONTRIBUTING.md#cicd)).
-Production is the only auto-deployed environment: the legacy QA Worker
-(`worlds-api-qa`, `data-qa.wazoo.dev`) is no longer deployed and is being
-retired.
+Production is the only deployed environment. QA (`data-qa.wazoo.dev`) was
+retired and deleted on 2026-12-06.
 
 ### PR previews
 
@@ -217,11 +214,9 @@ branch gets `<alias>.preview.data.wazoo.dev` (`WAZOO_ENV="preview"`), and the
 console previews at `*.preview.console.wazoo.dev` are allowed by CORS there
 (never on prod).
 
-Previews are the QA path now. They **share the legacy QA resources** (the `worlds-api-qa` D1 database and the QA
-Vectorize index; no new resources). A PR that changes `CONTROL_PLANE_DDL` needs
-its migration applied to `worlds-api-qa` by hand before its preview works, and
-branch code has write access to that data, so treat write access to this repo
-as access to it. The preview has no cron trigger.
+Previews have no database right now. They borrowed the QA D1 database and
+Vectorize index, which were deleted with QA on 2026-12-06; giving them their own
+is wazootech/workspace#99. The preview has no cron trigger.
 
 Workers Builds settings (Worker `worlds-api-preview`, connected to this repo):
 
