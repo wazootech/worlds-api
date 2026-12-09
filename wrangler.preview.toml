@@ -33,7 +33,7 @@ routes = [
 [[d1_databases]]
 binding = "DB"
 database_name = "worlds-api-preview"
-database_id = "d86ed1fc-bc98-4390-92e7-efbcd8a6a2d2"
+database_id = "1c23bd09-355e-4fde-95e1-ce15438c902a"
 
 # Created like prod's index: 1536 dimensions, cosine, `world_id` registered as
 # a filterable string property before any vector is written.
@@ -58,7 +58,7 @@ WAZOO_ENV = "preview"
 [[previews.d1_databases]]
 binding = "DB"
 database_name = "worlds-api-preview"
-database_id = "d86ed1fc-bc98-4390-92e7-efbcd8a6a2d2"
+database_id = "1c23bd09-355e-4fde-95e1-ce15438c902a"
 
 [[previews.vectorize]]
 binding = "VECTORIZE_INDEX"

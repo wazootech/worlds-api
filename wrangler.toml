@@ -13,7 +13,7 @@ crons = ["0 0 * * *"]
 [[d1_databases]]
 binding = "DB"
 database_name = "worlds-api"
-database_id = "a30635e0-c584-4447-8966-69d9b1f8a4eb"
+database_id = "2690b35a-e44c-4055-9585-badb2a021c3e"
 
 # Phase C (worlds-api#1) seam: hybrid/semantic search activates only when this
 # Vectorize index exists AND an embedding provider is configured. Until then,
