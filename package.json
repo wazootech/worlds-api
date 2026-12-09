@@ -30,9 +30,9 @@
     "@rdfjs/types": "^2.0.1",
     "@std/ulid": "npm:@jsr/std__ulid@^1.0.0",
     "@wazootech/sparql-engine": "^0.5.15",
-    "@wazootech/worlds-cloudflare": "^0.15.16",
-    "@wazootech/worlds-sdk": "^0.11.7",
-    "@wazootech/worlds-sqlite": "^0.8.6",
+    "@wazootech/worlds-cloudflare": "^0.15.17",
+    "@wazootech/worlds-sdk": "^0.11.9",
+    "@wazootech/worlds-sqlite": "^0.8.7",
     "hono": "^4.10.3",
     "zod": "^4.4.3"
   },
