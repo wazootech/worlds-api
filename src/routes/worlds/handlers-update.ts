@@ -6,6 +6,7 @@ import { clearSdkCacheForWorld } from "../../lib/world-db";
 import { setInferenceSetting } from "../../lib/inference";
 import { setProvenanceSetting } from "../../lib/provenance";
 import { setShaclSetting } from "../../lib/shacl";
+import { EMBEDDING_STATUS_REASONS } from "../../lib/embeddings/catalog";
 import {
   getCredentialForModel,
   setWorldState,
@@ -130,7 +131,7 @@ export function registerUpdateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       // Search stays keyword-only until an explicit reindex rebuilds vectors
       // with the new model.
       await setWorldState(env, worldId, "stale", body.embeddingModel!, {
-        staleReason: "model_changed",
+        staleReason: EMBEDDING_STATUS_REASONS.MODEL_CHANGED,
       });
     }
 
