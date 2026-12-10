@@ -103,7 +103,7 @@ describe("import during a windowed reindex", () => {
 
   it("leaves a pass alone when the world is live and embeds the import itself", async () => {
     const env = await midPass();
-    await setWorldState(env, WORLD_A, "ready", MODEL, "s1");
+    await setWorldState(env, WORLD_A, "ready", MODEL, { cursor: "s1" });
     expect((await importTriple(env)).status).toBe(200);
     expect((await getWorldState(env, WORLD_A))?.reindex_cursor).toBe("s1");
   });

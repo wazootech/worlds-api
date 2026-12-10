@@ -48,6 +48,7 @@ const schema = {
     { name: "model", pk: 0 },
     { name: "update_time", pk: 0 },
     { name: "reindex_cursor", pk: 0 },
+    { name: "stale_reason", pk: 0 },
   ],
   world_inference: [
     { name: "world_id", pk: 1 },

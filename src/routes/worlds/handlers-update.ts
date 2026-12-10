@@ -129,7 +129,9 @@ export function registerUpdateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     if (modelChanged) {
       // Search stays keyword-only until an explicit reindex rebuilds vectors
       // with the new model.
-      await setWorldState(env, worldId, "stale", body.embeddingModel!);
+      await setWorldState(env, worldId, "stale", body.embeddingModel!, {
+        staleReason: "model_changed",
+      });
     }
 
     const updated = await queryOne<WorldRow>(

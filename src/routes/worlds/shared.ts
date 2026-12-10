@@ -9,7 +9,7 @@ import { getProvenanceSetting } from "../../lib/provenance";
 import { getShaclSetting } from "../../lib/shacl";
 import {
   loadEmbeddingStatuses,
-  type EmbeddingStatus,
+  type WorldEmbeddingStatus,
 } from "../../lib/embeddings/store";
 
 export const GRACE_MS = 30 * 24 * 60 * 60 * 1000;
@@ -33,7 +33,7 @@ export interface WorldRow {
 
 export function worldResource(
   row: WorldRow,
-  embeddingStatus: EmbeddingStatus,
+  embedding: WorldEmbeddingStatus | undefined,
   settings: {
     inference?: InferenceSetting | null;
     provenance: boolean;
@@ -47,7 +47,7 @@ export function worldResource(
     state: row.state,
     storage: "d1" as const,
     embeddingModel: row.embedding_model,
-    embeddingStatus,
+    ...(embedding ?? { embeddingStatus: "unconfigured" as const }),
     chunkSize: row.chunk_size,
     topK: row.top_k,
     minScore: row.min_score,
@@ -78,9 +78,9 @@ export async function resolveWorldRow(
 export async function statusFor(
   env: Env,
   row: WorldRow,
-): Promise<EmbeddingStatus> {
+): Promise<WorldEmbeddingStatus | undefined> {
   const statuses = await loadEmbeddingStatuses(env, [row]);
-  return statuses.get(row.world_id) ?? "unconfigured";
+  return statuses.get(row.world_id);
 }
 
 /** The world as the API returns it, with its status and settings. */

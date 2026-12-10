@@ -1,6 +1,9 @@
 import type { Env } from "../../../env";
 import { execute, getDb, now, queryOne } from "../../db";
-import { isAllowlistedEmbeddingModel } from "../catalog";
+import {
+  isAllowlistedEmbeddingModel,
+  type EmbeddingStatusReason,
+} from "../catalog";
 import { currentKek } from "../envelope";
 import type { CredentialStatus } from "./credential-types";
 
@@ -12,6 +15,7 @@ export type EmbeddingStatus =
 export type WorldState = {
   state: WorldEmbeddingStateValue;
   model: string;
+  stale_reason: EmbeddingStatusReason | null;
   /** Last subject a windowed reindex finished; null outside a multi-call pass. */
   reindex_cursor: string | null;
 };
@@ -22,31 +26,47 @@ export async function getWorldState(
 ): Promise<WorldState | null> {
   return queryOne<WorldState>(
     getDb(env),
-    "SELECT state, model, reindex_cursor FROM world_embedding_state WHERE world_id = ?",
+    "SELECT state, model, reindex_cursor, stale_reason FROM world_embedding_state WHERE world_id = ?",
     [worldId],
   );
 }
 
 /**
- * Upserts a world's state. `cursor` is the windowed-reindex resume point and is
- * cleared (NULL) unless given, so any state change that is not a reindex
- * window (model change, revoke, completion) ends an in-progress pass.
+ * Upserts state and its invalidation reason together. Reindex attempts
+ * keep the current model's reason until the world is ready.
+ * The reindex cursor is cleared unless supplied.
  */
 export async function setWorldState(
   env: Env,
   worldId: string,
   state: WorldEmbeddingStateValue,
   model: string,
-  cursor: string | null = null,
+  options?: {
+    cursor?: string | null;
+    staleReason?: EmbeddingStatusReason;
+  },
 ): Promise<void> {
   await execute(
     getDb(env),
-    `INSERT INTO world_embedding_state (world_id, state, model, update_time, reindex_cursor)
-     VALUES (?, ?, ?, ?, ?)
+    `INSERT INTO world_embedding_state
+       (world_id, state, model, update_time, reindex_cursor, stale_reason)
+     VALUES (?, ?, ?, ?, ?, ?)
      ON CONFLICT(world_id) DO UPDATE SET
        state = excluded.state, model = excluded.model,
-       update_time = excluded.update_time, reindex_cursor = excluded.reindex_cursor`,
-    [worldId, state, model, now(), cursor],
+       update_time = excluded.update_time, reindex_cursor = excluded.reindex_cursor,
+       stale_reason = CASE
+         WHEN excluded.state = 'ready' THEN NULL
+         WHEN excluded.stale_reason IS NOT NULL THEN excluded.stale_reason
+         WHEN world_embedding_state.model = excluded.model THEN world_embedding_state.stale_reason
+       END`,
+    [
+      worldId,
+      state,
+      model,
+      now(),
+      options?.cursor ?? null,
+      state === "stale" ? (options?.staleReason ?? null) : null,
+    ],
   );
 }
 

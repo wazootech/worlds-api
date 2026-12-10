@@ -287,6 +287,17 @@ describe("worlds: validation, stale-on-model-change, status", () => {
     expect(await getWorldState(env, WORLD_A)).toMatchObject({
       state: "stale",
       model: "openai/text-embedding-3-large",
+      stale_reason: "model_changed",
+    });
+    const world = await http(env, "w-token", `/worlds/${WORLD_A}`);
+    expect(world.status).toBe(200);
+    expect(await world.json()).toMatchObject({
+      embeddingStatus: "stale",
+      embeddingStatusReason: "model_changed",
+    });
+    const list = await http(env, "w-token", "/worlds");
+    expect(await list.json()).toMatchObject({
+      worlds: [{ id: WORLD_A, embeddingStatusReason: "model_changed" }],
     });
 
     // Search wiring: no embedder while stale.
