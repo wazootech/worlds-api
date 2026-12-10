@@ -163,7 +163,7 @@ regenerate in the same pull request: CI runs `bun run generated:check`, which
 fails if `src/generated/` no longer matches the spec.
 
 Until 0.8.5 this package was developed in
-[`wazootech/worlds-client-ts`](https://github.com/wazootech/worlds-client-ts).
+[`wazootech/worlds-client-ts`](https://github.com/wazootech-archive/worlds-client-ts).
 
 ## Releases
 
