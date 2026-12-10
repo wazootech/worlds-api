@@ -97,7 +97,7 @@ now: the `/ci` folder lived in the `qa` environment, which was deleted on
   CI needs no admin key. No workflow reads a deploy credential. The legacy
   `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` GitHub secrets were
   deleted on 2026-10-10, after a prod deploy succeeded on the vault token
-  ([workspace-v1#184](https://github.com/wazootech/workspace-v1/issues/184)); this
+  ([workspace-v1#184](https://github.com/wazootech-archive/workspace-v1/issues/184)); this
   repo has no GitHub Actions secrets.
 
 ## Single source of truth for `WORLDS_API_ADMIN_KEY`
