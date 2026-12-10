@@ -1,4 +1,4 @@
-import { buildSearchResultId } from "@worlds/cloudflare";
+import { buildSearchResultId } from "@wazootech/worlds-cloudflare";
 import type { Env } from "../../../env";
 import { execute, getDb, query, queryOne } from "../../db";
 import {

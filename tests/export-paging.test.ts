@@ -1,128 +1,79 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { WorldsSdkInterface } from "@worlds/sdk";
-import app from "../src/app";
-import { getWorldSdk, resolveWorldDatabase } from "../src/lib/world-db";
-import { DataFactory } from "@wazoo/sparql-engine/data-model";
+import { parseTurtleQuads } from "@wazootech/sparql-engine";
+import {
+  exportWorld,
+  FORMATS,
+  importData,
+  jsonLdStatements,
+  pages,
+  sdkQuads,
+  WHOLE,
+} from "./helpers/export-harness";
+import { useUsageDb } from "./helpers/world-usage-harness";
 
-const { namedNode, literal, quad, defaultGraph } = DataFactory;
+// Runs the real @wazootech/worlds-cloudflare engine on SQLite.
+vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
 
-vi.mock("../src/lib/world-db", () => ({
-  clearSdkCacheForWorld: vi.fn(),
-  getWorldSdk: vi.fn(),
-  resolveWorldDatabase: vi.fn(),
-}));
-
-const worldId = "w_01jd8x5mqv7k3n9r2t4w6y8z0b";
-const executionCtx = {
-  waitUntil: () => {},
-  passThroughOnException: () => {},
-} as unknown as ExecutionContext;
+useUsageDb();
 
 // Five quads; the last two are text chunks (schema:text) for text/plain.
-const QUADS = [
-  quad(namedNode("urn:s1"), namedNode("urn:p"), literal("a"), defaultGraph()),
-  quad(namedNode("urn:s2"), namedNode("urn:p"), literal("b"), defaultGraph()),
-  quad(namedNode("urn:s3"), namedNode("urn:p"), literal("c"), defaultGraph()),
-  quad(
-    namedNode("urn:c1"),
-    namedNode("http://schema.org/text"),
-    literal("chunk one"),
-    defaultGraph(),
-  ),
-  quad(
-    namedNode("urn:c2"),
-    namedNode("http://schema.org/text"),
-    literal("chunk two"),
-    defaultGraph(),
-  ),
-];
+const FIVE = `
+<urn:s1> <urn:p> "a" .
+<urn:s2> <urn:p> "b" .
+<urn:s3> <urn:p> "c" .
+<urn:c1> <http://schema.org/text> "chunk one" .
+<urn:c2> <http://schema.org/text> "chunk two" .`;
+const SUBJECTS = ["urn:s1", "urn:s2", "urn:s3", "urn:c1", "urn:c2"];
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  vi.mocked(resolveWorldDatabase).mockResolvedValue({
-    worldId,
-    namespace: "ns",
-    embeddingModel: "use",
-    chunkSize: 1000,
-    topK: 5,
-    minScore: 0.5,
-  } as never);
-  vi.mocked(getWorldSdk).mockResolvedValue({
-    export: vi.fn().mockResolvedValue({ kind: "quads", quads: QUADS }),
-  } as unknown as WorldsSdkInterface);
-});
-
-function exportWorld(query: string) {
-  return app.request(
-    `/worlds/${worldId}/export?${query}`,
-    { headers: { Authorization: "Bearer admin-token" } },
-    { WORLDS_API_ADMIN_KEY: "admin-token" },
-    executionCtx,
-  );
-}
+const subjectsIn = (text: string) =>
+  SUBJECTS.filter((subject) => text.includes(subject));
 
 describe("export paging applies to every format (#103)", () => {
-  const serialized = [
-    "application/n-quads",
-    "application/n-triples",
-    "text/turtle",
-    "application/trig",
-    "application/ld+json",
-  ];
+  beforeEach(() => importData(FIVE));
 
-  for (const format of serialized) {
-    it(`pages ${format} and signals the next offset`, async () => {
-      const first = await exportWorld(
-        `format=${encodeURIComponent(format)}&limit=2`,
-      );
-      expect(first.status).toBe(200);
-      expect(first.headers.get("X-Next-Offset")).toBe("2");
-      const firstBody = await first.text();
-      expect(firstBody).toContain("urn:s1");
-      expect(firstBody).toContain("urn:s2");
-      expect(firstBody).not.toContain("urn:s3");
+  it.each(FORMATS)("pages %s without a gap or a repeat", async (format) => {
+    const texts = await pages(format, 2);
+    const expected = format === "text/plain" ? SUBJECTS.slice(3) : SUBJECTS;
+    expect(texts).toHaveLength(Math.ceil(expected.length / 2));
+    expect(texts.flatMap(subjectsIn).sort()).toEqual([...expected].sort());
+  });
 
-      const last = await exportWorld(
-        `format=${encodeURIComponent(format)}&limit=2&offset=4`,
-      );
-      expect(last.headers.get("X-Next-Offset")).toBeNull();
-      const lastBody = await last.text();
-      expect(lastBody).toContain("urn:c2");
-      expect(lastBody).not.toContain("urn:s1");
-    });
-  }
+  it("keeps the order in which the SDK reads the world", async () => {
+    const order = (await sdkQuads()).map((quad) => quad.subject.value);
+    const texts = await pages("application/json", 1);
+    expect(texts.flatMap(subjectsIn)).toEqual(order);
+  });
 
-  it("keeps returning the whole world for serialized formats when limit is omitted", async () => {
-    const res = await exportWorld("format=application%2Fn-quads");
+  it.each(FORMATS.slice(2))("returns all of %s without a limit", async (f) => {
+    const res = await exportWorld(f);
     expect(res.headers.get("X-Next-Offset")).toBeNull();
-    const body = await res.text();
-    for (const subject of ["urn:s1", "urn:s3", "urn:c2"]) {
-      expect(body).toContain(subject);
-    }
+    expect(res.headers.get("Content-Type")).toBe(f);
+    expect(subjectsIn(await res.text())).toEqual(SUBJECTS);
   });
 
   it("pages application/json with nextOffset in the body and the header", async () => {
-    const res = await exportWorld("format=application%2Fjson&limit=3");
+    const res = await exportWorld("application/json", "limit=3");
     expect(res.headers.get("X-Next-Offset")).toBe("3");
-    const body = (await res.json()) as {
-      quads: Array<{ subject: string }>;
-      nextOffset?: number;
-    };
-    expect(body.quads.map((q) => q.subject)).toEqual([
-      "urn:s1",
-      "urn:s2",
-      "urn:s3",
-    ]);
-    expect(body.nextOffset).toBe(3);
+    const body = (await res.json()) as { quads: unknown[] };
+    expect(body).toMatchObject({ nextOffset: 3 });
+    expect(body.quads).toHaveLength(3);
+    const last = await exportWorld("application/json", "limit=3&offset=3");
+    expect(last.headers.get("X-Next-Offset")).toBeNull();
+    expect(await last.json()).not.toHaveProperty("nextOffset");
   });
 
-  it("signals the next offset for text/plain chunks", async () => {
-    const first = await exportWorld("format=text%2Fplain&limit=1");
-    expect(await first.text()).toBe("urn:c1\tchunk one");
-    expect(first.headers.get("X-Next-Offset")).toBe("1");
-    const second = await exportWorld("format=text%2Fplain&limit=1&offset=1");
-    expect(await second.text()).toBe("urn:c2\tchunk two");
-    expect(second.headers.get("X-Next-Offset")).toBeNull();
+  it("counts only text chunks in text/plain offsets", async () => {
+    const texts = await pages("text/plain", 1);
+    expect(texts.sort()).toEqual(["urn:c1\tchunk one", "urn:c2\tchunk two"]);
+  });
+
+  it.each([
+    ["the end", "offset=5"],
+    ["any world", "offset=9007199254740991&limit=9007199254740991"],
+    ["any integer column", "offset=1e300"],
+  ])("returns an empty page for an offset past %s", async (_, query) => {
+    const res = await exportWorld("application/json", query);
+    expect(await res.json()).toEqual({ quads: [] });
   });
 
   for (const [query, message] of [
@@ -132,7 +83,7 @@ describe("export paging applies to every format (#103)", () => {
     ["offset=1.5", "offset"],
   ]) {
     it(`rejects ${query} with 400`, async () => {
-      const res = await exportWorld(query);
+      const res = await exportWorld("application/json", query);
       expect(res.status).toBe(400);
       const body = (await res.json()) as { error: { message: string } };
       expect(body.error.message).toContain(message);
@@ -140,7 +91,69 @@ describe("export paging applies to every format (#103)", () => {
   }
 
   it("rejects an unknown format with 400", async () => {
-    const res = await exportWorld("format=text%2Fcsv");
+    const res = await exportWorld("text/csv");
     expect(res.status).toBe(400);
+  });
+});
+
+describe("export writes what the SDK reads", () => {
+  const VARIED = `
+<urn:a> <urn:p> "plain" .
+<urn:a> <urn:p> "plain"@en-GB .
+<urn:a> <urn:p> "ltr"@en--ltr .
+<urn:a> <urn:p> "plain"^^<urn:own-type> .
+<urn:a> <urn:p> "1"^^<http://www.w3.org/2001/XMLSchema#integer> .
+<urn:a> <urn:p> "" .
+<urn:a> <urn:p> "quote \\" tab \\t line\\nnext \\\\ \\u0001 \\U0001F9AB \\u6F22" .
+<urn:a> <urn:p> <urn:b> .
+<urn:a> <urn:p> _:x .
+_:x <urn:q> <http://example.org/\\u00E9> .
+<urn:a> <urn:p> "in a graph" <urn:g> .
+_:x <http://schema.org/text> "in a blank graph" _:g .
+<urn:a> <http://schema.org/text> "words" .
+<urn:a> <http://schema.org/text> "words" <urn:g> .`;
+
+  it.each([
+    ["application/n-quads", ""],
+    ["text/turtle", ""],
+    ["application/trig", WHOLE],
+  ])("as %s", async (format, query) => {
+    await importData(VARIED);
+    const expected = await sdkQuads();
+    expect(expected).toHaveLength(14);
+    const parsed = parseTurtleQuads(
+      await (await exportWorld(format, query)).text(),
+    );
+    // Directions are stored since worlds-cloudflare 0.15.16, so both keep them.
+    expect(parsed).toHaveLength(expected.length);
+    for (const quad of expected) {
+      expect(parsed.filter((other) => quad.equals(other))).toHaveLength(1);
+    }
+  });
+
+  it("as JSON, JSON-LD and text", async () => {
+    await importData(VARIED);
+    const read = async (f: string) => (await exportWorld(f, WHOLE)).text();
+    const quads = await sdkQuads();
+    const label = (term: { termType: string; value: string }) =>
+      term.termType === "BlankNode" ? `_:${term.value}` : term.value;
+    expect(
+      JSON.parse(await read("application/json")).quads.map((row: any) => [
+        row.subject,
+        row.predicate,
+        row.object,
+        row.graph ?? "",
+      ]),
+    ).toEqual(
+      quads.map((q) => [q.subject, q.predicate, q.object, q.graph].map(label)),
+    );
+    expect(jsonLdStatements(await read("application/ld+json"))).toHaveLength(
+      14,
+    );
+    expect((await read("text/plain")).split("\n")).toEqual(
+      quads
+        .filter((q) => q.predicate.value === "http://schema.org/text")
+        .map((q) => `${label(q.subject)}\t${q.object.value}`),
+    );
   });
 });

@@ -9,6 +9,7 @@ import {
   rateLimitMiddleware,
   schemaInitMiddleware,
 } from "./lib/app-middleware";
+import { validationHook } from "./lib/validation-hook";
 import { registerHealthRoutes } from "./routes/health";
 import { registerWorldsRoutes } from "./routes/worlds";
 import { registerImportExportRoutes } from "./routes/import-export";
@@ -18,9 +19,13 @@ import { registerApiKeysRoutes } from "./routes/api-keys";
 import { registerEmbeddingRoutes } from "./routes/embeddings";
 import { registerReindexRoutes } from "./routes/reindex";
 import { registerInferRoutes } from "./routes/infer";
+import { registerProvenanceRoutes } from "./routes/provenance";
 import { registerNamespaceBudgetRoutes } from "./routes/namespace-budget";
+import { registerUsageRoutes } from "./routes/usage";
 
-const app = new OpenAPIHono<{ Bindings: Env }>();
+const app = new OpenAPIHono<{ Bindings: Env }>({
+  defaultHook: validationHook,
+});
 
 // CORS is origin-restricted (default: console origins + preview workers),
 // never "*". Requests without an Origin header are unaffected.
@@ -57,7 +62,9 @@ registerSparqlRoutes(app);
 registerApiKeysRoutes(app);
 registerReindexRoutes(app);
 registerInferRoutes(app);
+registerProvenanceRoutes(app);
 registerNamespaceBudgetRoutes(app);
+registerUsageRoutes(app);
 registerEmbeddingRoutes(app);
 
 /**

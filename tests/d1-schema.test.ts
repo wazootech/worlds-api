@@ -3,7 +3,7 @@ import {
   assertControlPlaneSchema,
   CONTROL_PLANE_DDL,
   ensureControlPlaneSchema,
-} from "../src/lib/d1-schema";
+} from "@/lib/d1-schema";
 
 const canonicalSchema = {
   worlds: [
@@ -59,6 +59,16 @@ const canonicalSchema = {
     { name: "enabled", pk: 0 },
     { name: "graphs", pk: 0 },
     { name: "max_asserted_quads", pk: 0 },
+    { name: "update_time", pk: 0 },
+  ],
+  world_provenance: [
+    { name: "world_id", pk: 1 },
+    { name: "enabled", pk: 0 },
+    { name: "update_time", pk: 0 },
+  ],
+  world_shacl: [
+    { name: "world_id", pk: 1 },
+    { name: "enabled", pk: 0 },
     { name: "update_time", pk: 0 },
   ],
 };

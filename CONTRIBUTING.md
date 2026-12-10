@@ -38,7 +38,7 @@
 ## Health checks
 
 - Local: `pnpm run health:local`
-- QA: `pnpm run health:local https://data-qa.wazoo.dev`
+- A PR preview: `pnpm run health:local https://<alias>.preview.data.wazoo.dev`
 
 The script checks `/health` for liveness and `/ready` for the control-plane schema. Its authenticated checks require `WORLDS_API_ADMIN_KEY`.
 
@@ -48,24 +48,20 @@ Against your local instance, export the same key you put in `.dev.vars`:
 WORLDS_API_ADMIN_KEY=<your local key> pnpm run health:local
 ```
 
-Against QA, org members with vault access inject the `qa` value:
-
-```sh
-infisical run --env=qa -- pnpm run health:local https://data-qa.wazoo.dev
-```
-
 ## Environment files
 
-The org vault (Infisical) holds only the `qa` and `prod` environments. There is
-no shared `dev` environment: local development brings its own resources.
+The org vault (Infisical) holds the `prod` and `preview` (PR previews)
+environments; `qa` is left from the retired QA environment and is being removed.
+There is no shared `dev` environment: local development brings its own
+resources.
 
 - `.dev.vars` — your own local values (gitignored). Copy it from
   `.dev.vars.example`.
-- `.dev.vars.example`, `.env.qa.example`, `.env.production.example` — committed
+- `.dev.vars.example`, `.env.preview.example`, `.env.production.example` — committed
   templates.
 - `.infisical.json` — CLI project link (committed; contains no secrets). Its
-  default environment is `qa`. Org members use it with
-  `infisical run --env=<qa|prod> -- <command>`.
+  default environment is `preview`. Org members use it with
+  `infisical run --env=<preview|prod> -- <command>`.
 
 Never copy a vault value into a local file.
 
@@ -73,90 +69,45 @@ Cloudflare provides the D1 binding; no Turso or libSQL credentials are used.
 
 ## CI/CD
 
-CI/CD must not use an interactive login. Create a machine identity scoped to the
-minimum project and environment it needs, then either:
+GitHub Actions checks pull requests and `main`. It holds no Cloudflare or
+Infisical credential and deploys nothing.
 
-- use the Infisical OIDC GitHub Action (the pattern already used by `wazoo-api`),
-  which needs the `INFISICAL_MACHINE_ID` and `INFISICAL_PROJECT_SLUG` repository
-  variables, or
-- authenticate with Universal Auth, storing the client ID and client secret in
-  the platform's own secret store.
+### Production deploys
 
-The Cloudflare deploy token is not kept in GitHub secrets: `deploy-qa` and `deploy-prod` fetch `CLOUDFLARE_API_TOKEN` from the vault folder `/ci` (outside any Worker sync), and `CLOUDFLARE_ACCOUNT_ID` is a repository **variable**. See the
-[Infisical machine identities](https://infisical.com/docs/documentation/platform/identities/machine-identities)
-and [Universal Auth](https://infisical.com/docs/documentation/platform/identities/universal-auth)
-docs.
+Cloudflare Workers Builds is connected to this repository on the `worlds-api`
+Worker. On each push to `main` it runs the checks in its build command and then
+`pnpm run deploy`, stamping the commit into `BUILD_GIT_SHA`. A failing check
+stops the deploy. The commands and the build token are Worker settings in the
+Cloudflare dashboard (Settings, Builds). Builds for other branches are off.
 
-### Current wiring
+To redeploy the current `main`, retry its latest build on the Worker's
+Deployments page.
 
-`health-qa` fetches the `qa` environment with `Infisical/secrets-action@v1.0.17`
-and `method: oidc`, so `WORLDS_API_ADMIN_KEY` arrives as a job environment
-variable. The workflow therefore needs `permissions: id-token: write` and no
-long-lived Infisical credential.
+A deploy ships code, not secrets: the deployed Worker's copy is owned
+continuously by the Infisical Cloudflare Workers Secret Sync.
 
-This wiring is **live**. The tracking issues are all closed:
-[#97](https://github.com/wazootech/worlds-api/issues/97) (identity + variables),
-[#98](https://github.com/wazootech/worlds-api/issues/98) (Worker syncs),
-[#99](https://github.com/wazootech/worlds-api/issues/99) (retire the GitHub
-secrets), and [#100](https://github.com/wazootech/worlds-api/issues/100)
-(commit the working copy).
+### Verification after a deploy
 
-One-time setup, once per repository:
-
-1. In Infisical, create a machine identity with the subject
-   `repo:wazootech/worlds-api:ref:refs/heads/main` and grant it read access to
-   the `qa` environment only. Machine identities are per-repository, so this
-   cannot be shared with `wazoo-api`.
-2. In the repository settings, add the **variables** `INFISICAL_MACHINE_ID` and
-   `INFISICAL_PROJECT_SLUG`. These are non-secret; a wrong slug fails the
-   action at runtime rather than at merge time.
-3. Delete the retired `WORLDS_API_ADMIN_KEY` (and the old `WORLDS_ADMIN_KEY`)
-   GitHub secrets. Nothing reads them once the OIDC step is in place.
-
-Copy the subject string from the existing `wazoo-api` identity verbatim and
-change only the repo segment. Retyping is where this goes wrong: GitHub uses an
-immutable `repo:owner@ID/repo@ID:ref:refs/heads/main` subject for repositories
-created after 2026-07-15, and a plain-format subject against an immutable-format
-token fails with a 403.
-
-The `deploy-qa` and `deploy-prod` jobs do **not** fetch secrets. `wrangler
-deploy` uploads code and sets no secrets; the deployed Worker's copy is owned
-continuously by the Infisical Cloudflare Workers Secret Sync. Injecting prod
-secrets into a job that cannot use them would only widen exposure.
-
-### The QA canary
-
-Two jobs exercise the QA data plane, and they run the **same** script
-(`scripts/local-health.mjs` via `pnpm run health:local`):
-
-| Job         | Workflow       | When                              | Purpose                            |
-| ----------- | -------------- | --------------------------------- | ---------------------------------- |
-| `health-qa` | `ci.yml`       | push to `main`, after `deploy-qa` | merge-path gate                    |
-| `canary`    | `smoke-qa.yml` | daily 06:00 UTC + manual dispatch | drift detection off the merge path |
-
-The canary exists because a merge is a bad place to discover a stale credential.
-On 2026-09-25 `health-qa` went red purely because a merge exercised it, while a
-branch sitting unmerged — or a secret rotating with no deploy — was invisible
-until then. There is deliberately no second health script: two copies of the
-check list is how the gate and the canary would come to disagree about what
-"healthy" means.
+Production is auto-deployed from `main`, as is the preview Worker's main
+deployment (README, "PR previews"). When the `Workers Builds:
+worlds-api` check passes on `main`, `post-deploy.yml` makes credential-free
+read-only GETs against production (`scripts/prod-canary.mjs`). `/health` reports
+the deployed commit as `gitSha`. QA (`data-qa.wazoo.dev`) and its database
+were deleted on 2026-12-06. A secret that rotates with no deploy is not caught
+on a timer, so confirm a rotation by hand as below.
 
 **Rotation procedure** — name every consumer, because a rotation that half-lands
 is the failure this repo already hit:
 
-1. Edit the value in Infisical (`qa`, then `prod` separately — the values must
-   differ).
-2. Wait for the Cloudflare Workers Secret Sync to report `Synced`, or dispatch
-   `smoke-qa.yml` to confirm the Worker picked it up.
-3. Confirm `pnpm exec wrangler secret list --env qa` shows the name
+1. Edit the value in Infisical (`prod`).
+2. Wait for the Cloudflare Workers Secret Sync to report `Synced`.
+3. Confirm `pnpm exec wrangler secret list` shows the name
    `WORLDS_API_ADMIN_KEY`.
-4. Watch the next `smoke-qa` run, or dispatch it.
+4. Check `https://data.wazoo.dev/health` and a platform request that uses the
+   key.
 
-Consumers of the QA value, all of which must agree or the platform breaks:
-this repo's `health-qa` and `smoke-qa` canary; `wazoo-api`'s `smoke-qa` gate
-(same `qa` value, different repo); and the `data-qa` Worker's own secret. The
-canary needs the OIDC fetch from above, which is now in place (see
-[#97](https://github.com/wazootech/worlds-api/issues/97)).
+Consumers of the value, all of which must agree or the platform breaks: this
+Worker's own secret and `wazoo-api`'s copy of the admin key.
 
 ## Pull request workflow
 

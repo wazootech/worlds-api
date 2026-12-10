@@ -56,7 +56,7 @@ export function createSqliteD1() {
     },
     /**
      * Runs the statements in one transaction (D1 batch semantics: all or
-     * nothing), so the real @worlds/cloudflare SDK can run against this shim.
+     * nothing), so the real @wazootech/worlds-cloudflare SDK can run against this shim.
      */
     async batch(statements: Array<{ __sql: string; __args: unknown[] }>) {
       const results: unknown[] = [];

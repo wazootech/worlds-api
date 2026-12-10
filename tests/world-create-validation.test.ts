@@ -1,8 +1,7 @@
-import { OpenAPIHono } from "@hono/zod-openapi";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Env } from "../src/env";
+import app from "../src/app";
+import { authorize } from "../src/lib/auth";
 import { provisionWorld } from "../src/lib/d1-provision";
-import { registerCreateWorld } from "../src/routes/worlds/handlers-create";
 import { readJson, type ErrorBody } from "./helpers/json";
 
 vi.mock("../src/lib/auth", async (importOriginal) => ({
@@ -20,15 +19,16 @@ vi.mock("../src/lib/embeddings/store", async (importOriginal) => ({
   loadEmbeddingStatuses: vi.fn().mockResolvedValue(new Map()),
 }));
 
-const app = new OpenAPIHono<{ Bindings: Env }>();
-registerCreateWorld(app);
-
 function create(body: unknown) {
-  return app.request("/worlds", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-  });
+  return app.request(
+    "/worlds",
+    {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    },
+    {},
+  );
 }
 
 beforeEach(() => {
@@ -55,16 +55,34 @@ beforeEach(() => {
 
 describe("POST /worlds request shape", () => {
   it.each([
-    { world: { displayName: "hello", region: "auto" } },
-    { displayName: "hello", region: "auto" },
-    { displayNmae: "hello" },
-  ])("rejects unknown keys before provisioning: %j", async (body) => {
+    [{ world: { displayName: "hello", region: "auto" } }, "world"],
+    [{ displayName: "hello", region: "auto" }, "region"],
+    [{ displayNmae: "hello" }, "displayNmae"],
+  ])("rejects unknown keys before provisioning: %j", async (body, key) => {
     const res = await create(body);
     expect(res.status).toBe(400);
     const error = (await readJson<ErrorBody>(res)).error;
     expect(error.code).toBe("INVALID_ARGUMENT");
-    expect(error.message).toContain('Unrecognized key: "');
+    expect(error.message).toContain(`Unrecognized keys: "${key}"`);
     expect(error.message).toContain('{"displayName":"hello"}');
+    expect(provisionWorld).not.toHaveBeenCalled();
+  });
+
+  it("preserves the forbidden response for a world-scoped API key", async () => {
+    vi.mocked(authorize).mockResolvedValueOnce({
+      admin: false,
+      namespace: "test-namespace",
+      worldId: "w_00000000000000000000000001",
+      scopes: ["data:write"],
+    });
+    const res = await create({ displayName: "hello" });
+    expect(res.status).toBe(403);
+    expect(await readJson<ErrorBody>(res)).toEqual({
+      error: {
+        code: "FORBIDDEN",
+        message: "A namespace-scoped API key is required to create a world",
+      },
+    });
     expect(provisionWorld).not.toHaveBeenCalled();
   });
 

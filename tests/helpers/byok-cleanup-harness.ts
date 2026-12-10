@@ -1,20 +1,20 @@
 import { afterEach, beforeAll, beforeEach, expect, vi } from "vitest";
-import app from "../../src/app";
-import type { Env } from "../../src/env";
-import { sha256Hex } from "../../src/lib/crypto";
-import { CONTROL_PLANE_DDL } from "../../src/lib/d1-schema";
+import app from "@/app";
+import type { Env } from "@/env";
+import { sha256Hex } from "@/lib/crypto";
+import { CONTROL_PLANE_DDL } from "@/lib/d1-schema";
 import {
   invalidateKeyCache,
   setCredential,
   setWorldState,
-} from "../../src/lib/embeddings/store";
-import { clearSdkCache } from "../../src/lib/world-db";
+} from "@/lib/embeddings/store";
+import { clearSdkCache } from "@/lib/world-db";
 import { createSqliteD1, type SqliteD1 } from "./sqlite-d1";
 
 /**
  * Shared fixtures for the byok vector-cleanup tests: a sqlite-backed D1 shim, an
  * in-memory Vectorize and a fake OpenAI. The calling test files declare the
- * `@worlds/cloudflare` vi.mock (see byok-vector-cleanup.test.ts) and call
+ * `@wazootech/worlds-cloudflare` vi.mock (see byok-vector-cleanup.test.ts) and call
  * useCleanupHarness(). `db`, `vectorize`, `kek` and `fetchMock` are live
  * bindings, reassigned by the hooks.
  */
@@ -156,6 +156,7 @@ export function http(
     {
       ...init,
       headers: {
+        ...Object.fromEntries(new Headers(init.headers)),
         "content-type": "application/json",
         authorization: `Bearer ${token}`,
       },

@@ -5,7 +5,7 @@ import {
 } from "../../lib/embeddings/vectors";
 
 /**
- * VectorSyncSchema mirrors @worlds/cloudflare's VectorSyncReport: what the
+ * VectorSyncSchema mirrors @wazootech/worlds-cloudflare's VectorSyncReport: what the
  * reindex managed to write to the outside-D1 vector index (worlds-cloudflare#40).
  */
 export const VectorSyncSchema = z

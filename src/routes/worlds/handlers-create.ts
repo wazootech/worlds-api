@@ -9,103 +9,101 @@ import {
   unauthorized,
 } from "../../lib/auth";
 import { provisionWorld } from "../../lib/d1-provision";
-import { setInferenceSetting } from "../../lib/inference";
+import { clampInference, setInferenceSetting } from "../../lib/inference";
+import { setProvenanceSetting } from "../../lib/provenance";
+import { setShaclSetting } from "../../lib/shacl";
 import { getCredentialForModel } from "../../lib/embeddings/store";
 import { respond } from "../../lib/respond";
 import { createRouteDef } from "./routes-write";
 import { statusFor, worldResource, type WorldRow } from "./shared";
 
 export function registerCreateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
-  app.openapi(
-    createRouteDef,
-    async (c) => {
-      const env = c.env as unknown as Env;
-      const auth = await authorize(c.req.raw, env);
-      const body = c.req.valid("json");
+  app.openapi(createRouteDef, async (c) => {
+    const env = c.env as unknown as Env;
+    const auth = await authorize(c.req.raw, env);
+    const body = c.req.valid("json");
 
-      const namespace = auth.namespace;
-      if (!namespace) {
-        if (!auth.admin) return unauthorized();
-        return respond(
-          c,
-          {
-            error: {
-              code: "INVALID_ARGUMENT",
-              message:
-                "A namespace-scoped API key is required to create a world",
-            },
-          },
-          400,
-        );
-      }
-      // Namespace-level route: a world-scoped key is limited to one world.
-      if (!auth.admin && auth.worldId) return forbidden();
-      const accessErr = requireAccess(
-        auth,
-        namespace,
-        undefined,
-        SCOPE_DATA_WRITE,
-      );
-      if (accessErr) return accessErr;
-
-      // Same rule as PATCH: choosing a model needs a usable credential.
-      if (body.embeddingModel !== undefined) {
-        const credential = await getCredentialForModel(
-          env,
-          namespace,
-          body.embeddingModel,
-        );
-        if (!credential || credential.status !== "active") {
-          return respond(
-            c,
-            {
-              error: {
-                code: "EMBEDDING_CREDENTIAL_REQUIRED",
-                message:
-                  "Set an active embedding credential for the namespace before choosing an embedding model",
-              },
-            },
-            409,
-          );
-        }
-      }
-
-      const worldId = newWorldId();
-
-      const metadata = await provisionWorld(env, worldId, namespace, {
-        displayName: body.displayName,
-        embeddingModel: body.embeddingModel,
-        chunkSize: body.chunkSize,
-        topK: body.topK,
-        minScore: body.minScore,
-      });
-      if (body.inference) {
-        await setInferenceSetting(env, worldId, body.inference);
-      }
-
+    const namespace = auth.namespace;
+    if (!namespace) {
+      if (!auth.admin) return unauthorized();
       return respond(
         c,
-        worldResource(
-          metadata as WorldRow,
-          await statusFor(env, metadata as WorldRow),
-          body.inference,
-        ),
-        201,
+        {
+          error: {
+            code: "INVALID_ARGUMENT",
+            message: "A namespace-scoped API key is required to create a world",
+          },
+        },
+        400,
       );
-    },
-    (result, c) => {
-      if (!result.success) {
+    }
+    // Namespace-level route: a world-scoped key is limited to one world.
+    if (!auth.admin && auth.worldId) {
+      return forbidden(
+        "A namespace-scoped API key is required to create a world",
+      );
+    }
+    const accessError = requireAccess(
+      auth,
+      namespace,
+      undefined,
+      SCOPE_DATA_WRITE,
+    );
+    if (accessError) return accessError;
+
+    // Same rule as PATCH: choosing a model needs a usable credential.
+    if (body.embeddingModel !== undefined) {
+      const credential = await getCredentialForModel(
+        env,
+        namespace,
+        body.embeddingModel,
+      );
+      if (!credential || credential.status !== "active") {
         return respond(
           c,
           {
             error: {
-              code: "INVALID_ARGUMENT",
-              message: `${result.error.issues.map((issue) => issue.message).join("; ")}. POST /worlds expects a flat object, e.g. {"displayName":"hello"}; do not wrap fields in "world".`,
+              code: "EMBEDDING_CREDENTIAL_REQUIRED",
+              message:
+                "Set an active embedding credential for the namespace before choosing an embedding model",
             },
           },
-          400,
+          409,
         );
       }
-    },
-  );
+    }
+
+    const worldId = newWorldId();
+
+    const metadata = await provisionWorld(env, worldId, namespace, {
+      displayName: body.displayName,
+      embeddingModel: body.embeddingModel,
+      chunkSize: body.chunkSize,
+      topK: body.topK,
+      minScore: body.minScore,
+    });
+    if (body.inference) {
+      await setInferenceSetting(env, worldId, body.inference);
+    }
+    if (body.provenance) {
+      await setProvenanceSetting(env, worldId, true);
+    }
+    if (body.shacl === false) {
+      await setShaclSetting(env, worldId, false);
+    }
+
+    return respond(
+      c,
+      worldResource(
+        metadata as WorldRow,
+        await statusFor(env, metadata as WorldRow),
+        {
+          inference: body.inference && clampInference(body.inference),
+          provenance: body.provenance ?? false,
+          shacl: body.shacl ?? true,
+        },
+      ),
+      201,
+    );
+  });
 }

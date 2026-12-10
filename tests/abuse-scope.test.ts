@@ -7,12 +7,12 @@ import {
   useAbuseMocks,
 } from "./helpers/abuse-harness";
 
-vi.mock("../src/lib/world-db", () => ({
+vi.mock("@/lib/world-db", () => ({
   resolveWorldDatabase: vi.fn(),
   getWorldSdk: vi.fn(),
 }));
 
-vi.mock("../src/lib/db", () => ({
+vi.mock("@/lib/db", () => ({
   getDb: vi.fn(),
   query: vi.fn(),
   queryOne: vi.fn(),
@@ -73,19 +73,18 @@ describe("scope enforcement", () => {
     "DROP ALL",
   ];
 
-  it.each(updates)(
-    "rejects SPARQL UPDATE from a data:read key before it runs: %s",
-    async (query) => {
+  it("rejects SPARQL UPDATE from a data:read key before it runs", async () => {
+    for (const query of updates) {
       const res = await sparqlAs(READ_ONLY_TOKEN, query);
-      expect(res.status).toBe(403);
+      expect(res.status, query).toBe(403);
       const body = (await res.json()) as {
         error?: { code?: string; message?: string };
       };
-      expect(body.error?.code).toBe("FORBIDDEN");
-      expect(body.error?.message).toContain("data:write");
-      expect(getWorldSdkMock).not.toHaveBeenCalled();
-    },
-  );
+      expect(body.error?.code, query).toBe("FORBIDDEN");
+      expect(body.error?.message, query).toContain("data:write");
+      expect(getWorldSdkMock, query).not.toHaveBeenCalled();
+    }
+  });
 
   it("allows ASK from a data:read key", async () => {
     const res = await sparqlAs(READ_ONLY_TOKEN, "ASK { ?s ?p ?o }");

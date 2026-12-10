@@ -47,6 +47,7 @@
             "enum": [
               "d1"
             ],
+            "deprecated": true,
             "description": "Storage backend for the world. All worlds share a single Cloudflare D1 database, separated by world_id."
           },
           "embeddingModel": {
@@ -80,6 +81,14 @@
           "inference": {
             "$ref": "#/components/schemas/InferenceSetting"
           },
+          "provenance": {
+            "type": "boolean",
+            "description": "Whether the world records when each fact was written or removed, by which API key and from what source. Read the records with POST /worlds/{worldId}/provenance."
+          },
+          "shacl": {
+            "type": "boolean",
+            "description": "Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://wazoo.dev/ns/worlds#shapes. On by default, and without effect while the world has no shapes."
+          },
           "createTime": {
             "type": "string",
             "description": "ISO 8601 timestamp when the world was created."
@@ -107,6 +116,8 @@
           "chunkSize",
           "topK",
           "minScore",
+          "provenance",
+          "shacl",
           "createTime",
           "updateTime"
         ]
@@ -130,7 +141,7 @@
             "type": "integer",
             "minimum": 0,
             "exclusiveMinimum": true,
-            "description": "Size guard (default 100000). A commit that would exceed this many asserted quads fails before writing instead of exhausting the isolate."
+            "description": "How many asserted quads the world may hold with inference on (default and highest value 8000; a higher one is lowered to it). A write that would exceed it, or the other limits on what reasoning may use, is refused with INFERENCE_SIZE_GUARD. To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. A text import puts each line in its own graph, and in the default per-graph mode every graph costs reasoning work, so a text import stops at about 400 to 500 lines; graphs: \"union\" has no cost per graph."
           }
         },
         "required": [
@@ -183,6 +194,14 @@
                 "description": "Opt the world in to OWL 2 RL inference. Off when omitted. The data plane additionally needs the quads.derived column before enabling."
               }
             ]
+          },
+          "provenance": {
+            "type": "boolean",
+            "description": "Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses."
+          },
+          "shacl": {
+            "type": "boolean",
+            "description": "Check writes against the world's SHACL shapes. On when omitted. Turn it off for a world whose data is already checked elsewhere."
           }
         },
         "additionalProperties": false,
@@ -234,6 +253,14 @@
                 "description": "Replaces the world's inference setting. Enabling does not back-fill existing data: inferred quads appear only for later changes."
               }
             ]
+          },
+          "provenance": {
+            "type": "boolean",
+            "description": "Turns provenance recording on or off. Facts written while it is off never get records. Turning it off keeps the existing records, but they cannot be read until it is on again."
+          },
+          "shacl": {
+            "type": "boolean",
+            "description": "Turns checking writes against the world's SHACL shapes on or off. Turning it on does not check facts that are already stored."
           }
         }
       },
@@ -328,6 +355,123 @@
           "error"
         ]
       },
+      "ShaclFailureResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "SHACL_VIOLATION",
+                  "INVALID_SHAPES",
+                  "SHACL_LIMIT_EXCEEDED",
+                  "INFERENCE_SIZE_GUARD"
+                ],
+                "description": "SHACL_VIOLATION: the write breaks the world's shapes. INVALID_SHAPES: the shapes themselves can't be used. SHACL_LIMIT_EXCEEDED: checking the write would read too many facts; split it into smaller writes. INFERENCE_SIZE_GUARD: the world has inference on, and reasoning over it with this write would need too much. Write less at once, or make the world smaller. A world over a limit refuses deletions too. To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer."
+              },
+              "message": {
+                "type": "string"
+              },
+              "violationCount": {
+                "type": "integer",
+                "description": "How many violations the write adds. Only with SHACL_VIOLATION, and only for a key with data:read."
+              },
+              "violations": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/ShaclViolation"
+                },
+                "description": "The first 20 violations, long texts shortened. Only with SHACL_VIOLATION, and only for a key with data:read, because they can repeat stored facts."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "ShaclViolation": {
+        "type": "object",
+        "properties": {
+          "focusNode": {
+            "type": "string",
+            "description": "The node that breaks the shape."
+          },
+          "path": {
+            "type": "string",
+            "description": "The property that was checked."
+          },
+          "value": {
+            "type": "string",
+            "description": "The value to blame, when there is one."
+          },
+          "constraint": {
+            "type": "string",
+            "description": "The broken SHACL constraint, e.g. MinCount or Datatype."
+          },
+          "shape": {
+            "type": "string",
+            "description": "The broken shape. Omitted when the shape has no IRI."
+          },
+          "message": {
+            "type": "string",
+            "description": "The shape's sh:message, or a description of the constraint."
+          }
+        },
+        "required": [
+          "focusNode",
+          "constraint",
+          "message"
+        ]
+      },
+      "EmbeddingFailureResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "EMBEDDING_FAILED"
+                ],
+                "description": "The embedding service failed or returned unusable vectors. Nothing was written; retrying the same request is safe."
+              },
+              "message": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "budget_exceeded",
+                  "no_credential",
+                  "auth",
+                  "rate_limited",
+                  "timeout",
+                  "provider_error",
+                  "bad_request",
+                  "bad_response"
+                ],
+                "description": "Class of the embedding failure (never provider text): no_credential, auth, rate_limited, timeout, provider_error, bad_request, or bad_response (including vectors of the wrong length)."
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "reason"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
       "ImportRequest": {
         "type": "object",
         "properties": {
@@ -339,7 +483,13 @@
           "contentType": {
             "type": "string",
             "default": "text/turtle",
-            "description": "MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (quad rows), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle."
+            "description": "MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (an array of quad rows, or the object a JSON export returns), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle. A blank node label means one node within a request and never joins nodes of two requests, so import the pages of one export together."
+          },
+          "source": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, and ignored otherwise."
           }
         },
         "required": [
@@ -370,7 +520,7 @@
         "properties": {
           "subject": {
             "type": "string",
-            "description": "RDF subject URI."
+            "description": "RDF subject URI, or a blank node written as `_:label`."
           },
           "predicate": {
             "type": "string",
@@ -378,11 +528,11 @@
           },
           "object": {
             "type": "string",
-            "description": "RDF object URI or literal value."
+            "description": "RDF object URI, blank node written as `_:label`, or literal value."
           },
           "graph": {
             "type": "string",
-            "description": "Named graph URI. Null when the quad belongs to the default graph."
+            "description": "Named graph URI, or a blank node written as `_:label`. Null when the quad belongs to the default graph."
           }
         },
         "required": [
@@ -504,21 +654,21 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Only match quads whose subject is in this list. Applied before ranking."
+                "description": "Only match quads whose subject is in this list. Applied before ranking. At most 1000 values."
               },
               "predicates": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "Only match quads whose predicate is in this list. Applied before ranking."
+                "description": "Only match quads whose predicate is in this list. Applied before ranking. At most 1000 values."
               },
               "graphs": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "Only match quads whose graph is in this list. Applied before ranking."
+                "description": "Only match quads whose graph is in this list. Applied before ranking. At most 1000 values."
               }
             },
             "description": "Include allowlist: only quads matching these exact subject/predicate/graph values are candidates."
@@ -531,21 +681,21 @@
                 "items": {
                   "type": "string"
                 },
-                "description": "Exclude quads whose subject is in this list. Applied before ranking."
+                "description": "Exclude quads whose subject is in this list. Applied before ranking. At most 1000 values."
               },
               "predicates": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "Exclude quads whose predicate is in this list. Applied before ranking."
+                "description": "Exclude quads whose predicate is in this list. Applied before ranking. At most 1000 values."
               },
               "graphs": {
                 "type": "array",
                 "items": {
                   "type": "string"
                 },
-                "description": "Exclude quads whose graph is in this list. Applied before ranking."
+                "description": "Exclude quads whose graph is in this list. Applied before ranking. At most 1000 values."
               }
             },
             "description": "Exclude denylist: quads matching these exact subject/predicate/graph values are not candidates."
@@ -722,6 +872,105 @@
           "errors"
         ]
       },
+      "ProvenanceResponse": {
+        "type": "object",
+        "properties": {
+          "records": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProvenanceRecord"
+            },
+            "description": "One row per event, grouped by fact."
+          }
+        },
+        "required": [
+          "records"
+        ]
+      },
+      "ProvenanceRecord": {
+        "type": "object",
+        "properties": {
+          "factId": {
+            "type": "string",
+            "description": "Stable identifier of the fact, derived from its content. Every event of one fact shares it."
+          },
+          "subject": {
+            "type": "string",
+            "description": "Subject of the fact."
+          },
+          "predicate": {
+            "type": "string",
+            "description": "Predicate of the fact."
+          },
+          "object": {
+            "type": "string",
+            "description": "Object of the fact."
+          },
+          "graph": {
+            "type": "string",
+            "description": "Named graph IRI. Absent for the default graph."
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "write",
+              "remove"
+            ],
+            "description": "What happened. Absent, with time and the writer fields, when the fact has no records."
+          },
+          "time": {
+            "type": "string",
+            "description": "ISO 8601 timestamp of the event."
+          },
+          "writerKeyId": {
+            "type": "string",
+            "description": "ID of the API key that made the change, or `admin` for the platform's own key. Set by the API; callers cannot choose it."
+          },
+          "writerName": {
+            "type": "string",
+            "description": "Name of that API key, if it has one."
+          },
+          "source": {
+            "type": "string",
+            "description": "The source given with the import."
+          },
+          "replacesFactId": {
+            "type": "string",
+            "description": "factId of the fact this one replaced: same subject, predicate and graph, removed in the same change."
+          }
+        },
+        "required": [
+          "factId",
+          "subject",
+          "predicate",
+          "object"
+        ]
+      },
+      "ProvenanceRequest": {
+        "type": "object",
+        "properties": {
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Subject IRI whose facts to look up."
+          },
+          "predicate": {
+            "type": "string",
+            "minLength": 1,
+            "description": "Only return facts with this predicate IRI."
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 20,
+            "description": "Maximum number of records to return (1–100)."
+          }
+        },
+        "required": [
+          "subject"
+        ]
+      },
       "NamespaceWriteBudget": {
         "type": "object",
         "properties": {
@@ -780,6 +1029,147 @@
         },
         "required": [
           "dailyRows"
+        ]
+      },
+      "WorldUsage": {
+        "type": "object",
+        "properties": {
+          "worldId": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-04",
+            "description": "First UTC day of the window."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-04",
+            "description": "Last UTC day of the window."
+          },
+          "total": {
+            "$ref": "#/components/schemas/UsageCounts"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/UsageCounts"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "day": {
+                      "type": "string",
+                      "format": "date",
+                      "example": "2026-12-04",
+                      "description": "The UTC day."
+                    }
+                  },
+                  "required": [
+                    "day"
+                  ]
+                }
+              ]
+            },
+            "description": "Oldest day first. Days without usage are left out."
+          }
+        },
+        "required": [
+          "worldId",
+          "from",
+          "to",
+          "total",
+          "days"
+        ]
+      },
+      "UsageCounts": {
+        "type": "object",
+        "properties": {
+          "requests": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Calls to the world's data (search, SPARQL, import, export, infer, provenance, reindex) with a key that may make them, whatever the outcome."
+          },
+          "sparqlRuns": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "SPARQL queries and updates started."
+          },
+          "quadsImported": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Statements and text lines of accepted imports, also when the world already had them. SPARQL updates are not included."
+          },
+          "quadsExported": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Statements returned by exports."
+          }
+        },
+        "required": [
+          "requests",
+          "sparqlRuns",
+          "quadsImported",
+          "quadsExported"
+        ]
+      },
+      "NamespaceUsage": {
+        "type": "object",
+        "properties": {
+          "namespace": {
+            "type": "string"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-04",
+            "description": "First UTC day of the window."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "example": "2026-12-04",
+            "description": "Last UTC day of the window."
+          },
+          "total": {
+            "$ref": "#/components/schemas/UsageCounts"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/UsageCounts"
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "day": {
+                      "type": "string",
+                      "format": "date",
+                      "example": "2026-12-04",
+                      "description": "The UTC day."
+                    }
+                  },
+                  "required": [
+                    "day"
+                  ]
+                }
+              ]
+            },
+            "description": "Oldest day first. Days without usage are left out."
+          }
+        },
+        "required": [
+          "namespace",
+          "from",
+          "to",
+          "total",
+          "days"
         ]
       },
       "EmbeddingProviderList": {
@@ -890,10 +1280,15 @@
                       "enum": [
                         "ok"
                       ]
+                    },
+                    "gitSha": {
+                      "type": "string",
+                      "nullable": true
                     }
                   },
                   "required": [
-                    "status"
+                    "status",
+                    "gitSha"
                   ]
                 }
               }
@@ -912,12 +1307,17 @@
                         "degraded"
                       ]
                     },
+                    "gitSha": {
+                      "type": "string",
+                      "nullable": true
+                    },
                     "error": {
                       "type": "string"
                     }
                   },
                   "required": [
                     "status",
+                    "gitSha",
                     "error"
                   ]
                 }
@@ -1141,7 +1541,7 @@
         ],
         "operationId": "getWorld",
         "summary": "Get world",
-        "description": "Retrieve a single world by its unique identifier. Returns the full WorldResource including state, storage backend, and search configuration.",
+        "description": "Retrieve a single world by its unique identifier. Returns the full WorldResource including state, storage backend (deprecated), and search configuration.",
         "x-mint": {
           "metadata": {
             "title": "Get world"
@@ -1886,12 +2286,42 @@
               }
             }
           },
-          "429": {
-            "description": "The namespace has used its daily database write budget (WRITE_BUDGET_EXCEEDED). Nothing was written; it resets at 00:00 UTC. Reads are unaffected.",
+          "409": {
+            "description": "Other writes kept changing the world while this one was checked against its SHACL shapes or used for inference (CONCURRENT_WRITES). Nothing was written and the same request can be retried.",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShaclFailureResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The namespace has used its daily database write budget (WRITE_BUDGET_EXCEEDED). Nothing was written; it resets at 00:00 UTC. Reads are unaffected. A 429 EMBEDDING_BUDGET_EXCEEDED means the daily embedding budget ran out during the write; nothing was written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The embedding service failed or returned vectors of the wrong length (EMBEDDING_FAILED; reason says which class). Nothing was written and the same request can be retried. Worlds that are not embedding-enabled (stale or no credential) are written keyword-only and never return this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingFailureResponse"
                 }
               }
             }
@@ -2179,7 +2609,7 @@
         ],
         "operationId": "sparqlWorld",
         "summary": "Execute SPARQL query",
-        "description": "Execute a SPARQL 1.1 query (SELECT, ASK, or UPDATE) against a world's RDF graph. SELECT and ASK require the data:read scope; SPARQL UPDATE (INSERT, DELETE, CLEAR, DROP, and the other update forms) requires data:write, and a key without it receives 403 before the update runs. An unparseable query returns 400 INVALID_ARGUMENT. SELECT results are limited by the server-configured maximum. Queries time out after the configured limit.",
+        "description": "Execute a SPARQL 1.1 query (SELECT, ASK, or UPDATE) against a world's RDF graph. SELECT and ASK require the data:read scope; SPARQL UPDATE (INSERT, DELETE, CLEAR, DROP, and the other update forms) requires data:write, and a key without it receives 403 before the update runs. An unparseable query returns 400 INVALID_ARGUMENT. SELECT results are limited by the server-configured maximum. Queries time out after the configured limit. A query or update that builds more rows than the configured limit while it runs is stopped with 400 QUERY_TOO_LARGE, and a stopped update writes nothing; long text, or much more work than usual for each row, reaches that limit with fewer rows. A SELECT result whose body would be larger than the configured number of bytes is refused with the same code, never shortened. When the server already runs as many SPARQL requests as it allows, it answers 503 SERVER_BUSY at once with Retry-After: 1; nothing ran, so retrying is safe.",
         "x-mint": {
           "metadata": {
             "title": "Execute SPARQL query"
@@ -2254,8 +2684,59 @@
               }
             }
           },
+          "409": {
+            "description": "Other writes kept changing the world while this one was checked against its SHACL shapes or used for inference (CONCURRENT_WRITES). Nothing was written and the same request can be retried.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShaclFailureResponse"
+                }
+              }
+            }
+          },
           "429": {
-            "description": "The namespace has used its daily database write budget (WRITE_BUDGET_EXCEEDED). Nothing was written; it resets at 00:00 UTC. Reads are unaffected.",
+            "description": "The namespace has used its daily database write budget (WRITE_BUDGET_EXCEEDED). Nothing was written; it resets at 00:00 UTC. Reads are unaffected. A 429 EMBEDDING_BUDGET_EXCEEDED means the daily embedding budget ran out during the write; nothing was written.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The embedding service failed or returned vectors of the wrong length (EMBEDDING_FAILED; reason says which class). Nothing was written and the same request can be retried. Worlds that are not embedding-enabled (stale or no credential) are written keyword-only and never return this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingFailureResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The server is busy with other SPARQL requests (SERVER_BUSY). The request did not run; retry after the seconds in the Retry-After header.",
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "string",
+                  "description": "Seconds to wait before retrying.",
+                  "example": "1"
+                },
+                "required": true,
+                "description": "Seconds to wait before retrying."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -2551,7 +3032,7 @@
         ],
         "operationId": "reindexWorld",
         "summary": "Reindex world vector & FTS indexes",
-        "description": "Rebuild the vector and full-text search indexes for a world from its stored RDF quads. Required after changing the embedding model (the world is stale and search is keyword-only until it completes) and useful to repair search quality. The full-text index is always rebuilt from D1; if any vector could not be embedded, written or cleaned up, status is completed_with_vector_errors and vectorSync says what failed. Rerunning reindex repairs it. Embedding spend is checked against the namespace's daily write budget first; an exhausted budget returns 429 EMBEDDING_BUDGET_EXCEEDED. Worlds with more text than EMBEDDING_REINDEX_MAX_CHUNKS are reindexed in windows across several calls: each call embeds only the next window, so no chunk is embedded twice and the world becomes ready when the last window completes.",
+        "description": "Rebuild the vector and full-text search indexes for a world from its stored RDF quads. Required after changing the embedding model (the world is stale and search is keyword-only until it completes) and useful to repair search quality. The full-text index is always rebuilt from D1; if any vector could not be embedded, written or cleaned up, status is completed_with_vector_errors and vectorSync says what failed. Rerunning reindex repairs it. If the embedding service fails outright (an outage, or vectors of the wrong length) the request fails with 502 EMBEDDING_FAILED instead: nothing is recorded as ready, a windowed pass keeps its cursor so calling again retries the same window, and the keyword index is unaffected. Embedding spend is checked against the namespace's daily write budget first; an exhausted budget returns 429 EMBEDDING_BUDGET_EXCEEDED. Worlds with more text than EMBEDDING_REINDEX_MAX_CHUNKS are reindexed in windows across several calls: each call embeds only the next window, so no chunk is embedded twice and the world becomes ready when the last window completes.",
         "x-mint": {
           "metadata": {
             "title": "Reindex world vector & FTS indexes"
@@ -2662,7 +3143,7 @@
             }
           },
           "429": {
-            "description": "The namespace's daily embedding budget is exhausted (EMBEDDING_BUDGET_EXCEEDED). Nothing was reindexed or spent.",
+            "description": "The namespace's daily embedding budget is exhausted (EMBEDDING_BUDGET_EXCEEDED), before or during the run. The world is not marked ready and a windowed pass keeps its cursor.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2720,6 +3201,16 @@
                 }
               }
             }
+          },
+          "502": {
+            "description": "The embedding service failed or returned vectors of the wrong length (EMBEDDING_FAILED; reason says which class). The world is never marked ready and a windowed pass keeps its cursor: call again to retry the same window. If the namespace budget runs out mid-request the response is 429 EMBEDDING_BUDGET_EXCEEDED instead.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmbeddingFailureResponse"
+                }
+              }
+            }
           }
         }
       }
@@ -2731,7 +3222,7 @@
         ],
         "operationId": "backfillWorldInference",
         "summary": "Back-fill inference for a world's existing data",
-        "description": "Materializes OWL 2 RL inference for data a world already holds. Enabling inference on a world only reacts to later writes; call this once afterwards to cover what is stored. It reads the world's asserted quads, runs the reasoner once, clears the world's inferred quads and writes the closure. Asserted quads are never changed. It is idempotent and safe to repeat; a failure part way leaves some inferred quads, so call it again. The world must have inference enabled. A world larger than its maxAssertedQuads limit is refused before any write (422 INFERENCE_SIZE_GUARD).",
+        "description": "Materializes OWL 2 RL inference for data a world already holds. Enabling inference on a world only reacts to later writes; call this once afterwards to cover what is stored. It reads the world's asserted quads, runs the reasoner once, clears the world's inferred quads and writes the closure. Asserted quads are never changed. It is idempotent and safe to repeat; a failure part way leaves some inferred quads, so call it again. The world must have inference enabled. A world that is too large to reason over, because of its maxAssertedQuads limit or of how much follows from its data, is refused before any write (422 INFERENCE_SIZE_GUARD).",
         "x-mint": {
           "metadata": {
             "title": "Back-fill inference for a world's existing data"
@@ -2822,7 +3313,7 @@
             }
           },
           "422": {
-            "description": "The world has more asserted quads than its maxAssertedQuads limit (INFERENCE_SIZE_GUARD). Nothing was written.",
+            "description": "The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2843,6 +3334,91 @@
           },
           "500": {
             "description": "The back-fill failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/worlds/{worldId}/provenance": {
+      "post": {
+        "tags": [
+          "Provenance"
+        ],
+        "operationId": "queryWorldProvenance",
+        "summary": "Read provenance",
+        "description": "Returns when a subject's facts were written, by which API key, from what source, and which fact each one replaced. One row per event, newest first within a fact, so the first row of a fact is normally the write that made it current. If it is a remove, the fact was written again while provenance was off, or is now inferred. A fact with many events can fill the limit by itself; narrow by predicate to reach the others. Only facts the world holds now are returned, and earlier values are not kept: replacesFactId identifies the replaced fact but not what it said. Facts written before provenance was turned on, and inferred facts, come back without type, time or writer.",
+        "x-mint": {
+          "metadata": {
+            "title": "Read provenance"
+          }
+        },
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^w_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+              "description": "The world-api-minted world ID, a w_ prefix and a lowercase ULID."
+            },
+            "required": true,
+            "description": "The world-api-minted world ID, a w_ prefix and a lowercase ULID.",
+            "name": "worldId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProvenanceRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Provenance records",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProvenanceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Provenance is not turned on for this world (PROVENANCE_NOT_ENABLED).",
             "content": {
               "application/json": {
                 "schema": {
@@ -3004,6 +3580,203 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NamespaceWriteBudget"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/worlds/{worldId}/usage": {
+      "get": {
+        "tags": [
+          "Usage"
+        ],
+        "operationId": "getWorldUsage",
+        "summary": "Get a world's usage",
+        "description": "Returns how much a world was used, in total and per day. Needs `data:read`. Works for suspended worlds too. Counts are kept per UTC day for 400 days. They are stored about every 10 seconds, so the newest calls can be missing. A count can be slightly too low, never too high. Don't bill from it.",
+        "x-mint": {
+          "metadata": {
+            "title": "Get world usage"
+          }
+        },
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "pattern": "^w_[0-7][0-9a-hjkmnp-tv-z]{25}$",
+              "description": "The world-api-minted world ID, a w_ prefix and a lowercase ULID."
+            },
+            "required": true,
+            "description": "The world-api-minted world ID, a w_ prefix and a lowercase ULID.",
+            "name": "worldId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-04",
+              "description": "First UTC day, YYYY-MM-DD. Defaults to 29 days before `to`."
+            },
+            "required": false,
+            "description": "First UTC day, YYYY-MM-DD. Defaults to 29 days before `to`.",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-04",
+              "description": "Last UTC day, YYYY-MM-DD. Defaults to today. The window can have at most 400 days."
+            },
+            "required": false,
+            "description": "Last UTC day, YYYY-MM-DD. Defaults to today. The window can have at most 400 days.",
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The world's usage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorldUsage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The window can't be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or invalid API key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key may not read this world",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "World not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/namespaces/{namespace}/usage": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "getNamespaceUsage",
+        "summary": "Get a namespace's usage",
+        "description": "Admin-only. Returns the usage of all worlds of a namespace together, in total and per day. Deleted worlds are included until they are purged. Counts are kept per UTC day for 400 days. They are stored about every 10 seconds, so the newest calls can be missing. A count can be slightly too low, never too high. Don't bill from it.",
+        "x-mint": {
+          "metadata": {
+            "title": "Get namespace usage"
+          }
+        },
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "required": true,
+            "name": "namespace",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-04",
+              "description": "First UTC day, YYYY-MM-DD. Defaults to 29 days before `to`."
+            },
+            "required": false,
+            "description": "First UTC day, YYYY-MM-DD. Defaults to 29 days before `to`.",
+            "name": "from",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "date",
+              "example": "2026-12-04",
+              "description": "Last UTC day, YYYY-MM-DD. Defaults to today. The window can have at most 400 days."
+            },
+            "required": false,
+            "description": "Last UTC day, YYYY-MM-DD. Defaults to today. The window can have at most 400 days.",
+            "name": "to",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The namespace's usage",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamespaceUsage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The window can't be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

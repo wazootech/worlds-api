@@ -1,10 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import app from "../src/app";
-import type { Env } from "../src/env";
+import app from "@/app";
+import type { Env } from "@/env";
 import { readJson, type ErrorBody } from "./helpers/json";
-import { resolveWorldDatabase, getWorldSdk } from "../src/lib/world-db";
+import { resolveWorldDatabase, getWorldSdk } from "@/lib/world-db";
 
-vi.mock("../src/lib/world-db", () => ({
+vi.mock("@/lib/world-db", () => ({
   resolveWorldDatabase: vi.fn(),
   getWorldSdk: vi.fn(),
 }));
@@ -236,6 +236,37 @@ describe("POST /worlds/:worldId/sparql endpoint", () => {
     const body = await res.json().catch(() => null);
     expect(body).toBeNull();
   });
+
+  it("passes the default row limit to the SPARQL client", async () => {
+    const sparql = vi.fn().mockResolvedValue({ kind: "void" });
+    getWorldSdkMock.mockResolvedValue({ sparql } as never);
+    await request({ query: "SELECT * WHERE { ?s ?p ?o }" });
+    expect(sparql).toHaveBeenCalledWith(
+      expect.objectContaining({ maxRows: 100_000 }),
+    );
+  });
+
+  it.each([
+    ["without", {}],
+    ["with", { errorKind: "sparql-limit", kind: "time", limit: 5000 }],
+  ])(
+    "answers QUERY_TIMEOUT %s the engine's limit fields",
+    async (_, fields) => {
+      const timeout = Object.assign(
+        new Error("SPARQL query timed out"),
+        fields,
+      );
+      const sparql = vi.fn().mockRejectedValue(timeout);
+      getWorldSdkMock.mockResolvedValue({ sparql } as never);
+      const res = await request({ query: "SELECT * WHERE { ?s ?p ?o }" });
+      expect(res.status).toBe(400);
+      const body = await readJson<ErrorBody>(res);
+      expect(body.error).toEqual({
+        code: "QUERY_TIMEOUT",
+        message: "SPARQL query timed out",
+      });
+    },
+  );
 
   it("returns a structured 400 for unsupported SPARQL result kinds", async () => {
     const sparql = vi.fn().mockResolvedValue({ kind: "construct" });

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { deleteWorldData } from "../src/lib/purge-data";
-import { runPurgeSweep } from "../src/lib/purge";
+import { deleteWorldData } from "@/lib/purge-data";
+import { runPurgeSweep } from "@/lib/purge";
 import {
   addWorld,
   db,
@@ -14,10 +14,6 @@ import {
 } from "./helpers/byok-cleanup-harness";
 
 // The real engine creates the data-plane tables on first import.
-vi.mock(
-  "@worlds/cloudflare",
-  async () => await import("../node_modules/@worlds/cloudflare/src/mod.js"),
-);
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
 
 useCleanupHarness();
@@ -62,11 +58,23 @@ async function seedTwoWorlds() {
   return env;
 }
 
+/** The table @worlds/cloudflare 0.15.4 creates when a world opts in. */
+function addProvenance(worldId: string, records: number) {
+  db.raw.exec(
+    "CREATE TABLE IF NOT EXISTS provenance (record_id INTEGER PRIMARY KEY, quad_id TEXT NOT NULL, type TEXT NOT NULL, recorded_at TEXT NOT NULL, writer TEXT, source TEXT, supersedes_quad_id TEXT, world_id TEXT NOT NULL)",
+  );
+  const insert = db.raw.prepare(
+    "INSERT INTO provenance (quad_id, type, recorded_at, writer, world_id) VALUES (?, 'write', '2026-12-02T00:00:00.000Z', 'key-1', ?)",
+  );
+  for (let i = 0; i < records; i++) insert.run(`q2.${i}`, worldId);
+}
+
 describe("purge sweep deletes the purged world's data", () => {
   it("removes quads, chunks, FTS, inference and embedding rows, only for that world", async () => {
     const env = await seedTwoWorlds();
     expect(rows("quads", WORLD_A)).toBeGreaterThan(0);
     expect(rows("chunks", WORLD_A)).toBeGreaterThan(0);
+    expect(rows("world_versions", WORLD_A)).toBe(1);
     expect(ftsHits()).toBe(1);
     await expire(WORLD_A);
 
@@ -75,6 +83,7 @@ describe("purge sweep deletes the purged world's data", () => {
     for (const table of [
       "quads",
       "chunks",
+      "world_versions",
       "world_inference",
       "world_embedding_state",
     ]) {
@@ -91,6 +100,40 @@ describe("purge sweep deletes the purged world's data", () => {
       ),
     ).toBe(1);
     expect(await runPurgeSweep(env)).toEqual({ purged: 0, failed: 0 });
+  });
+
+  it("removes provenance records, only for that world, across sweeps", async () => {
+    const env = await seedTwoWorlds();
+    addProvenance(WORLD_A, 1200);
+    addProvenance(WORLD_B, 1);
+    try {
+      expect(await deleteWorldData(env.DB, WORLD_A, { batches: 2 })).toBe(
+        false,
+      );
+      expect(rows("provenance", WORLD_A)).toBe(200);
+      await expire(WORLD_A);
+      expect(await runPurgeSweep(env)).toEqual({ purged: 1, failed: 0 });
+      expect(rows("provenance", WORLD_A)).toBe(0);
+      expect(rows("quads", WORLD_A)).toBe(0);
+      expect(rows("provenance", WORLD_B)).toBe(1);
+    } finally {
+      db.raw.exec("DROP TABLE provenance");
+    }
+  });
+
+  it("doesn't need the table that counts writes", async () => {
+    const env = await seedTwoWorlds();
+    db.raw.exec("DROP TABLE world_versions");
+    expect(await deleteWorldData(env.DB, WORLD_A, { batches: 9 })).toBe(true);
+    expect(rows("quads", WORLD_A)).toBe(0);
+  });
+
+  it("spends no round on provenance when no world has opted in", async () => {
+    const env = await seedTwoWorlds();
+    const budget = { batches: 2 };
+    expect(await deleteWorldData(env.DB, WORLD_A, budget)).toBe(true);
+    expect(budget.batches).toBe(0);
+    expect(rows("quads", WORLD_A)).toBe(0);
   });
 
   it("keeps data until the grace period has elapsed", async () => {

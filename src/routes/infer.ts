@@ -1,11 +1,17 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { backfillInference } from "@worlds/cloudflare";
+import { backfillInference } from "@wazootech/worlds-cloudflare";
 import type { Env } from "../env";
 import { authorize, requireAccess, unauthorized } from "../lib/auth";
 import { SCOPE_DATA_WRITE } from "../lib/auth";
+import { withInferenceLimits } from "../lib/inference";
+import {
+  inferenceFailureResponse,
+  isInferenceSizeGuard,
+} from "../lib/inference-failure";
 import { resolveWorldDatabase } from "../lib/world-db";
 import { respond } from "../lib/respond";
 import { meterDatabase, writeBudgetRefusal } from "../lib/write-budget";
+import { countWorldUsage } from "../lib/world-usage";
 import { inferRoute } from "./infer/route";
 
 export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
@@ -30,6 +36,7 @@ export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
       SCOPE_DATA_WRITE,
     );
     if (accessErr) return accessErr;
+    countWorldUsage(c, worldId, { requests: 1 });
 
     if (!ref.inference?.enabled) {
       return respond(
@@ -55,7 +62,7 @@ export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
         // Metered so back-fill rows count toward the namespace write budget.
         database: meterDatabase(env.DB, ref.namespace),
         worldId,
-        inference: ref.inference,
+        inference: withInferenceLimits(ref.inference),
       });
       return respond(c, {
         ok: true as const,
@@ -66,12 +73,8 @@ export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
       });
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      if ((error as Error)?.name === "InferenceSizeGuardError") {
-        return respond(
-          c,
-          { error: { code: "INFERENCE_SIZE_GUARD", message } },
-          422,
-        );
+      if (isInferenceSizeGuard(error)) {
+        return inferenceFailureResponse(c, error);
       }
       if (/quads\.derived|missing column derived/.test(message)) {
         return respond(

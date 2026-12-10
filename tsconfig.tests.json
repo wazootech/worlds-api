@@ -1,6 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": { "noEmit": true, "rootDir": "." },
-  "include": ["src/**/*.ts", "tests/**/*.ts"],
-  "exclude": ["tests/byok-vector-cleanup*.test.ts"]
+  "include": ["src/**/*.ts", "tests/**/*.ts"]
 }

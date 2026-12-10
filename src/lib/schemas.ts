@@ -4,6 +4,7 @@ import {
   EMBEDDING_PROVIDER_IDS,
   EMBEDDING_STATUSES,
 } from "./embeddings/catalog";
+import { INFERENCE_LIMITS } from "./inference";
 
 /** `w_` + lowercase Crockford base32 ULID; the first char caps the 48-bit time. */
 export const WORLD_ID_PATTERN = /^w_[0-7][0-9a-hjkmnp-tv-z]{25}$/;
@@ -32,10 +33,14 @@ export const InferenceSettingSchema = z
       description:
         "Named-graph mode. per-graph (default) lists each entailed quad in the graph(s) that entail it alone; union merges all graphs and lists everything in the default graph.",
     }),
-    maxAssertedQuads: z.number().int().positive().optional().openapi({
-      description:
-        "Size guard (default 100000). A commit that would exceed this many asserted quads fails before writing instead of exhausting the isolate.",
-    }),
+    maxAssertedQuads: z
+      .number()
+      .int()
+      .positive()
+      .optional()
+      .openapi({
+        description: `How many asserted quads the world may hold with inference on (default and highest value ${INFERENCE_LIMITS.maxAssertedQuads}; a higher one is lowered to it). A write that would exceed it, or the other limits on what reasoning may use, is refused with INFERENCE_SIZE_GUARD. To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. A text import puts each line in its own graph, and in the default per-graph mode every graph costs reasoning work, so a text import stops at about 400 to 500 lines; graphs: "union" has no cost per graph.`,
+      }),
   })
   .openapi("InferenceSetting");
 
@@ -53,6 +58,7 @@ export const WorldResourceSchema = z
         "Lifecycle state: active, deleted, or suspended. Deleted worlds enter a 30-day grace period before permanent purge.",
     }),
     storage: z.literal("d1").openapi({
+      deprecated: true,
       description:
         "Storage backend for the world. All worlds share a single Cloudflare D1 database, separated by world_id.",
     }),
@@ -80,6 +86,14 @@ export const WorldResourceSchema = z
       description:
         "OWL 2 RL inference setting. Omitted when never configured, which means inference is off.",
     }),
+    provenance: z.boolean().openapi({
+      description:
+        "Whether the world records when each fact was written or removed, by which API key and from what source. Read the records with POST /worlds/{worldId}/provenance.",
+    }),
+    shacl: z.boolean().openapi({
+      description:
+        "Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://wazoo.dev/ns/worlds#shapes. On by default, and without effect while the world has no shapes.",
+    }),
     createTime: z.string().openapi({
       description: "ISO 8601 timestamp when the world was created.",
     }),
@@ -98,31 +112,48 @@ export const WorldResourceSchema = z
   .openapi("WorldResource");
 
 export const CreateWorldRequestSchema = z
-  .strictObject({
-    displayName: z.string().optional().openapi({
-      description: "User-facing display name for the new world.",
-    }),
-    embeddingModel: z.enum(EMBEDDING_MODEL_IDS).optional().openapi({
-      description:
-        "Embedding model to use for vector search, as provider/model. Allowlist: openai/text-embedding-3-small (recommended), openai/text-embedding-3-large (pinned to 1536 dimensions), legacy openai/text-embedding-ada-002, and the same OpenAI models through OpenRouter as openrouter/openai/text-embedding-3-small and openrouter/openai/text-embedding-3-large. The model's provider decides which namespace credential is used. Defaults to the platform default, which reports embeddingStatus unconfigured until a model is chosen.",
-    }),
-    chunkSize: z.number().int().positive().optional().openapi({
-      description:
-        "Maximum quads per chunk for vector search indexing. Defaults to the platform default.",
-    }),
-    topK: z.number().int().positive().optional().openapi({
-      description:
-        "Default number of top results for search queries against this world.",
-    }),
-    minScore: z.number().min(0).max(1).optional().openapi({
-      description:
-        "Default minimum relevance score (0–1) for search results in this world.",
-    }),
-    inference: InferenceSettingSchema.optional().openapi({
-      description:
-        "Opt the world in to OWL 2 RL inference. Off when omitted. The data plane additionally needs the quads.derived column before enabling.",
-    }),
-  })
+  .strictObject(
+    {
+      displayName: z.string().optional().openapi({
+        description: "User-facing display name for the new world.",
+      }),
+      embeddingModel: z.enum(EMBEDDING_MODEL_IDS).optional().openapi({
+        description:
+          "Embedding model to use for vector search, as provider/model. Allowlist: openai/text-embedding-3-small (recommended), openai/text-embedding-3-large (pinned to 1536 dimensions), legacy openai/text-embedding-ada-002, and the same OpenAI models through OpenRouter as openrouter/openai/text-embedding-3-small and openrouter/openai/text-embedding-3-large. The model's provider decides which namespace credential is used. Defaults to the platform default, which reports embeddingStatus unconfigured until a model is chosen.",
+      }),
+      chunkSize: z.number().int().positive().optional().openapi({
+        description:
+          "Maximum quads per chunk for vector search indexing. Defaults to the platform default.",
+      }),
+      topK: z.number().int().positive().optional().openapi({
+        description:
+          "Default number of top results for search queries against this world.",
+      }),
+      minScore: z.number().min(0).max(1).optional().openapi({
+        description:
+          "Default minimum relevance score (0–1) for search results in this world.",
+      }),
+      inference: InferenceSettingSchema.optional().openapi({
+        description:
+          "Opt the world in to OWL 2 RL inference. Off when omitted. The data plane additionally needs the quads.derived column before enabling.",
+      }),
+      provenance: z.boolean().optional().openapi({
+        description:
+          "Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses.",
+      }),
+      shacl: z.boolean().optional().openapi({
+        description:
+          "Check writes against the world's SHACL shapes. On when omitted. Turn it off for a world whose data is already checked elsewhere.",
+      }),
+    },
+    {
+      error: (issue) => {
+        if (issue.code !== "unrecognized_keys") return;
+        const keys = issue.keys.map((key) => JSON.stringify(key)).join(", ");
+        return `Unrecognized keys: ${keys}. POST /worlds expects a flat object, e.g. {"displayName":"hello"}.`;
+      },
+    },
+  )
   .openapi("CreateWorldRequest", {
     description:
       'Flat create body, e.g. {"displayName":"hello"}. Unknown top-level keys, including the control-plane "world" wrapper, are rejected. An empty object is valid; omitted displayName defaults to the generated world ID.',
@@ -150,24 +181,53 @@ export const UpdateWorldRequestSchema = z
       description:
         "Replaces the world's inference setting. Enabling does not back-fill existing data: inferred quads appear only for later changes.",
     }),
+    provenance: z.boolean().optional().openapi({
+      description:
+        "Turns provenance recording on or off. Facts written while it is off never get records. Turning it off keeps the existing records, but they cannot be read until it is on again.",
+    }),
+    shacl: z.boolean().optional().openapi({
+      description:
+        "Turns checking writes against the world's SHACL shapes on or off. Turning it on does not check facts that are already stored.",
+    }),
   })
   .openapi("UpdateWorldRequest");
+
+/**
+ * MAX_FILTER_VALUES is the most values one search filter list accepts
+ * (worlds-api#238). Each list is one bound parameter, so the number is a
+ * request-size limit, not a database one.
+ */
+export const MAX_FILTER_VALUES = 1000;
+
+/**
+ * filterList is one include or exclude list of exact values. The cap is a
+ * refinement, not `.max()`, so the OpenAPI document states it in each
+ * field's description instead of as `maxItems`; a new `maxItems` fails the
+ * breaking-change check as a narrowed request field.
+ */
+const filterList = () =>
+  z
+    .array(z.string())
+    .refine((values) => values.length <= MAX_FILTER_VALUES, {
+      message: `Too many values: at most ${MAX_FILTER_VALUES} are allowed`,
+    })
+    .optional();
 
 export const SearchFilterSchema = z
   .object({
     include: z
       .object({
-        subjects: z.array(z.string()).optional().openapi({
+        subjects: filterList().openapi({
           description:
-            "Only match quads whose subject is in this list. Applied before ranking.",
+            "Only match quads whose subject is in this list. Applied before ranking. At most 1000 values.",
         }),
-        predicates: z.array(z.string()).optional().openapi({
+        predicates: filterList().openapi({
           description:
-            "Only match quads whose predicate is in this list. Applied before ranking.",
+            "Only match quads whose predicate is in this list. Applied before ranking. At most 1000 values.",
         }),
-        graphs: z.array(z.string()).optional().openapi({
+        graphs: filterList().openapi({
           description:
-            "Only match quads whose graph is in this list. Applied before ranking.",
+            "Only match quads whose graph is in this list. Applied before ranking. At most 1000 values.",
         }),
       })
       .optional()
@@ -177,17 +237,17 @@ export const SearchFilterSchema = z
       }),
     exclude: z
       .object({
-        subjects: z.array(z.string()).optional().openapi({
+        subjects: filterList().openapi({
           description:
-            "Exclude quads whose subject is in this list. Applied before ranking.",
+            "Exclude quads whose subject is in this list. Applied before ranking. At most 1000 values.",
         }),
-        predicates: z.array(z.string()).optional().openapi({
+        predicates: filterList().openapi({
           description:
-            "Exclude quads whose predicate is in this list. Applied before ranking.",
+            "Exclude quads whose predicate is in this list. Applied before ranking. At most 1000 values.",
         }),
-        graphs: z.array(z.string()).optional().openapi({
+        graphs: filterList().openapi({
           description:
-            "Exclude quads whose graph is in this list. Applied before ranking.",
+            "Exclude quads whose graph is in this list. Applied before ranking. At most 1000 values.",
         }),
       })
       .optional()
@@ -281,10 +341,72 @@ export const ImportRequestSchema = z
     }),
     contentType: z.string().optional().default("text/turtle").openapi({
       description:
-        "MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (quad rows), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle.",
+        "MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (an array of quad rows, or the object a JSON export returns), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle. A blank node label means one node within a request and never joins nodes of two requests, so import the pages of one export together.",
+    }),
+    source: z.string().min(1).max(200).optional().openapi({
+      description:
+        "Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, and ignored otherwise.",
     }),
   })
   .openapi("ImportRequest");
+
+export const ProvenanceRequestSchema = z
+  .object({
+    subject: z.string().min(1).openapi({
+      description: "Subject IRI whose facts to look up.",
+    }),
+    predicate: z.string().min(1).optional().openapi({
+      description: "Only return facts with this predicate IRI.",
+    }),
+    limit: z.number().int().min(1).max(100).optional().default(20).openapi({
+      description: "Maximum number of records to return (1–100).",
+    }),
+  })
+  .openapi("ProvenanceRequest");
+
+export const ProvenanceRecordSchema = z
+  .object({
+    factId: z.string().openapi({
+      description:
+        "Stable identifier of the fact, derived from its content. Every event of one fact shares it.",
+    }),
+    subject: z.string().openapi({ description: "Subject of the fact." }),
+    predicate: z.string().openapi({ description: "Predicate of the fact." }),
+    object: z.string().openapi({ description: "Object of the fact." }),
+    graph: z.string().optional().openapi({
+      description: "Named graph IRI. Absent for the default graph.",
+    }),
+    type: z.enum(["write", "remove"]).optional().openapi({
+      description:
+        "What happened. Absent, with time and the writer fields, when the fact has no records.",
+    }),
+    time: z.string().optional().openapi({
+      description: "ISO 8601 timestamp of the event.",
+    }),
+    writerKeyId: z.string().optional().openapi({
+      description:
+        "ID of the API key that made the change, or `admin` for the platform's own key. Set by the API; callers cannot choose it.",
+    }),
+    writerName: z.string().optional().openapi({
+      description: "Name of that API key, if it has one.",
+    }),
+    source: z.string().optional().openapi({
+      description: "The source given with the import.",
+    }),
+    replacesFactId: z.string().optional().openapi({
+      description:
+        "factId of the fact this one replaced: same subject, predicate and graph, removed in the same change.",
+    }),
+  })
+  .openapi("ProvenanceRecord");
+
+export const ProvenanceResponseSchema = z
+  .object({
+    records: z.array(ProvenanceRecordSchema).openapi({
+      description: "One row per event, grouped by fact.",
+    }),
+  })
+  .openapi("ProvenanceResponse");
 
 export const ImportResponseSchema = z
   .object({
@@ -307,17 +429,18 @@ export const ImportResponseSchema = z
 export const QuadSchema = z
   .object({
     subject: z.string().openapi({
-      description: "RDF subject URI.",
+      description: "RDF subject URI, or a blank node written as `_:label`.",
     }),
     predicate: z.string().openapi({
       description: "RDF predicate URI.",
     }),
     object: z.string().openapi({
-      description: "RDF object URI or literal value.",
+      description:
+        "RDF object URI, blank node written as `_:label`, or literal value.",
     }),
     graph: z.string().optional().openapi({
       description:
-        "Named graph URI. Null when the quad belongs to the default graph.",
+        "Named graph URI, or a blank node written as `_:label`. Null when the quad belongs to the default graph.",
     }),
   })
   .openapi("Quad");

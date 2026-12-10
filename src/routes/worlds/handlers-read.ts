@@ -9,17 +9,16 @@ import {
   SCOPE_DATA_READ,
   unauthorized,
 } from "../../lib/auth";
-import {
-  getInferenceSetting,
-  loadInferenceSettings,
-} from "../../lib/inference";
+import { loadInferenceSettings } from "../../lib/inference";
+import { loadProvenanceWorlds } from "../../lib/provenance";
+import { loadUncheckedWorlds } from "../../lib/shacl";
 import { loadEmbeddingStatuses } from "../../lib/embeddings/store";
 import { respond } from "../../lib/respond";
 import { getRoute, listRoute } from "./routes-read";
 import {
+  loadWorldResource,
   requireWorldAccess,
   resolveWorldRow,
-  statusFor,
   worldResource,
   type WorldRow,
 } from "./shared";
@@ -32,7 +31,9 @@ export function registerListWorlds(app: OpenAPIHono<{ Bindings: Env }>) {
 
     if (!auth.admin && !auth.namespace) return unauthorized();
     // Namespace-level route: a world-scoped key is limited to one world.
-    if (!auth.admin && auth.worldId) return forbidden();
+    if (!auth.admin && auth.worldId) {
+      return forbidden("A namespace-scoped API key is required to list worlds");
+    }
     if (!hasScope(auth, SCOPE_DATA_READ)) {
       return forbiddenScope(SCOPE_DATA_READ);
     }
@@ -45,17 +46,17 @@ export function registerListWorlds(app: OpenAPIHono<{ Bindings: Env }>) {
       auth.admin ? [] : [auth.namespace!],
     );
     const statuses = await loadEmbeddingStatuses(env, rows ?? []);
-    const inference = await loadInferenceSettings(
-      env,
-      auth.admin ? undefined : auth.namespace!,
-    );
+    const namespace = auth.admin ? undefined : auth.namespace!;
+    const inference = await loadInferenceSettings(env, namespace);
+    const provenance = await loadProvenanceWorlds(env, namespace);
+    const unchecked = await loadUncheckedWorlds(env, namespace);
     return respond(c, {
       worlds: (rows ?? []).map((row) =>
-        worldResource(
-          row,
-          statuses.get(row.world_id) ?? "unconfigured",
-          inference.get(row.world_id),
-        ),
+        worldResource(row, statuses.get(row.world_id) ?? "unconfigured", {
+          inference: inference.get(row.world_id),
+          provenance: provenance.has(row.world_id),
+          shacl: !unchecked.has(row.world_id),
+        }),
       ),
     });
   });
@@ -79,13 +80,6 @@ export function registerGetWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     const worldAccess = requireWorldAccess(auth, row, worldId, SCOPE_DATA_READ);
     if (worldAccess) return worldAccess;
 
-    return respond(
-      c,
-      worldResource(
-        row,
-        await statusFor(env, row),
-        await getInferenceSetting(env, worldId),
-      ),
-    );
+    return respond(c, await loadWorldResource(env, row));
   });
 }

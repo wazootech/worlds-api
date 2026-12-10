@@ -1,20 +1,30 @@
-import { serializeTurtle } from "@wazoo/sparql-engine";
+import { serializeTurtle } from "@wazootech/sparql-engine";
 import type * as rdfjs from "@rdfjs/types";
 
 /**
- * Serializes quads to TriG via @wazoo/sparql-engine.
+ * Serializes quads to Turtle/TriG via @wazootech/sparql-engine.
+ * The serializer auto-upgrades Turtle to TriG when named graphs are present.
  *
  * TriG preserves named graphs: each graph becomes a named graph block, and
  * default-graph quads are emitted as top-level triples. Because the API has no
  * prefix mapping, output uses fully-qualified IRIs.
  */
-export function serializeQuadsToTrig(quads: rdfjs.Quad[]): string {
+export function serializeQuadsToTurtle(quads: rdfjs.Quad[]): string {
   return serializeTurtle(quads, { format: "turtle" });
 }
 
-interface JsonLdGraph {
+/**
+ * Returns a term's text for formats that write terms as bare strings. A blank
+ * node keeps its `_:`; without it, its label reads as plain text or as a
+ * relative address.
+ */
+export function termText(term: rdfjs.Term): string {
+  return term.termType === "BlankNode" ? `_:${term.value}` : term.value;
+}
+
+export interface JsonLdGraph {
   "@id"?: string;
-  "@graph"?: JsonLdNode[];
+  "@graph": JsonLdNode[];
 }
 
 interface JsonLdNode {
@@ -35,7 +45,7 @@ function isNamedGraph(graph: rdfjs.Term): boolean {
 
 function valueToJsonLd(term: rdfjs.Term): JsonLdValue {
   if (term.termType === "NamedNode" || term.termType === "BlankNode") {
-    return { "@id": term.value };
+    return { "@id": termText(term) };
   }
   if (term.termType === "Literal") {
     const value: JsonLdValue = { "@value": term.value };
@@ -61,10 +71,16 @@ function valueToJsonLd(term: rdfjs.Term): JsonLdValue {
  * preserved. The output round-trips through any JSON-LD 1.1 processor.
  */
 export function serializeQuadsToJsonLd(quads: rdfjs.Quad[]): string {
+  const graphs = quadsToJsonLdGraphs(quads);
+  return JSON.stringify({ "@context": {}, "@graph": graphs }, null, 2);
+}
+
+/** Groups quads into one JSON-LD object per graph, with one node per subject. */
+export function quadsToJsonLdGraphs(quads: rdfjs.Quad[]): JsonLdGraph[] {
   const graphs = new Map<string, rdfjs.Quad[]>();
 
   for (const quad of quads) {
-    const graphKey = isNamedGraph(quad.graph) ? quad.graph.value : "";
+    const graphKey = isNamedGraph(quad.graph) ? termText(quad.graph) : "";
     const bucket = graphs.get(graphKey) ?? [];
     bucket.push(quad);
     graphs.set(graphKey, bucket);
@@ -76,7 +92,7 @@ export function serializeQuadsToJsonLd(quads: rdfjs.Quad[]): string {
     const nodes = new Map<string, JsonLdNode>();
 
     for (const quad of graphQuads) {
-      const subjectKey = quad.subject.value;
+      const subjectKey = termText(quad.subject);
       const node = nodes.get(subjectKey) ?? { "@id": subjectKey };
       nodes.set(subjectKey, node);
 
@@ -98,5 +114,5 @@ export function serializeQuadsToJsonLd(quads: rdfjs.Quad[]): string {
     graphEntries.push(graphEntry);
   }
 
-  return JSON.stringify({ "@context": {}, "@graph": graphEntries }, null, 2);
+  return graphEntries;
 }

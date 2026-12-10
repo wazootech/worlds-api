@@ -66,6 +66,13 @@ export function registerNamespaceDelete(app: OpenAPIHono<{ Bindings: Env }>) {
     await execute(db, "DELETE FROM namespace_write_usage WHERE namespace = ?", [
       namespace,
     ]);
+    // The same goes for its worlds' usage counters. `worlds` keeps every row, so
+    // this also finds worlds that were deleted earlier.
+    await execute(
+      db,
+      "DELETE FROM world_usage WHERE world_id IN (SELECT world_id FROM worlds WHERE namespace = ?)",
+      [namespace],
+    );
 
     // Invalidate all cached SDKs since multiple worlds may have been affected.
     clearSdkCache();

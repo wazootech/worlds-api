@@ -1,15 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { Env } from "../src/env";
-import {} from "../src/lib/embeddings/envelope";
-import {} from "../src/lib/embeddings/catalog";
-import {} from "../src/lib/embeddings/provider";
+import type { Env } from "@/env";
+import {} from "@/lib/embeddings/envelope";
+import {} from "@/lib/embeddings/catalog";
+import {} from "@/lib/embeddings/provider";
 import {
   getCredential,
   getWorldState,
   setCredential,
   setWorldState,
-} from "../src/lib/embeddings/store";
-import { clearSdkCache, getWorldSdk } from "../src/lib/world-db";
+} from "@/lib/embeddings/store";
+import { clearSdkCache, getWorldSdk } from "@/lib/world-db";
 import {
   addApiKey,
   addWorld,
@@ -23,7 +23,7 @@ import {
   WORLD_A,
 } from "./helpers/byok-embeddings-harness";
 
-vi.mock("@worlds/cloudflare", () => ({
+vi.mock("@wazootech/worlds-cloudflare", () => ({
   createCloudflareWorldsSdk: vi.fn(),
 }));
 
@@ -95,7 +95,15 @@ describe("credential routes", () => {
     expect(
       (await http(env, "ns-default-token", path, { method: "DELETE" })).status,
     ).toBe(403);
-    expect((await put(env, "ns-world-token")).status).toBe(403);
+    const worldKeyResponse = await put(env, "ns-world-token");
+    expect(worldKeyResponse.status).toBe(403);
+    expect(await worldKeyResponse.json()).toEqual({
+      error: {
+        code: "FORBIDDEN",
+        message:
+          "A namespace-scoped API key is required to manage embedding credentials",
+      },
+    });
     expect((await put(env, null)).status).toBe(401);
     expect((await put(env, "other-ns-token")).status).toBe(403);
     expect(await getCredential(env, "ns-1", "openai")).toBeNull();

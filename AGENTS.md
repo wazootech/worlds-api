@@ -18,20 +18,30 @@ This repository contains the Worlds API service.
   finishing.
 - Local development brings its own resources: values come from a gitignored
   `.dev.vars` (copy `.dev.vars.example`) or your shell, and are your own, not
-  the platform's. The org vault holds only `qa` and `prod`; run QA commands
-  through `infisical run --env=qa -- <command>`. Never write vault secrets to
-  disk.
+  the platform's. The org vault has `prod` and `preview` (PR previews)
+  environments; `qa` is being removed with QA, which was retired on
+  2026-12-06. Never write vault secrets to disk.
 
 ## Cross-repo impact
 
-- `deploy-qa` and `health-qa` run **only** on push to `main`, so a green
-  `verify` here is not evidence that the change works in a live environment.
-  Say so explicitly in the PR body when you could not observe it. The daily QA
-  assertion now lives in `smoke-qa.yml` (`canary`, 06:00 UTC), which reuses
-  `health:local`; neither runs on a pull request.
-- Changing an OpenAPI schema or the World contract requires follow-ups in
-  `worlds-client-ts`, then `wazoo-console` / `wazoo-cli`. Name the required
+- Production and the preview Worker's `main` deployment are the only
+  auto-deployed environments. QA was retired and its
+  Worker, D1 and Vectorize deleted on 2026-12-06. PR previews
+  (`worlds-api-preview`: `main` deployed by Workers Builds, branches uploaded by hand) have their own preview-only D1 and
+  Vectorize index; never bind a prod resource in `wrangler.preview.toml`.
+  Cloudflare Workers Builds deploys every push to `main` after running the
+  checks, then `post-deploy.yml` runs the canary, so a green `verify` on a pull
+  request is not evidence that the change works live and merging **is**
+  deploying. Say so explicitly in the PR body when you could not
+  observe it.
+- Changing an OpenAPI schema or the World contract regenerates the TypeScript
+  client in the same PR: run `bun run generate` in `clients/typescript`
+  (`client-ts.yml` fails otherwise). `wazoo-console` / `wazoo-cli` get the change
+  only after a client version bump is merged and published. Name the required
   merge order in the PR.
+- `clients/typescript` is the `@wazootech/worlds-client` package: its own Bun
+  project with its own `AGENTS.md`, outside the server's pnpm, ESLint and
+  Prettier setup.
 - `CONTROL_PLANE_DDL` in `src/lib/d1-schema.ts` is the single source of truth
   for the control-plane schema. There is no `schema.sql`; do not reintroduce
   one or a second hand-maintained copy.

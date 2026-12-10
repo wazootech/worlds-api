@@ -1,7 +1,7 @@
 # Prod D1 reset runbook (worlds-api)
 
 Operational runbook for the **production** cutover of `worlds-api`, the production
-adaptation of [`qa-d1-reset-runbook.md`](./qa-d1-reset-runbook.md).
+adaptation of the QA runbook ([`qa-d1-reset-runbook.md`](https://github.com/wazootech/worlds-api/blob/b2c35e9/docs/qa-d1-reset-runbook.md), deleted with QA on 2026-12-06).
 
 **Scope: the production `worlds-api` D1 database only.** This runbook does **not**
 cover `wazoo-api`'s production database — see [§7](#7-the-wazoo-api-coupling-is-a-hard-gate),
@@ -127,7 +127,7 @@ only the data-plane tables left `/ready` returning 503 with
 `missing columns: world_id; legacy columns present: uid`.
 
 The data plane behaves the same way but in the opposite direction.
-`@worlds/cloudflare` **asserts rather than migrates** — if `quads`/`chunks` exist
+`@wazootech/worlds-cloudflare` **asserts rather than migrates** — if `quads`/`chunks` exist
 it validates them and throws; if they are absent it creates them from its own DDL
 and stamps the version. Its own error text says:
 
@@ -232,14 +232,9 @@ Expected: `worlds` has `world_id` as `pk=1, notnull=1`; the marker reads
 The reset alone is not the cutover. The merged code is what makes `world_id` the
 required primary key, and production is still running the pre-cutover build.
 
-`deploy-prod` is a **job inside `.github/workflows/ci.yml`**, not a separate
-workflow file. It runs only on `workflow_dispatch`, `needs: verify`, and invokes
-`pnpm run deploy` with no `--env`, which targets production.
-
-```bash
-gh workflow run ci.yml --repo wazootech/worlds-api --ref main
-gh run watch --repo wazootech/worlds-api
-```
+Cloudflare Workers Builds deploys `main`. To deploy the merged code again after
+the reset, open the `worlds-api` Worker's Deployments page and retry the latest
+`main` build.
 
 There is **no `health-prod` job.** Post-deploy verification is manual — §6.
 
@@ -414,11 +409,11 @@ route to the target schema.
 
 ## 10. Related
 
-- QA counterpart: [`qa-d1-reset-runbook.md`](./qa-d1-reset-runbook.md) — its §1
+- QA counterpart: [`qa-d1-reset-runbook.md`](https://github.com/wazootech/worlds-api/blob/b2c35e9/docs/qa-d1-reset-runbook.md), deleted with QA on 2026-12-06 — its §1
   "what is wrong today" table is **stale**; QA was reset on 2026-09-30 and is green.
 - Tracking: [wazootech/workspace#152](https://github.com/wazootech/workspace/issues/152)
 - DDL source of truth: `src/lib/d1-schema.ts` (`CONTROL_PLANE_DDL`)
-- Data-plane objects are owned by `@worlds/cloudflare`
+- Data-plane objects are owned by `@wazootech/worlds-cloudflare`
 - [`worlds-api#91`](https://github.com/wazootech/worlds-api/pull/91) (canonical
   world identity) is **open, draft, and currently CONFLICTING**. The reset in this
   runbook is deliberately scoped so it does not depend on #91 merging.

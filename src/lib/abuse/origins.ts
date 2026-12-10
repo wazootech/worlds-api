@@ -6,13 +6,19 @@ import type { Env } from "../../env";
 
 const DEFAULT_ALLOWED_ORIGINS = [
   "https://console.wazoo.dev",
-  "https://console-qa.wazoo.dev",
   "http://localhost:3000",
 ];
 
+// Console PR previews are served at <preview-name>.preview.console.wazoo.dev
+// (wazoo-console wrangler.preview.jsonc). They run branch code, so they are
+// trusted only by the preview data plane (WAZOO_ENV "preview", this repo's
+// wrangler.preview.toml). Never prod.
+const CONSOLE_PREVIEW_ORIGIN =
+  /^https:\/\/[a-z0-9]([a-z0-9-]*[a-z0-9])?\.preview\.console\.wazoo\.dev$/;
+
 /**
  * Tightened CORS: exact-match against the env-configured list, or a curated
- * default that still permits the preview-worker origins used by PR deploys.
+ * default plus, on preview only, the console preview origins.
  */
 export function isOriginAllowed(origin: string | null, env: Env): boolean {
   if (!origin) return false;
@@ -27,9 +33,5 @@ export function isOriginAllowed(origin: string | null, env: Env): boolean {
   }
 
   if (DEFAULT_ALLOWED_ORIGINS.includes(origin)) return true;
-  // Cloudflare preview workers: wazoo-console-pr-<n>.ethan-r-davidson.workers.dev
-  return (
-    origin === "https://ethan-r-davidson.workers.dev" ||
-    origin.endsWith(".ethan-r-davidson.workers.dev")
-  );
+  return env.WAZOO_ENV === "preview" && CONSOLE_PREVIEW_ORIGIN.test(origin);
 }

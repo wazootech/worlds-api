@@ -1,16 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import app from "../src/app";
-import { resolveWorldDatabase } from "../src/lib/world-db";
+import app from "@/app";
+import { INFERENCE_LIMITS } from "@/lib/inference";
+import { resolveWorldDatabase } from "@/lib/world-db";
 
 const mocks = vi.hoisted(() => ({
   backfillInference: vi.fn(),
   resolveWorldDatabase: vi.fn(),
 }));
 
-vi.mock("@worlds/cloudflare", () => ({
+vi.mock("@wazootech/worlds-cloudflare", () => ({
   backfillInference: mocks.backfillInference,
 }));
-vi.mock("../src/lib/world-db", () => ({
+vi.mock("@/lib/world-db", () => ({
   clearSdkCacheForWorld: vi.fn(),
   getWorldSdk: vi.fn(),
   resolveWorldDatabase: mocks.resolveWorldDatabase,
@@ -92,7 +93,11 @@ describe("POST /worlds/:worldId/infer", () => {
     expect(mocks.backfillInference).toHaveBeenCalledWith({
       database: expect.anything(),
       worldId,
-      inference: { enabled: true, maxAssertedQuads: 500 },
+      inference: {
+        ...INFERENCE_LIMITS,
+        enabled: true,
+        maxAssertedQuads: 500,
+      },
     });
   });
 

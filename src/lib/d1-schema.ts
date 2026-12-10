@@ -4,7 +4,7 @@ import type { D1Database } from "@cloudflare/workers-types";
  * Control-plane D1 schema for worlds-api.
  *
  * RDF quads, search chunks, FTS tables, and their indexes are data-plane
- * objects owned and initialized by @worlds/cloudflare.
+ * objects owned and initialized by @wazootech/worlds-cloudflare.
  */
 export const CONTROL_PLANE_DDL = [
   `CREATE TABLE IF NOT EXISTS worlds (
@@ -83,12 +83,26 @@ export const CONTROL_PLANE_DDL = [
   // so the existing CREATE TABLE IF NOT EXISTS mechanism applies it with no
   // ALTER. A missing row means inference is off. This is the control-plane
   // flag only; the data plane additionally needs quads.derived (see
-  // @worlds/cloudflare migrations/0001-quads-derived-column.sql).
+  // worlds-cloudflare repository: migrations/0001-quads-derived-column.sql).
   `CREATE TABLE IF NOT EXISTS world_inference (
     world_id TEXT NOT NULL PRIMARY KEY,
     enabled INTEGER NOT NULL DEFAULT 0,
     graphs TEXT,
     max_asserted_quads INTEGER,
+    update_time TEXT NOT NULL
+  )`,
+  // Per-world provenance setting. A missing row means provenance is off. The
+  // records themselves are a data-plane table that @wazootech/worlds-cloudflare creates.
+  `CREATE TABLE IF NOT EXISTS world_provenance (
+    world_id TEXT NOT NULL PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 0,
+    update_time TEXT NOT NULL
+  )`,
+  // Per-world SHACL setting. A missing row means writes are checked. The shapes
+  // themselves are quads in the world.
+  `CREATE TABLE IF NOT EXISTS world_shacl (
+    world_id TEXT NOT NULL PRIMARY KEY,
+    enabled INTEGER NOT NULL DEFAULT 1,
     update_time TEXT NOT NULL
   )`,
   // Daily per-namespace D1 rows written by the data plane (index writes
@@ -106,6 +120,19 @@ export const CONTROL_PLANE_DDL = [
     namespace TEXT PRIMARY KEY,
     daily_rows INTEGER NOT NULL,
     update_time TEXT NOT NULL
+  )`,
+  // Daily per-world usage counters (worlds-api#17), by UTC day. The namespace
+  // comes from `worlds`. Not in REQUIRED_COLUMNS: /ready must not depend on
+  // counters.
+  `CREATE TABLE IF NOT EXISTS world_usage (
+    world_id TEXT NOT NULL,
+    day TEXT NOT NULL,
+    requests INTEGER NOT NULL DEFAULT 0,
+    sparql_runs INTEGER NOT NULL DEFAULT 0,
+    quads_imported INTEGER NOT NULL DEFAULT 0,
+    quads_exported INTEGER NOT NULL DEFAULT 0,
+    update_time TEXT NOT NULL,
+    PRIMARY KEY (world_id, day)
   )`,
 ] as const;
 
@@ -165,6 +192,8 @@ const REQUIRED_COLUMNS = {
     "max_asserted_quads",
     "update_time",
   ],
+  world_provenance: ["world_id", "enabled", "update_time"],
+  world_shacl: ["world_id", "enabled", "update_time"],
 } as const;
 
 const REQUIRED_PRIMARY_KEYS = {
@@ -173,6 +202,8 @@ const REQUIRED_PRIMARY_KEYS = {
   embedding_credentials: "credential_id",
   world_embedding_state: "world_id",
   world_inference: "world_id",
+  world_provenance: "world_id",
+  world_shacl: "world_id",
 } as const;
 
 const FORBIDDEN_COLUMNS = {
@@ -181,6 +212,8 @@ const FORBIDDEN_COLUMNS = {
   embedding_credentials: [],
   world_embedding_state: [],
   world_inference: [],
+  world_provenance: [],
+  world_shacl: [],
 } as const;
 
 /** Initializes the control-plane schema and fails visibly if D1 rejects DDL. */
@@ -240,7 +273,7 @@ export async function assertControlPlaneSchema(db: D1Database): Promise<void> {
   }
 }
 
-/** @deprecated Data-plane tables are owned by @worlds/cloudflare. */
+/** @deprecated Data-plane tables are owned by @wazootech/worlds-cloudflare. */
 export const PER_WORLD_DDL: string[] = [];
 
 /** @deprecated Data-plane schema initialization is performed by the SDK factory. */

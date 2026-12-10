@@ -1,26 +1,89 @@
 import type { Context } from "hono";
 import type { Env } from "../../env";
-import { sparqlMaxResults, sparqlTimeoutMs } from "../../lib/abuse";
+import {
+  sparqlMaxConcurrent,
+  sparqlMaxResponseBytes,
+  sparqlMaxResults,
+  sparqlMaxRows,
+  sparqlTimeoutMs,
+} from "../../lib/abuse";
+import {
+  concurrentWriteResponse,
+  isConcurrentWriteError,
+} from "../../lib/concurrent-writes";
+import {
+  embeddingFailureOf,
+  embeddingFailureResponse,
+} from "../../lib/embeddings/failure";
+import {
+  inferenceFailureResponse,
+  isInferenceSizeGuard,
+} from "../../lib/inference-failure";
 import { restartWindowedPass } from "../../lib/embeddings/store";
+import type { WriteProvenance } from "../../lib/provenance";
 import type { getWorldSdk } from "../../lib/world-db";
 import { respond } from "../../lib/respond";
-import { materializeBindings, SPARQL_TIMEOUT_MESSAGE } from "./helpers";
+import { isShaclError, shaclFailureResponse } from "../../lib/shacl-failure";
+import {
+  materializeBindings,
+  SPARQL_TIMEOUT_MESSAGE,
+  tooLargeMessage,
+} from "./helpers";
 import { reconcileAfterUpdate } from "./reconcile";
+import { ResponseSize } from "./response-size";
+import { serverBusy, takeSparqlSlot } from "./concurrency";
 
+type Client = Awaited<ReturnType<typeof getWorldSdk>>;
+
+/**
+ * executeSparql runs a request when this isolate has a slot for it, and
+ * answers 503 at once when it has none. The slot is held until the response
+ * body is built, because that is when the request's memory is let go.
+ */
 export async function executeSparql(
   c: Context,
   env: Env,
-  client: Awaited<ReturnType<typeof getWorldSdk>>,
+  client: Client,
   worldId: string,
   query: string,
+  provenance?: WriteProvenance,
+) {
+  const release = takeSparqlSlot(
+    sparqlMaxConcurrent(env),
+    sparqlTimeoutMs(env),
+  );
+  if (!release) return serverBusy(c);
+  try {
+    return await runSparql(c, env, client, worldId, query, provenance);
+  } finally {
+    release();
+  }
+}
+
+async function runSparql(
+  c: Context,
+  env: Env,
+  client: Client,
+  worldId: string,
+  query: string,
+  provenance?: WriteProvenance,
 ) {
   try {
     const result = await client.sparql({
       query: query,
       signal: c.req.raw.signal,
       timeoutMs: sparqlTimeoutMs(env),
+      maxRows: sparqlMaxRows(env),
+      ...(provenance && { provenance }),
     });
     if (result.kind === "select") {
+      // Only a SELECT is measured: it wrote nothing, so refusing it here can't
+      // hide a write. An update answers without rows.
+      const size = new ResponseSize(sparqlMaxResponseBytes(env));
+      size.add({
+        ...result.data,
+        results: { ...result.data.results, bindings: [] },
+      });
       const data = {
         ...result.data,
         results: {
@@ -28,6 +91,7 @@ export async function executeSparql(
           bindings: await materializeBindings(
             result.data.results.bindings,
             sparqlMaxResults(env),
+            size,
           ),
         },
       };
@@ -75,6 +139,21 @@ export async function executeSparql(
         400,
       );
     }
+    const tooLarge = tooLargeMessage(error);
+    if (tooLarge !== undefined) {
+      return respond(
+        c,
+        { error: { code: "QUERY_TOO_LARGE", message: tooLarge } },
+        400,
+      );
+    }
+    // An UPDATE whose embedder threw wrote nothing: a retryable 502, not a
+    // client error.
+    const embedding = embeddingFailureOf(error);
+    if (embedding) return embeddingFailureResponse(c, embedding);
+    if (isShaclError(error)) return shaclFailureResponse(c, error);
+    if (isConcurrentWriteError(error)) return concurrentWriteResponse(c);
+    if (isInferenceSizeGuard(error)) return inferenceFailureResponse(c, error);
     return respond(
       c,
       {

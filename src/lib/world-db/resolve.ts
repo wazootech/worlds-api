@@ -1,6 +1,6 @@
 import type { Env } from "../../env";
 import { queryOne } from "../db";
-import type { InferenceSetting } from "../inference";
+import { clampInference, type InferenceSetting } from "../inference";
 
 /**
  * Per-world database reference. With the single-D1 model, there's no separate
@@ -16,6 +16,10 @@ export type WorldDatabaseRef = {
   minScore: number;
   /** Per-world OWL 2 RL inference setting; absent means off. */
   inference?: InferenceSetting;
+  /** Whether the world keeps provenance; absent means off. */
+  provenance?: boolean;
+  /** Whether writes are checked against the world's SHACL shapes; absent means they are. */
+  shacl?: boolean;
 };
 
 type WorldMetadataRow = {
@@ -28,6 +32,8 @@ type WorldMetadataRow = {
   inference_enabled: number | null;
   inference_graphs: string | null;
   inference_max_asserted_quads: number | null;
+  provenance_enabled: number | null;
+  shacl_enabled: number | null;
 };
 
 /**
@@ -43,8 +49,11 @@ export async function resolveWorldDatabase(
     env.DB,
     `SELECT w.world_id, w.namespace, w.embedding_model, w.chunk_size, w.top_k, w.min_score,
             i.enabled AS inference_enabled, i.graphs AS inference_graphs,
-            i.max_asserted_quads AS inference_max_asserted_quads
+            i.max_asserted_quads AS inference_max_asserted_quads,
+            p.enabled AS provenance_enabled, s.enabled AS shacl_enabled
      FROM worlds w LEFT JOIN world_inference i ON i.world_id = w.world_id
+     LEFT JOIN world_provenance p ON p.world_id = w.world_id
+     LEFT JOIN world_shacl s ON s.world_id = w.world_id
      WHERE w.world_id = ? AND w.state = 'active'`,
     [worldId],
   );
@@ -56,8 +65,12 @@ export async function resolveWorldDatabase(
     chunkSize: row.chunk_size,
     topK: row.top_k,
     minScore: row.min_score,
+    ...(Number(row.provenance_enabled) === 1 && { provenance: true }),
+    ...(row.shacl_enabled != null && {
+      shacl: Number(row.shacl_enabled) === 1,
+    }),
     ...(row.inference_enabled != null && {
-      inference: {
+      inference: clampInference({
         enabled: Number(row.inference_enabled) === 1,
         ...(row.inference_graphs && {
           graphs: row.inference_graphs as "per-graph" | "union",
@@ -65,7 +78,7 @@ export async function resolveWorldDatabase(
         ...(row.inference_max_asserted_quads != null && {
           maxAssertedQuads: Number(row.inference_max_asserted_quads),
         }),
-      },
+      }),
     }),
   };
 }

@@ -171,6 +171,12 @@ returns `chunkCount`, so the console can show "~N chunks will be embedded".
 - `completed_with_vector_errors` keeps meaning: D1/FTS complete, vectors not.
   State stays `stale` (or `partial` after the first successful upsert); search
   keeps serving hybrid for vectors that exist, with keyword covering the rest.
+- Once `@wazootech/worlds-cloudflare` throws on embedding failure (worlds-cloudflare#91),
+  an embedding outage or wrong-length vector no longer arrives as
+  `embeddingFailures`. Reindex answers `502 EMBEDDING_FAILED` (or `429
+  EMBEDDING_BUDGET_EXCEEDED` for a mid-run budget), never records `ready`, and a
+  windowed pass keeps its cursor so a retry re-runs the same window. SPARQL
+  update and import answer the same 502 with nothing written.
 - Provider `429`: bounded retry with backoff inside a batch; remaining chunks
   counted as `embeddingFailures`. Never loop unbounded.
 - Provider `401/403`: stop the run immediately, report one error, mark
@@ -207,8 +213,8 @@ worlds-api (OpenAPI regenerated via `pnpm run sync:openapi`, never hand-edited):
 | Reindex response: unchanged shape; `vectorSync` already present                                                                 | none                                   |
 | New error codes: `EMBEDDING_BUDGET_EXCEEDED`, `EMBEDDING_CREDENTIAL_INVALID`                                                    | additive                               |
 
-Merge order (a green `verify` is not evidence of live behavior; `deploy-qa`
-only runs after merge, so say so in each PR):
+Merge order (a green `verify` is not evidence of live behavior; the production deploy
+runs on merge, so say so in each PR):
 
 1. `worlds-api` (data plane, includes the secret/KEK provisioning below).
 2. `worlds-client-ts`, regenerate and **publish** (clients are consumed as

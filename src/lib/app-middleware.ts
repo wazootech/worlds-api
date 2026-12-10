@@ -6,8 +6,21 @@ import type {
 } from "hono";
 import type { Env } from "../env";
 import { checkRateLimit, isOriginAllowed } from "./abuse";
+import {
+  concurrentWriteResponse,
+  isConcurrentWriteError,
+} from "./concurrent-writes";
 import { sha256Hex } from "./crypto";
 import { ensureControlPlaneSchema } from "./d1-schema";
+import {
+  embeddingFailureOf,
+  embeddingFailureResponse,
+} from "./embeddings/failure";
+import {
+  inferenceFailureResponse,
+  isInferenceSizeGuard,
+} from "./inference-failure";
+import { isShaclError, shaclFailureResponse } from "./shacl-failure";
 import { flushWriteUsage } from "./write-budget";
 
 type AppEnv = { Bindings: Env };
@@ -52,11 +65,18 @@ export const rateLimitMiddleware: MiddlewareHandler<AppEnv> = async (
 };
 
 export const onAppError: ErrorHandler<AppEnv> = (err, c) => {
-  console.error(err);
+  // An import the world's shapes refused is the caller's to fix. Not logged: the
+  // error repeats stored facts. Nor is one that inference refused.
+  const refused = isShaclError(err);
+  const tooLarge = isInferenceSizeGuard(err);
+  if (!refused && !tooLarge) console.error(err);
   const origin = allowedOrigin(c);
   if (origin) c.header("Access-Control-Allow-Origin", origin);
   c.header("Access-Control-Allow-Headers", "*");
   c.header("Access-Control-Allow-Methods", "*");
+  if (refused) return shaclFailureResponse(c, err);
+  if (isConcurrentWriteError(err)) return concurrentWriteResponse(c);
+  if (tooLarge) return inferenceFailureResponse(c, err);
   const message = err instanceof Error ? err.message : String(err);
   if (
     err instanceof SyntaxError ||
@@ -74,6 +94,10 @@ export const onAppError: ErrorHandler<AppEnv> = (err, c) => {
       400,
     );
   }
+  // A write route whose embedder threw (outage, wrong-length vectors): the
+  // SDK wrote nothing, so answer a typed, retryable 502/429, not a bare 500.
+  const embedding = embeddingFailureOf(err);
+  if (embedding) return embeddingFailureResponse(c, embedding);
   return c.json(
     {
       error: {

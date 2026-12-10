@@ -3,15 +3,13 @@ import type { Env } from "../../env";
 import { execute, getDb, now, queryOne } from "../../lib/db";
 import { authorize, SCOPE_DATA_WRITE } from "../../lib/auth";
 import { clearSdkCacheForWorld } from "../../lib/world-db";
-import { getInferenceSetting } from "../../lib/inference";
 import { respond } from "../../lib/respond";
 import { deleteRoute, undeleteRoute } from "./routes-lifecycle";
 import {
   GRACE_MS,
+  loadWorldResource,
   requireWorldAccess,
   resolveWorldRow,
-  statusFor,
-  worldResource,
   type WorldRow,
 } from "./shared";
 
@@ -99,13 +97,6 @@ export function registerUndeleteWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       [worldId],
     );
     clearSdkCacheForWorld(worldId);
-    return respond(
-      c,
-      worldResource(
-        restored!,
-        await statusFor(env, restored!),
-        await getInferenceSetting(env, worldId),
-      ),
-    );
+    return respond(c, await loadWorldResource(env, restored!));
   });
 }

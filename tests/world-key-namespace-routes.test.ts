@@ -1,17 +1,17 @@
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import app from "../src/app";
-import type { Env } from "../src/env";
-import { provisionWorld } from "../src/lib/d1-provision";
-import { sha256Hex } from "../src/lib/crypto";
+import app from "@/app";
+import type { Env } from "@/env";
+import { provisionWorld } from "@/lib/d1-provision";
+import { sha256Hex } from "@/lib/crypto";
 import { createApiKeyDb } from "./helpers/api-key-db";
 import { readJson, type ErrorBody } from "./helpers/json";
 
-vi.mock("../src/lib/d1-provision", () => ({ provisionWorld: vi.fn() }));
-vi.mock("../src/lib/world-db", () => ({
+vi.mock("@/lib/d1-provision", () => ({ provisionWorld: vi.fn() }));
+vi.mock("@/lib/world-db", () => ({
   resolveWorldDatabase: vi.fn(),
   getWorldSdk: vi.fn(),
 }));
-vi.mock("../src/lib/db", () => ({
+vi.mock("@/lib/db", () => ({
   getDb: vi.fn(),
   query: vi.fn(),
   queryOne: vi.fn(),
@@ -21,7 +21,7 @@ vi.mock("../src/lib/db", () => ({
   now: vi.fn(() => "2026-01-01T00:00:00.000Z"),
 }));
 
-import { getDb, query } from "../src/lib/db";
+import { getDb, query } from "@/lib/db";
 
 const env = {
   DB: {} as unknown,
@@ -82,14 +82,20 @@ describe("world-scoped keys on namespace-level routes", () => {
       body: JSON.stringify({ displayName: "X" }),
     });
     expect(res.status).toBe(403);
-    expect((await readJson<ErrorBody>(res)).error.code).toBe("FORBIDDEN");
+    expect((await readJson<ErrorBody>(res)).error).toEqual({
+      code: "FORBIDDEN",
+      message: "A namespace-scoped API key is required to create a world",
+    });
     expect(provisionWorld).not.toHaveBeenCalled();
   });
 
   it("rejects GET /worlds without listing sibling worlds", async () => {
     const res = await request(WORLD_TOKEN, "/worlds");
     expect(res.status).toBe(403);
-    expect((await readJson<ErrorBody>(res)).error.code).toBe("FORBIDDEN");
+    expect((await readJson<ErrorBody>(res)).error).toEqual({
+      code: "FORBIDDEN",
+      message: "A namespace-scoped API key is required to list worlds",
+    });
     expect(query).not.toHaveBeenCalled();
   });
 

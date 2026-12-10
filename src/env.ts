@@ -45,19 +45,35 @@ export type Env = {
   EMBEDDING_REINDEX_MAX_CHUNKS?: string;
   /**
    * Platform→data-plane admin key. The name is canonical platform-wide: the
-   * value lives in Infisical as `WORLDS_API_ADMIN_KEY` for `qa` and `prod`, is
+   * value lives in Infisical as `WORLDS_API_ADMIN_KEY` for `prod`, is
    * chosen by each developer for local runs, and is delivered to the deployed
    * Worker by the Cloudflare
    * Workers Secret Sync. `src/lib/auth.ts` accepts it as `{ admin: true }`,
    * bypassing `api_keys`.
    */
   WORLDS_API_ADMIN_KEY?: string;
+  /** Deploy environment: "prod", "preview" (PR previews), or unset locally. */
   WAZOO_ENV?: string;
-  PORT?: string;
   // Abuse-prevention knobs (all optional, defaults applied in code).
   SPARQL_TIMEOUT_MS?: string;
   SPARQL_MAX_QUERY_LENGTH?: string;
   SPARQL_MAX_RESULTS?: string;
+  /**
+   * Most rows one SPARQL request may build while it runs (default 100000).
+   * Long text and much work per row reach it with fewer rows.
+   * Anything but a positive number keeps the default: it can't be turned off.
+   */
+  SPARQL_MAX_ROWS?: string;
+  /**
+   * Most bytes the body of one SPARQL result may take (default 5 MiB). Keeps
+   * the default on anything but a positive number, like SPARQL_MAX_ROWS.
+   */
+  SPARQL_MAX_RESPONSE_BYTES?: string;
+  /**
+   * Most SPARQL requests one isolate runs at once (default 1); the next gets
+   * 503 SERVER_BUSY. Keeps the default on anything but a positive number.
+   */
+  SPARQL_MAX_CONCURRENT?: string;
   MAX_IMPORT_BYTES?: string;
   MAX_IMPORT_QUADS?: string;
   RATE_LIMIT_RPM?: string;
@@ -89,7 +105,6 @@ export function fromBindings(env: Record<string, unknown>): Env {
       ? String(env.WORLDS_API_ADMIN_KEY)
       : undefined,
     WAZOO_ENV: env.WAZOO_ENV ? String(env.WAZOO_ENV) : undefined,
-    PORT: env.PORT ? String(env.PORT) : undefined,
     SPARQL_TIMEOUT_MS: env.SPARQL_TIMEOUT_MS
       ? String(env.SPARQL_TIMEOUT_MS)
       : undefined,
@@ -98,6 +113,15 @@ export function fromBindings(env: Record<string, unknown>): Env {
       : undefined,
     SPARQL_MAX_RESULTS: env.SPARQL_MAX_RESULTS
       ? String(env.SPARQL_MAX_RESULTS)
+      : undefined,
+    SPARQL_MAX_ROWS: env.SPARQL_MAX_ROWS
+      ? String(env.SPARQL_MAX_ROWS)
+      : undefined,
+    SPARQL_MAX_RESPONSE_BYTES: env.SPARQL_MAX_RESPONSE_BYTES
+      ? String(env.SPARQL_MAX_RESPONSE_BYTES)
+      : undefined,
+    SPARQL_MAX_CONCURRENT: env.SPARQL_MAX_CONCURRENT
+      ? String(env.SPARQL_MAX_CONCURRENT)
       : undefined,
     MAX_IMPORT_BYTES: env.MAX_IMPORT_BYTES
       ? String(env.MAX_IMPORT_BYTES)
@@ -110,38 +134,5 @@ export function fromBindings(env: Record<string, unknown>): Env {
       ? String(env.RATE_LIMIT_BURST)
       : undefined,
     CORS_ORIGINS: env.CORS_ORIGINS ? String(env.CORS_ORIGINS) : undefined,
-  };
-}
-
-/** Bindings miniflare injects on globalThis for local development. */
-interface LocalBindingGlobals {
-  __D1_DATABASE__?: unknown;
-  __VECTORIZE_INDEX__?: unknown;
-}
-
-export function fromProcessEnv(): Env {
-  // D1 bindings aren't available via process.env — this path is only used
-  // for local development with miniflare, where DB is injected at runtime.
-  return {
-    DB: (globalThis as LocalBindingGlobals)
-      .__D1_DATABASE__ as import("@cloudflare/workers-types").D1Database,
-    VECTORIZE_INDEX: (globalThis as LocalBindingGlobals).__VECTORIZE_INDEX__ as
-      import("@cloudflare/workers-types").VectorizeIndex | undefined,
-    EMBEDDING_KEK_V1: process.env.EMBEDDING_KEK_V1,
-    EMBEDDING_KEK_V2: process.env.EMBEDDING_KEK_V2,
-    EMBEDDING_DAILY_BUDGET: process.env.EMBEDDING_DAILY_BUDGET,
-    EMBEDDING_DAILY_QUERY_BUDGET: process.env.EMBEDDING_DAILY_QUERY_BUDGET,
-    EMBEDDING_REINDEX_MAX_CHUNKS: process.env.EMBEDDING_REINDEX_MAX_CHUNKS,
-    WORLDS_API_ADMIN_KEY: process.env.WORLDS_API_ADMIN_KEY,
-    WAZOO_ENV: process.env.WAZOO_ENV,
-    PORT: process.env.PORT,
-    SPARQL_TIMEOUT_MS: process.env.SPARQL_TIMEOUT_MS,
-    SPARQL_MAX_QUERY_LENGTH: process.env.SPARQL_MAX_QUERY_LENGTH,
-    SPARQL_MAX_RESULTS: process.env.SPARQL_MAX_RESULTS,
-    MAX_IMPORT_BYTES: process.env.MAX_IMPORT_BYTES,
-    MAX_IMPORT_QUADS: process.env.MAX_IMPORT_QUADS,
-    RATE_LIMIT_RPM: process.env.RATE_LIMIT_RPM,
-    RATE_LIMIT_BURST: process.env.RATE_LIMIT_BURST,
-    CORS_ORIGINS: process.env.CORS_ORIGINS,
   };
 }

@@ -1,13 +1,12 @@
 import type { Env } from "../../env";
 import { getDb, queryOne } from "../../lib/db";
+import { authorize, requireAccess } from "../../lib/auth";
 import {
-  authorize,
-  forbidden,
-  forbiddenScope,
-  hasScope,
-  unauthorized,
-} from "../../lib/auth";
-import type { InferenceSetting } from "../../lib/inference";
+  getInferenceSetting,
+  type InferenceSetting,
+} from "../../lib/inference";
+import { getProvenanceSetting } from "../../lib/provenance";
+import { getShaclSetting } from "../../lib/shacl";
 import {
   loadEmbeddingStatuses,
   type EmbeddingStatus,
@@ -35,8 +34,13 @@ export interface WorldRow {
 export function worldResource(
   row: WorldRow,
   embeddingStatus: EmbeddingStatus,
-  inference?: InferenceSetting | null,
+  settings: {
+    inference?: InferenceSetting | null;
+    provenance: boolean;
+    shacl: boolean;
+  },
 ) {
+  const { inference, provenance, shacl } = settings;
   return {
     id: row.world_id,
     displayName: row.display_name,
@@ -49,6 +53,8 @@ export function worldResource(
     minScore: row.min_score,
     createTime: row.create_time,
     ...(inference && { inference }),
+    provenance,
+    shacl,
     updateTime: row.update_time,
     deleteTime: row.delete_time ?? undefined,
     expireTime: row.expire_time ?? undefined,
@@ -77,19 +83,20 @@ export async function statusFor(
   return statuses.get(row.world_id) ?? "unconfigured";
 }
 
+/** The world as the API returns it, with its status and settings. */
+export async function loadWorldResource(env: Env, row: WorldRow) {
+  return worldResource(row, await statusFor(env, row), {
+    inference: await getInferenceSetting(env, row.world_id),
+    provenance: await getProvenanceSetting(env, row.world_id),
+    shacl: await getShaclSetting(env, row.world_id),
+  });
+}
+
 export function requireWorldAccess(
   auth: Awaited<ReturnType<typeof authorize>>,
   row: WorldRow,
   worldId: string,
   requiredScope?: string,
 ): Response | null {
-  if (auth.admin) return null;
-  if (!auth.namespace || auth.namespace !== row.namespace) {
-    return unauthorized();
-  }
-  if (auth.worldId && auth.worldId !== worldId) return forbidden();
-  if (requiredScope && !hasScope(auth, requiredScope)) {
-    return forbiddenScope(requiredScope);
-  }
-  return null;
+  return requireAccess(auth, row.namespace, worldId, requiredScope);
 }

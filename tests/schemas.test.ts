@@ -9,8 +9,8 @@ import {
   WorldResourceSchema,
   WORLD_ID_PATTERN,
   worldIdParam,
-} from "../src/lib/schemas";
-import { newWorldId } from "../src/lib/db";
+} from "@/lib/schemas";
+import { newWorldId } from "@/lib/db";
 
 const WORLD_ID = "w_00000000000000000000000001";
 
@@ -27,6 +27,9 @@ describe("CreateWorldRequestSchema", () => {
       chunkSize: 1000,
       topK: 20,
       minScore: 0.0,
+      inference: { enabled: true },
+      provenance: true,
+      shacl: false,
     });
     expect(result.success).toBe(true);
   });
@@ -336,6 +339,8 @@ describe("WorldResourceSchema", () => {
       storage: "d1",
       embeddingModel: "tfjs-universal-sentence-encoder",
       embeddingStatus: "unconfigured",
+      provenance: false,
+      shacl: true,
       chunkSize: 1000,
       topK: 20,
       minScore: 0.0,
@@ -353,6 +358,8 @@ describe("WorldResourceSchema", () => {
       storage: "d1",
       embeddingModel: "tfjs-universal-sentence-encoder",
       embeddingStatus: "unconfigured",
+      provenance: false,
+      shacl: true,
       chunkSize: 1000,
       topK: 20,
       minScore: 0.0,
@@ -372,6 +379,8 @@ describe("WorldResourceSchema", () => {
       storage: "invalid-storage",
       embeddingModel: "tfjs-universal-sentence-encoder",
       embeddingStatus: "unconfigured",
+      provenance: false,
+      shacl: true,
       chunkSize: 1000,
       topK: 20,
       minScore: 0.0,

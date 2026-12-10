@@ -1,5 +1,4 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { serializeTurtle } from "@wazoo/sparql-engine";
 import type { Env } from "../../env";
 import {
   authorize,
@@ -8,18 +7,15 @@ import {
   unauthorized,
 } from "../../lib/auth";
 import { getWorldSdk, resolveWorldDatabase } from "../../lib/world-db";
+import { countWorldUsage } from "../../lib/world-usage";
 import { respond } from "../../lib/respond";
-import {
-  serializeQuadsToJsonLd,
-  serializeQuadsToTrig,
-} from "../../lib/export-serializers";
 import {
   DEFAULT_EXPORT_LIMIT,
   EXPORT_FORMATS,
-  TURTLE_FORMATS,
   type ExportFormat,
-  type TurtleExportFormat,
 } from "./constants";
+import { streamedBody, wholeBody } from "./export-body";
+import { readExportPage } from "./export-page";
 import { exportRoute } from "./export-route";
 
 export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
@@ -52,6 +48,7 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
       SCOPE_DATA_READ,
     );
     if (accessErr) return accessErr;
+    countWorldUsage(c, worldId, { requests: 1 });
 
     const fmt = query.format ?? "application/json";
     // JSON and text chunks have always paged by default. Serialized RDF
@@ -103,48 +100,28 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
       );
     }
 
-    // Every format honors limit/offset the same way (#103): read the quads
-    // once, take the [offset, offset + limit) slice, and serialize only it.
-    // X-Next-Offset is set whenever more data remains, so serialized
-    // formats (whose bodies cannot carry a JSON field) signal it too.
-    const client = await getWorldSdk(env, ref);
-    const exported = await client.export({ format: { kind: "quads" } });
-    const all = exported.kind === "quads" ? exported.quads : [];
-    const source =
-      fmt === "text/plain"
-        ? all.filter((q) => q.predicate.value === "http://schema.org/text")
-        : all;
-    const page = source.slice(offset, offset + limit);
-    const nextOffset =
-      source.length > offset + limit ? offset + limit : undefined;
-    const pagingHeaders: Record<string, string> =
-      nextOffset === undefined ? {} : { "X-Next-Offset": String(nextOffset) };
-
-    if (fmt === "application/json") {
-      if (nextOffset !== undefined) {
-        c.header("X-Next-Offset", String(nextOffset));
-      }
-      return respond(c, {
-        quads: page.map((q) => ({
-          subject: q.subject.value,
-          predicate: q.predicate.value,
-          object: q.object.value,
-          graph:
-            q.graph.termType === "DefaultGraph" ? undefined : q.graph.value,
-        })),
-        nextOffset,
-      });
-    }
-    const body =
-      fmt === "text/plain"
-        ? page.map((q) => `${q.subject.value}\t${q.object.value}`).join("\n")
-        : fmt === "application/trig"
-          ? serializeQuadsToTrig(page)
-          : fmt === "application/ld+json"
-            ? serializeQuadsToJsonLd(page)
-            : serializeTurtle(page, {
-                format: TURTLE_FORMATS[fmt as TurtleExportFormat],
-              });
-    return c.text(body, 200, { "Content-Type": fmt, ...pagingHeaders });
+    // The SDK creates the data-plane tables when they are missing.
+    await getWorldSdk(env, ref);
+    const page = await readExportPage(env.DB, {
+      worldId,
+      format: fmt as ExportFormat,
+      offset,
+      limit,
+    });
+    const count = (quads: number) =>
+      countWorldUsage(c, worldId, { quadsExported: quads });
+    if (!page.rest) count(page.first.length);
+    const body = page.rest
+      ? streamedBody(env.DB, page, count)
+      : wholeBody(page);
+    // Every format honors limit/offset the same way (#103). X-Next-Offset is
+    // set whenever more data remains, so serialized formats (whose bodies
+    // cannot carry a JSON field) signal it too.
+    return c.body(body, 200, {
+      "Content-Type": fmt,
+      ...(page.nextOffset !== undefined && {
+        "X-Next-Offset": String(page.nextOffset),
+      }),
+    });
   });
 }

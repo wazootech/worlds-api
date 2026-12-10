@@ -1,7 +1,7 @@
 # Worlds API
 
 Data-plane API for Wazoo worlds. This repo owns the `data.wazoo.dev`
-Cloudflare Worker and the optional Docker image used by VPS compositions.
+Cloudflare Worker.
 
 ## Responsibility
 
@@ -9,8 +9,7 @@ Cloudflare Worker and the optional Docker image used by VPS compositions.
 - Quad/chunk storage backed by Cloudflare D1.
 - Search, import, and export endpoints.
 - World-scoped API keys with the `wzw_` prefix.
-- Deployment config for this one service: `wrangler.toml`, `Dockerfile`,
-  `docker-compose.yml`, and CI.
+- Deployment config for this one service: `wrangler.toml` and CI.
 
 This service treats `namespace` as an opaque grouping string. In Wazoo private
 beta, `wazoo-api` passes `namespace = user.uid`.
@@ -20,10 +19,10 @@ beta, `wazoo-api` passes `namespace = user.uid`.
 The Wazoo Worlds surface is split into two planes, each with its own auth
 surface and its own client package:
 
-| Plane                 | Service                         | Auth                     | Owns                                                                                                                           | Client                                                                                 |
-| --------------------- | ------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| Platform (management) | `wazoo-api` (`api.wazoo.dev`)   | platform tokens (`wzp_`) | accounts, platform tokens, usage/limits/billing, and the _policy facade_ over worlds                                           | `@wazoo/client` (generated from the platform OpenAPI)                                  |
-| Data plane            | `worlds-api` (`data.wazoo.dev`) | world keys (`wzw_`)      | world data in shared Cloudflare D1, metadata, keys, quad/chunk storage, search/SPARQL/import/export/reindex, lifecycle + purge | the generated `@worlds/client` data-plane HTTP client and the embeddable `@worlds/sdk` |
+| Plane                 | Service                         | Auth                     | Owns                                                                                                                           | Client                                                                                                     |
+| --------------------- | ------------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
+| Platform (management) | `wazoo-api` (`api.wazoo.dev`)   | platform tokens (`wzp_`) | accounts, platform tokens, usage/limits/billing, and the _policy facade_ over worlds                                           | `@wazootech/client` (generated from the platform OpenAPI)                                                  |
+| Data plane            | `worlds-api` (`data.wazoo.dev`) | world keys (`wzw_`)      | world data in shared Cloudflare D1, metadata, keys, quad/chunk storage, search/SPARQL/import/export/reindex, lifecycle + purge | the generated `@wazootech/worlds-client` data-plane HTTP client and the embeddable `@wazootech/worlds-sdk` |
 
 ### The cut (intentional)
 
@@ -67,11 +66,12 @@ were never explicitly resolved. This section resolves them:
 
 ### Consequences for client packages
 
-- `@wazoo/client` covers the platform plane only (management-plane operations).
-- The data plane needs its own typed HTTP client generated from this repo's
-  OpenAPI document (`GET /openapi.json`), replacing hand-rolled `fetch` in
-  consumers such as `wazoo-cli`.
-- `@worlds/sdk` is the embeddable SDK (in-process graph operations over any
+- `@wazootech/client` covers the platform plane only (management-plane operations).
+- The data plane has its own typed HTTP client, `@wazootech/worlds-client`,
+  generated from this repo's OpenAPI document and kept in
+  [`clients/typescript`](clients/typescript), so a contract change and the
+  client move in one pull request.
+- `@wazootech/worlds-sdk` is the embeddable SDK (in-process graph operations over any
   backend). Its `import`/`export`/`search`/`sparql`/`reindex` methods must stay
   shape-identical with the data-plane HTTP endpoints so the SDK and the HTTP
   client expose one contract.
@@ -80,8 +80,13 @@ were never explicitly resolved. This section resolves them:
 
 - Worlds: `/worlds`, `/worlds/:worldId`
 - Search: `/worlds/:worldId/search`
+- Provenance (per-world, off by default): `/worlds/:worldId/provenance`
+- SHACL shapes (per-world, on by default): put them in the graph
+  `https://wazoo.dev/ns/worlds#shapes`, and a write that breaks them gets a 422
 - Import: `/worlds/:worldId/import`
 - Export: `/worlds/:worldId/export`
+- Usage per UTC day, kept for 400 days: `/worlds/:worldId/usage`, and
+  `/admin/namespaces/:namespace/usage` for the admin key
 - API keys: `/api-keys`
 - Liveness: `/health`
 - Readiness: `/ready`
@@ -96,36 +101,74 @@ Normal data-plane keys resolve namespace from the key. Admin calls pass
 The `/admin/namespaces/{namespace}/delete` and `/admin/purge` endpoints are
 admin-only and exist for the platform facade and account-deletion flows.
 
+## Usage counters
+
+The API counts each world's requests, SPARQL runs, imported and exported
+statements in the `world_usage` table, one row per world and UTC day. It calls
+nobody: whoever needs the numbers reads them.
+
+An isolate or process collects the counts and stores them 10 seconds later, off
+the response path. Counts not yet stored are lost when it stops, so a number can
+be slightly too low. Don't bill from it.
+
+## World lifecycle
+
+![A world's lifecycle. The owner asks to create a world; wazoo-api checks quota and either refuses with MAX_WORLDS_EXCEEDED or calls worlds-api with the admin key, which creates the world and mints a world key shown once. While in use the owner can suspend and resume it. Deleting soft-deletes the world; for 30 days the owner can undelete it, after which a daily sweep purges its vectors and quads permanently.](docs/diagrams/world-lifecycle.svg)
+
+Time runs left to right; the stroke shows who is acting and the red diamonds are
+the steps that cannot be undone. Deleting a world is a soft delete: the world
+enters a 30-day grace period during which `POST /worlds/{worldId}/undelete`
+restores it. After that, the daily purge sweep (the `0 0 * * *` cron, or
+`/admin/purge` to force it) deletes the world's vectors, then its quads, and
+marks it purged. Purged worlds cannot be restored.
+
+The diagram is generated from
+[`docs/diagrams/world-lifecycle.feynman.json`](docs/diagrams/world-lifecycle.feynman.json)
+with the [`feynman-diagram`](https://github.com/EthanThatOneKid/feynman-diagram)
+skill.
+
 ## Configuration
 
 - `WORLDS_API_ADMIN_KEY`: admin key used by `wazoo-api` for provisioning and API-key
   management. This is the only secret worlds-api reads.
+- `SPARQL_MAX_ROWS` (default `100000`): most rows one SPARQL query or update may
+  build while it runs. Long text, or much more work than usual for each row,
+  reaches the limit with fewer rows. Past it, the request gets a 400
+  `QUERY_TOO_LARGE` and an update writes nothing. Zero, a negative number or text keeps the default.
+- `SPARQL_MAX_RESPONSE_BYTES` (default `5242880`, 5 MiB): largest body a SPARQL
+  `SELECT` may return. A larger result gets a 400 `QUERY_TOO_LARGE` and is never
+  shortened to fit. Invalid values keep the default, as above.
+- `SPARQL_MAX_CONCURRENT` (default `1`): most SPARQL requests one Worker isolate
+  runs at once. One more gets a 503 `SERVER_BUSY` with `Retry-After: 1` right
+  away and is not queued. Raise it only when one request's worst case (about
+  65 MB with the row limit above) times the value fits in the 128 MB an isolate
+  has. Invalid values keep the default, as above.
 
-Deployed secrets live in Infisical (`qa` and `prod`) and reach the Workers
-through the Cloudflare Workers Secret Sync. Local development brings its own
+Deployed secrets live in Infisical (`prod`, and `preview` for PR previews) and
+reach the prod and preview Workers through the Cloudflare Workers Secret Sync;
+see [PR previews](#pr-previews). Local development brings its own
 resources and uses your own `.dev.vars`; it needs no org credentials. See
 [CONTRIBUTING.md](CONTRIBUTING.md) for local setup and
 [secret-registry.md](secret-registry.md) for how the Workers Secret Sync and CI
 each receive the deployed values.
 
 Worlds API's control-plane DDL is defined in `src/lib/d1-schema.ts`. The
-`@worlds/cloudflare` package owns data-plane tables, indexes, and schema
+`@wazootech/worlds-cloudflare` package owns data-plane tables, indexes, and schema
 compatibility checks. Schema initialization is not an in-place migration; any
 database reset remains a separately approved rollout action.
 
 ## Health checks
 
 - Local: `pnpm run health:local`
-- QA: `pnpm run health:local https://data-qa.wazoo.dev`
+- A PR preview: `pnpm run health:local https://<alias>.preview.data.wazoo.dev`
 
 `/health` checks liveness and database connectivity. `/ready` checks that the
 control-plane schema matches this service. The health script probes both and
 requires `WORLDS_API_ADMIN_KEY` for its authenticated checks. Export your local
-key for a local run, or inject the `qa` value (org members) for QA:
+key for a local run:
 
 ```sh
 WORLDS_API_ADMIN_KEY=<your local key> pnpm run health:local
-infisical run --env=qa -- pnpm run health:local https://data-qa.wazoo.dev
 ```
 
 ## Development
@@ -138,6 +181,19 @@ pnpm run typecheck
 pnpm run build
 ```
 
+The `*.spec.md` files state the API's security invariants (keys stay in their
+namespace, SPARQL updates need write scope, provenance writers come from the
+key, and the world SDK opens only through `getWorldSdk`). Each invariant names
+a test, which runs with the rest of `pnpm test`. To check that the specs and
+their tests still agree, run
+[Coherence](https://www.npmjs.com/package/@posthog/coherence) by hand. Nothing
+runs it automatically:
+
+```sh
+pnpm exec coherence spec --check
+pnpm exec coherence run
+```
+
 ## Deployment
 
 Cloudflare Worker:
@@ -147,13 +203,58 @@ pnpm run deploy --dry-run
 pnpm run deploy
 ```
 
-Docker component:
+GitHub Actions checks formatting, lint, types, and tests. Cloudflare Workers
+Builds deploys `data.wazoo.dev` from `main` (see [CONTRIBUTING](CONTRIBUTING.md#cicd)).
+Production and PR previews are the only deployed environments. QA (`data-qa.wazoo.dev`) was
+retired and deleted on 2026-12-06.
+
+### PR previews
+
+Previews run on the `worlds-api-preview` Worker (`wrangler.preview.toml`),
+which has its own D1 database (`worlds-api-preview`) and Vectorize index
+(`worlds-api-preview-v1-metadata`, created like prod's), never prod's
+(wazootech/workspace#99). Every preview shares them, so branch code runs with
+write access to that data. The control-plane schema initialises itself on first
+request. Previews have no cron trigger.
+
+Cloudflare Workers Builds deploys `main` to the `worlds-api-preview` Worker on every
+push. Only the production branch builds: builds for other branches would run
+unmerged code with a token that can reach other Workers, so they stay off. Its
+settings (the Worker's Settings, Builds): production branch `main`, root
+directory `/`, build command empty (Wrangler bundles `src/index.ts`), deploy command
+`npx wrangler@4 deploy -c wrangler.preview.toml`, non-production branch builds off.
+
+A branch preview is uploaded by hand, signed in to the Wazoo Cloudflare account
+with `wrangler login`. Workers Previews need Wrangler 4.135 or newer, so these
+use `npx wrangler@4`:
+
+- **Main** deploys itself. To redeploy it by hand, from an up-to-date `main`:
+  `npx wrangler@4 deploy -c wrangler.preview.toml`. It serves
+  `https://preview.data.wazoo.dev`, the data plane every API preview calls.
+- **A branch**: `npx wrangler@4 preview -c wrangler.preview.toml --name <name>`.
+  It prints `https://<slug>.preview.data.wazoo.dev`; Cloudflare picks the slug
+  (the `main` Preview is `main-dino`). Browsers and scripts can reach it, but a
+  Worker can't fetch another Worker's Preview (the request fails at Cloudflare
+  before it reaches the Worker), so an API preview can't use it.
+
+Check one with `/health` and `/ready`, or
+`pnpm run health:local https://<slug>.preview.data.wazoo.dev` with the preview
+admin key in `WORLDS_API_ADMIN_KEY`.
+
+Secrets live in the Infisical `preview` environment, folder
+`/worlds-api-preview`. The Infisical sync of the same name puts them on the
+Worker (the main deployment). A Preview reads the Preview base config instead,
+so after changing a value, copy it there too without printing it:
 
 ```sh
-docker build -t ghcr.io/wazootech/worlds-api:latest .
-docker compose up
+infisical run --env=preview --path=/worlds-api-preview --   node -e "process.stdout.write(process.env.WORLDS_API_ADMIN_KEY)" |
+  npx wrangler@4 preview base-config secret put WORLDS_API_ADMIN_KEY -c wrangler.preview.toml
 ```
 
-GitHub Actions validates formatting, typechecking, build, Worker dry deploy,
-Docker build, publishes the GHCR image on `main`, and deploys
-`data.wazoo.dev` on `main`.
+`WORLDS_API_ADMIN_KEY` there is preview-only and shared with
+`wazoo-api-preview`. Add `EMBEDDING_KEK_V1` only to exercise BYOK embeddings,
+with its own value.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
