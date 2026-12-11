@@ -1,5 +1,13 @@
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 
+type ErrorCatalog = Record<
+  string,
+  {
+    status: ContentfulStatusCode;
+    retryable: boolean;
+  }
+>;
+
 export const ERROR_CATALOG = {
   CONCURRENT_WRITES: { status: 409, retryable: true },
   EMBEDDING_BUDGET_EXCEEDED: { status: 429, retryable: false },
@@ -29,13 +37,7 @@ export const ERROR_CATALOG = {
   UNSUPPORTED_QUERY_KIND: { status: 400, retryable: false },
   WORLD_RESTORE_BLOCKED: { status: 409, retryable: false },
   WRITE_BUDGET_EXCEEDED: { status: 429, retryable: false },
-} as const satisfies Record<
-  string,
-  {
-    status: ContentfulStatusCode;
-    retryable: boolean;
-  }
->;
+} as const satisfies ErrorCatalog;
 
 export type ErrorCode = keyof typeof ERROR_CATALOG;
 export const ERROR_CODES = Object.keys(ERROR_CATALOG) as ErrorCode[];
