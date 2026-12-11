@@ -470,7 +470,7 @@ export type ApiKeyCreateRequest = {
      */
     scopes?: Array<'data:read' | 'data:write' | 'embeddings:admin'>;
     /**
-     * Key lifetime in seconds from issuance. Defaults to 30 days, the maximum.
+     * Key lifetime in seconds from issuance. Defaults to 30 days.
      */
     ttlSeconds?: number;
 };

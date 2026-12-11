@@ -1,7 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
 
-const API_KEY_EXPIRY_COLUMN = "expires_at TEXT";
-
 /**
  * Control-plane D1 schema for worlds-api.
  *
@@ -36,7 +34,7 @@ export const CONTROL_PLANE_DDL = [
     scopes TEXT NOT NULL DEFAULT '["data:read","data:write"]',
     create_time TEXT NOT NULL DEFAULT (datetime('now')),
     revoked_at TEXT,
-    ${API_KEY_EXPIRY_COLUMN}
+    expires_at TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS idx_api_keys_hash ON api_keys(key_hash) WHERE revoked_at IS NULL`,
   `CREATE INDEX IF NOT EXISTS idx_api_keys_namespace ON api_keys(namespace) WHERE revoked_at IS NULL`,
@@ -234,7 +232,7 @@ async function ensureApiKeyExpiry(db: D1Database): Promise<void> {
   if (!(await hasExpiry())) {
     try {
       await db.batch([
-        db.prepare(`ALTER TABLE api_keys ADD COLUMN ${API_KEY_EXPIRY_COLUMN}`),
+        db.prepare("ALTER TABLE api_keys ADD COLUMN expires_at TEXT"),
         revokeUnbounded,
       ]);
       return;

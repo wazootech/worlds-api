@@ -844,7 +844,7 @@
             "minimum": 1,
             "maximum": 2592000,
             "default": 2592000,
-            "description": "Key lifetime in seconds from issuance. Defaults to 30 days, the maximum."
+            "description": "Key lifetime in seconds from issuance. Defaults to 30 days."
           }
         },
         "required": [

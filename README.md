@@ -106,13 +106,7 @@ Worker admin key rotates separately through Infisical.
 
 At cutover, control-plane initialization revokes existing unbounded World
 keys. Operators must issue replacements and update the apps that use them.
-Merging to `main` deploys the migration, followed by the production canary.
 Rolling back the Worker does not restore revoked keys.
-
-The TypeScript client is regenerated in this repository. Publish a client
-release before downstream consumers adopt its updated types. The hosted
-issuer can then forward scopes and lifetime after validating its own policy.
-[Hosted issuance tracking](https://github.com/wazootech/wazoo-api/issues/21)
 
 ## World identity
 

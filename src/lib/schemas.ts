@@ -488,7 +488,7 @@ export const ApiKeyCreateRequestSchema = z
       .openapi({
         default: MAX_API_KEY_TTL_SECONDS,
         description:
-          "Key lifetime in seconds from issuance. Defaults to 30 days, the maximum.",
+          "Key lifetime in seconds from issuance. Defaults to 30 days.",
       }),
   })
   .openapi("ApiKeyCreateRequest");
