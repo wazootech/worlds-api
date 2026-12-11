@@ -33,7 +33,7 @@ export interface WorldRow {
 
 export function worldResource(
   row: WorldRow,
-  embedding: WorldEmbeddingStatus | undefined,
+  embedding: WorldEmbeddingStatus = { embeddingStatus: "unconfigured" },
   settings: {
     inference?: InferenceSetting | null;
     provenance: boolean;
@@ -47,7 +47,7 @@ export function worldResource(
     state: row.state,
     storage: "d1" as const,
     embeddingModel: row.embedding_model,
-    ...(embedding ?? { embeddingStatus: "unconfigured" as const }),
+    ...embedding,
     chunkSize: row.chunk_size,
     topK: row.top_k,
     minScore: row.min_score,
