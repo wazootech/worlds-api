@@ -544,7 +544,7 @@ export const ApiKeyResourceSchema = z
     createTime: z.string().openapi({
       description: "ISO 8601 timestamp when the key was created.",
     }),
-    expiresAt: ApiKeyExpirySchema.nullable(),
+    expiresAt: ApiKeyExpirySchema,
   })
   .openapi("ApiKeyResource");
 

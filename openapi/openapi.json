@@ -884,7 +884,6 @@
           },
           "expiresAt": {
             "type": "string",
-            "nullable": true,
             "format": "date-time",
             "description": "UTC expiry of the key. Authentication allows a 5-second clock-skew window."
           }

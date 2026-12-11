@@ -101,11 +101,13 @@ For error codes and retry guidance, see the [error reference](docs/errors.md).
 2,592,000. Omission sets a 30-day lifetime.
 
 Create responses include the UTC `expiresAt` timestamp. Authentication allows
-five seconds for clock skew. Expired keys remain listed until revoked. Existing
-unbounded keys remain active and appear with `expiresAt: null` until a separate
-cutover. The Worker admin key rotates separately through Infisical.
+five seconds for clock skew. Expired keys remain listed until revoked. The
+Worker admin key rotates separately through Infisical.
 
-Merging to `main` deploys the service, followed by the production canary.
+At cutover, control-plane initialization revokes existing unbounded World
+keys. Operators must issue replacements and update the apps that use them.
+Merging to `main` deploys the migration, followed by the production canary.
+Rolling back the Worker does not restore revoked keys.
 
 The TypeScript client is regenerated in this repository. Publish a client
 release before downstream consumers adopt its updated types. The hosted

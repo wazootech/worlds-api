@@ -68,7 +68,7 @@ export async function authorize(
   try {
     const stmt = db
       .prepare(
-        "SELECT uid, namespace, world_id, scopes FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL AND (expires_at IS NULL OR julianday(expires_at) > julianday(?))",
+        "SELECT uid, namespace, world_id, scopes FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL AND julianday(expires_at) > julianday(?)",
       )
       .bind(hash, new Date(Date.now() - API_KEY_EXPIRY_GRACE_MS).toISOString());
     const rs = await stmt.all<{

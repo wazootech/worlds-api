@@ -228,15 +228,22 @@ async function ensureApiKeyExpiry(db: D1Database): Promise<void> {
     (await columns.all<{ name: string }>()).results.some(
       (column) => column.name === "expires_at",
     );
-  if (await hasExpiry()) return;
-
-  try {
-    await db
-      .prepare(`ALTER TABLE api_keys ADD COLUMN ${API_KEY_EXPIRY_COLUMN}`)
-      .run();
-  } catch (error) {
-    if (!(await hasExpiry())) throw error;
+  const revokeUnbounded = db.prepare(
+    "UPDATE api_keys SET revoked_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now') WHERE revoked_at IS NULL AND expires_at IS NULL",
+  );
+  if (!(await hasExpiry())) {
+    try {
+      await db.batch([
+        db.prepare(`ALTER TABLE api_keys ADD COLUMN ${API_KEY_EXPIRY_COLUMN}`),
+        revokeUnbounded,
+      ]);
+      return;
+    } catch (error) {
+      // A concurrent initializer may have completed the migration first.
+      if (!(await hasExpiry())) throw error;
+    }
   }
+  await revokeUnbounded.run();
 }
 
 async function hasEmbeddingStaleReason(db: D1Database): Promise<boolean> {

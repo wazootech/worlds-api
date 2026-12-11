@@ -139,46 +139,80 @@ describe("API key expiry", () => {
     });
   });
 
-  it("keeps unbounded keys active and leaves new keys bounded across schema initialization", async () => {
-    await env.DB.prepare("ALTER TABLE api_keys DROP COLUMN expires_at").run();
-    const legacyToken = "fixture-legacy-key";
-    await env.DB.prepare(
-      "INSERT INTO api_keys (uid, key_hash, namespace) VALUES ('legacy', ?, 'test-namespace')",
-    )
-      .bind(await sha256Hex(legacyToken))
-      .run();
+  it.each([false, true])(
+    "revokes unbounded keys and preserves bounded keys (column already exists: %s)",
+    async (columnAlreadyExists) => {
+      const bounded = columnAlreadyExists
+        ? await issuedKey({ ttlSeconds: 60, scopes: ["data:read"] })
+        : undefined;
+      if (!columnAlreadyExists) {
+        await env.DB.prepare(
+          "ALTER TABLE api_keys DROP COLUMN expires_at",
+        ).run();
+        await expect(assertControlPlaneSchema(env.DB)).rejects.toThrow(
+          /missing columns: expires_at/,
+        );
+      }
+      const legacyToken = "fixture-legacy-key";
+      await env.DB.prepare(
+        "INSERT INTO api_keys (uid, key_hash, namespace) VALUES ('legacy', ?, 'test-namespace')",
+      )
+        .bind(await sha256Hex(legacyToken))
+        .run();
+      if (columnAlreadyExists) {
+        expect((await listWorlds(legacyToken)).status).toBe(401);
+      }
+
+      await Promise.all([
+        ensureControlPlaneSchema(env.DB),
+        ensureControlPlaneSchema(env.DB),
+      ]);
+      await assertControlPlaneSchema(env.DB);
+      const legacyRow = () =>
+        env.DB.prepare(
+          "SELECT revoked_at, expires_at FROM api_keys WHERE uid = 'legacy'",
+        ).first();
+      const revoked = await legacyRow();
+      expect(revoked).toEqual({
+        revoked_at: expect.any(String),
+        expires_at: null,
+      });
+      expect((await listWorlds(legacyToken)).status).toBe(401);
+
+      const replacement =
+        bounded ?? (await issuedKey({ ttlSeconds: 60, scopes: ["data:read"] }));
+      await ensureControlPlaneSchema(env.DB);
+      expect(await legacyRow()).toEqual(revoked);
+      expect((await listWorlds(replacement.token)).status).toBe(200);
+      const listed = await app.request(
+        "/api-keys",
+        { headers: { Authorization: `Bearer ${ADMIN_KEY}` } },
+        env,
+        ctx,
+      );
+      expect(await listed.json()).toMatchObject({
+        keys: [{ uid: replacement.uid, expiresAt: replacement.expiresAt }],
+      });
+    },
+  );
+
+  it("rolls back adding the expiry column when revocation fails", async () => {
+    await env.DB.exec(`
+      ALTER TABLE api_keys DROP COLUMN expires_at;
+      INSERT INTO api_keys (uid, key_hash, namespace) VALUES ('legacy', 'fixture-hash', 'test-namespace');
+      CREATE TRIGGER fail_revocation BEFORE UPDATE OF revoked_at ON api_keys
+      BEGIN SELECT RAISE(ABORT, 'fixture revocation failure'); END;
+    `);
+    await expect(ensureControlPlaneSchema(env.DB)).rejects.toThrow(
+      /fixture revocation failure/,
+    );
     await expect(assertControlPlaneSchema(env.DB)).rejects.toThrow(
       /missing columns: expires_at/,
     );
-
-    await Promise.all([
-      ensureControlPlaneSchema(env.DB),
-      ensureControlPlaneSchema(env.DB),
-    ]);
-    await assertControlPlaneSchema(env.DB);
-    const legacyRow = await env.DB.prepare(
-      "SELECT revoked_at, expires_at FROM api_keys WHERE uid = 'legacy'",
-    ).first();
-    expect(legacyRow).toEqual({
-      revoked_at: null,
-      expires_at: null,
-    });
-    expect((await listWorlds(legacyToken)).status).toBe(200);
-    const listed = await app.request(
-      "/api-keys",
-      { headers: { Authorization: `Bearer ${ADMIN_KEY}` } },
-      env,
-      ctx,
-    );
-    expect(await listed.json()).toMatchObject({
-      keys: [{ uid: "legacy", expiresAt: null }],
-    });
-
-    const replacement = await issuedKey({
-      ttlSeconds: 60,
-      scopes: ["data:read"],
-    });
-    await ensureControlPlaneSchema(env.DB);
-    expect((await listWorlds(replacement.token)).status).toBe(200);
+    expect(
+      await env.DB.prepare(
+        "SELECT revoked_at FROM api_keys WHERE uid = 'legacy'",
+      ).first(),
+    ).toEqual({ revoked_at: null });
   });
 });

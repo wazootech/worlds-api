@@ -503,7 +503,7 @@ export type ApiKeyResource = {
     /**
      * UTC expiry of the key. Authentication allows a 5-second clock-skew window.
      */
-    expiresAt: string | null;
+    expiresAt: string;
 };
 
 export type VectorSyncReport = {
