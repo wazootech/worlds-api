@@ -168,7 +168,7 @@ importers:
     dependencies:
       '@hono/zod-openapi':
         specifier: ^1.5.1
-        version: 1.6.4(hono@4.12.31)(zod@4.4.3)
+        version: 1.6.4(hono@4.13.24)(zod@4.4.3)
       '@langchain/core':
         specifier: ^1.2.3
         version: 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
@@ -192,7 +192,7 @@ importers:
         version: 0.8.7(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.21.0)
       hono:
         specifier: ^4.10.3
-        version: 4.12.31
+        version: 4.13.24
       zod:
         specifier: ^4.4.3
         version: 4.4.3
@@ -1514,8 +1514,8 @@ packages:
     resolution: {integrity: sha512-T2UbfbBEF32wiepXIsMlTW9+dDYC6wMh/t/vYA4tuOMKqWz/n3vr1NFSxQiyP+zk2mXsoMA/i/7qV6LKut1t1A==}
     engines: {node: '>= 0.4'}
 
-  hono@4.12.31:
-    resolution: {integrity: sha512-zJIHFrl6bq3RDd2YusFNCDlM8qUprxKswyi/OPzPyzKDdyBXDqWx8bZlZ7R+saTdSTatUmb3O7K4SspGPaEOQg==}
+  hono@4.13.24:
+    resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
     engines: {node: '>=16.9.0'}
 
   hookified@1.15.1:
@@ -2439,17 +2439,17 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@hono/zod-openapi@1.6.4(hono@4.12.31)(zod@4.4.3)':
+  '@hono/zod-openapi@1.6.4(hono@4.13.24)(zod@4.4.3)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.4.3)
-      '@hono/zod-validator': 0.9.1(hono@4.12.31)(zod@4.4.3)
-      hono: 4.12.31
+      '@hono/zod-validator': 0.9.1(hono@4.13.24)(zod@4.4.3)
+      hono: 4.13.24
       openapi3-ts: 4.6.0
       zod: 4.4.3
 
-  '@hono/zod-validator@0.9.1(hono@4.12.31)(zod@4.4.3)':
+  '@hono/zod-validator@0.9.1(hono@4.13.24)(zod@4.4.3)':
     dependencies:
-      hono: 4.12.31
+      hono: 4.13.24
       zod: 4.4.3
 
   '@humanfs/core@0.19.2':
@@ -3440,7 +3440,7 @@ snapshots:
     dependencies:
       function-bind: 1.1.2
 
-  hono@4.12.31: {}
+  hono@4.13.24: {}
 
   hookified@1.15.1: {}
 
