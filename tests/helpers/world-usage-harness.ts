@@ -44,7 +44,7 @@ export async function addKey(
 ) {
   db.raw
     .prepare(
-      "INSERT INTO api_keys (uid, key_hash, namespace, world_id, scopes) VALUES (?, ?, ?, ?, ?)",
+      "INSERT INTO api_keys (uid, key_hash, namespace, world_id, scopes, expires_at) VALUES (?, ?, ?, ?, ?, '2099-01-01T00:00:00.000Z')",
     )
     .run(
       token,

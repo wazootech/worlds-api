@@ -1,4 +1,5 @@
 import { z } from "@hono/zod-openapi";
+import { API_KEY_EXPIRY_GRACE_MS, API_KEY_SCOPES } from "./auth";
 import {
   EMBEDDING_MODEL_IDS,
   EMBEDDING_PROVIDER_IDS,
@@ -458,6 +459,8 @@ export const ExportQuadsResponseSchema = z
   })
   .openapi("ExportQuadsResponse");
 
+export const MAX_API_KEY_TTL_SECONDS = 30 * 24 * 60 * 60;
+
 export const ApiKeyCreateRequestSchema = z
   .object({
     namespace: z.string().min(1).openapi({
@@ -472,15 +475,27 @@ export const ApiKeyCreateRequestSchema = z
       description:
         "Human-readable label for the key. Helps identify keys in the list.",
     }),
-    scopes: z
-      .array(z.enum(["data:read", "data:write", "embeddings:admin"]))
+    scopes: z.array(z.enum(API_KEY_SCOPES)).optional().openapi({
+      description:
+        'Optional scope grant. Defaults to ["data:read", "data:write"]. Use ["data:read"] for read-only keys. embeddings:admin grants management of the namespace embedding credential and is never part of the default grant.',
+    }),
+    ttlSeconds: z
+      .number()
+      .int()
+      .min(1)
+      .max(MAX_API_KEY_TTL_SECONDS)
       .optional()
       .openapi({
+        default: MAX_API_KEY_TTL_SECONDS,
         description:
-          'Optional scope grant. Defaults to ["data:read", "data:write"]. Use ["data:read"] for read-only keys. embeddings:admin grants management of the namespace embedding credential and is never part of the default grant.',
+          "Key lifetime in seconds from issuance. Defaults to 30 days.",
       }),
   })
   .openapi("ApiKeyCreateRequest");
+
+const ApiKeyExpirySchema = z.iso.datetime().openapi({
+  description: `UTC expiry of the key. Authentication allows a ${API_KEY_EXPIRY_GRACE_MS / 1000}-second clock-skew window.`,
+});
 
 export const ApiKeyCreateResponseSchema = z
   .object({
@@ -504,6 +519,7 @@ export const ApiKeyCreateResponseSchema = z
     createTime: z.string().openapi({
       description: "ISO 8601 timestamp when the key was created.",
     }),
+    expiresAt: ApiKeyExpirySchema,
   })
   .openapi("ApiKeyCreateResponse");
 
@@ -528,6 +544,7 @@ export const ApiKeyResourceSchema = z
     createTime: z.string().openapi({
       description: "ISO 8601 timestamp when the key was created.",
     }),
+    expiresAt: ApiKeyExpirySchema,
   })
   .openapi("ApiKeyResource");
 

@@ -13,7 +13,7 @@ interface ApiKeyRow {
   world_id: string | null;
   scopes: string;
   create_time: string;
-  revoked_at: string | null;
+  expires_at: string;
 }
 
 export function registerListApiKeys(app: OpenAPIHono<{ Bindings: Env }>) {
@@ -32,7 +32,7 @@ export function registerListApiKeys(app: OpenAPIHono<{ Bindings: Env }>) {
     const db = getDb(env);
 
     let sql =
-      "SELECT uid, name, namespace, world_id, scopes, create_time FROM api_keys WHERE revoked_at IS NULL";
+      "SELECT uid, name, namespace, world_id, scopes, create_time, expires_at FROM api_keys WHERE revoked_at IS NULL AND expires_at IS NOT NULL";
     const params: Array<string> = [];
 
     if (query_.namespace) {
@@ -52,6 +52,7 @@ export function registerListApiKeys(app: OpenAPIHono<{ Bindings: Env }>) {
         worldId: r.world_id ?? undefined,
         scopes: JSON.parse(r.scopes),
         createTime: r.create_time,
+        expiresAt: r.expires_at,
       })),
     });
   });

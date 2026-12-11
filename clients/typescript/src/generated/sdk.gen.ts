@@ -220,7 +220,7 @@ export const sparqlWorld = <ThrowOnError extends boolean = false>(options: Optio
 /**
  * List API keys
  *
- * List all active (non-revoked) API keys. Optionally filter by namespace. Admin-only.
+ * List non-revoked API keys, including expired keys. Optionally filter by namespace. Admin-only.
  */
 export const listApiKeys = <ThrowOnError extends boolean = false>(options?: Options<ListApiKeysData, ThrowOnError>): RequestResult<ListApiKeysResponses, ListApiKeysErrors, ThrowOnError> => (options?.client ?? client).get<ListApiKeysResponses, ListApiKeysErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

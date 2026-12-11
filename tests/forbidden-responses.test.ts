@@ -22,6 +22,7 @@ vi.mock("../src/lib/db", () => ({
   query: vi.fn(),
   queryOne: vi.fn(),
   execute: vi.fn(),
+  now: vi.fn(() => "2026-01-01T00:00:00.000Z"),
 }));
 
 useAbuseMocks();

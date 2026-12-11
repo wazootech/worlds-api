@@ -59,7 +59,7 @@ export const listApiKeysRoute = createRoute({
   operationId: "listApiKeys",
   summary: "List API keys",
   description:
-    "List all active (non-revoked) API keys. Optionally filter by namespace. Admin-only.",
+    "List non-revoked API keys, including expired keys. Optionally filter by namespace. Admin-only.",
   "x-mint": { metadata: { title: "List API keys" } },
   security: [{ bearerWorldsToken: [] }],
   request: { query: apiKeysListQuery },

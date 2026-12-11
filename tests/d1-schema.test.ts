@@ -33,6 +33,7 @@ const canonicalSchema = {
     { name: "scopes", pk: 0 },
     { name: "create_time", pk: 0 },
     { name: "revoked_at", pk: 0 },
+    { name: "expires_at", pk: 0 },
   ],
   embedding_credentials: [
     { name: "credential_id", pk: 1 },
@@ -104,8 +105,10 @@ describe("Worlds API control-plane schema", () => {
   it("runs every DDL statement", async () => {
     const run = vi.fn(async (_sql: string) => ({ success: true }));
     await ensureControlPlaneSchema(makeDb(canonicalSchema, run));
-    expect(run).toHaveBeenCalledTimes(CONTROL_PLANE_DDL.length);
-    expect(run.mock.calls.map(([sql]) => sql)).toEqual([...CONTROL_PLANE_DDL]);
+    expect(run.mock.calls.map(([sql]) => sql)).toEqual([
+      ...CONTROL_PLANE_DDL,
+      expect.stringMatching(/^UPDATE api_keys .*expires_at IS NULL$/),
+    ]);
   });
 
   it("adds the stale reason to an existing schema without changing existing rows", async () => {
