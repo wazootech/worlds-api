@@ -88,6 +88,23 @@ export type InferenceSetting = {
     maxAssertedQuads?: number;
 };
 
+export type ErrorResponse = {
+    error: {
+        /**
+         * Machine-readable error code.
+         */
+        code: 'CONCURRENT_WRITES' | 'EMBEDDING_BUDGET_EXCEEDED' | 'EMBEDDING_CREDENTIAL_REQUIRED' | 'EMBEDDING_FAILED' | 'EMBEDDINGS_NOT_CONFIGURED' | 'FORBIDDEN' | 'INFERENCE_NOT_ENABLED' | 'INFERENCE_SIZE_GUARD' | 'INFERENCE_UNAVAILABLE' | 'INTERNAL' | 'INVALID_ARGUMENT' | 'INVALID_SHAPES' | 'NOT_FOUND' | 'PAYLOAD_TOO_LARGE' | 'PROVENANCE_NOT_ENABLED' | 'QUERY_TIMEOUT' | 'QUERY_TOO_LARGE' | 'RATE_LIMITED' | 'SERVER_BUSY' | 'SERVICE_UNAVAILABLE' | 'SHACL_LIMIT_EXCEEDED' | 'SHACL_VIOLATION' | 'UNAUTHORIZED' | 'UNSUPPORTED_CONTENT_TYPE' | 'UNSUPPORTED_FORMAT' | 'UNSUPPORTED_QUERY_KIND' | 'WORLD_RESTORE_BLOCKED' | 'WRITE_BUDGET_EXCEEDED';
+        /**
+         * Human-readable error message describing what went wrong.
+         */
+        message: string;
+        /**
+         * Whether resending this request with bounded backoff may succeed. Honor Retry-After when present.
+         */
+        retryable?: boolean;
+    };
+};
+
 export type CreateWorldRequest = {
     /**
      * User-facing display name for the new world.
@@ -183,19 +200,6 @@ export type ImportResponse = {
     };
 };
 
-export type ErrorResponse = {
-    error: {
-        /**
-         * Machine-readable error code, e.g. NOT_FOUND, INVALID_ARGUMENT, RATE_LIMITED.
-         */
-        code: string;
-        /**
-         * Human-readable error message describing what went wrong.
-         */
-        message: string;
-    };
-};
-
 export type ShaclFailureResponse = {
     error: {
         /**
@@ -203,6 +207,10 @@ export type ShaclFailureResponse = {
          */
         code: 'SHACL_VIOLATION' | 'INVALID_SHAPES' | 'SHACL_LIMIT_EXCEEDED' | 'INFERENCE_SIZE_GUARD';
         message: string;
+        /**
+         * Whether resending this request with bounded backoff may succeed. Honor Retry-After when present.
+         */
+        retryable?: boolean;
         /**
          * How many violations the write adds. Only with SHACL_VIOLATION, and only for a key with data:read.
          */
@@ -244,10 +252,14 @@ export type ShaclViolation = {
 export type EmbeddingFailureResponse = {
     error: {
         /**
-         * The embedding service failed or returned unusable vectors. Nothing was written; retrying the same request is safe.
+         * The embedding service failed or returned unusable vectors. Use retryable and reason to decide when to retry.
          */
         code: 'EMBEDDING_FAILED';
         message: string;
+        /**
+         * Whether resending this request with bounded backoff may succeed. Honor Retry-After when present.
+         */
+        retryable?: boolean;
         /**
          * Class of the embedding failure (never provider text): no_credential, auth, rate_limited, timeout, provider_error, bad_request, or bad_response (including vectors of the wrong length).
          */
@@ -711,6 +723,11 @@ export type GetHealthErrors = {
         status: 'degraded';
         gitSha: string | null;
         error: string;
+        code: 'SERVICE_UNAVAILABLE';
+        /**
+         * Whether resending this request with bounded backoff may succeed. Honor Retry-After when present.
+         */
+        retryable?: boolean;
     };
 };
 
@@ -742,6 +759,11 @@ export type GetReadinessErrors = {
     503: {
         status: 'not_ready';
         error: string;
+        code: 'SERVICE_UNAVAILABLE';
+        /**
+         * Whether resending this request with bounded backoff may succeed. Honor Retry-After when present.
+         */
+        retryable?: boolean;
     };
 };
 
@@ -787,21 +809,11 @@ export type CreateWorldErrors = {
     /**
      * Bad request
      */
-    400: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    400: ErrorResponse;
     /**
      * embeddingModel was given but the namespace has no active embedding credential (EMBEDDING_CREDENTIAL_REQUIRED).
      */
-    409: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    409: ErrorResponse;
 };
 
 export type CreateWorldError = CreateWorldErrors[keyof CreateWorldErrors];
@@ -831,12 +843,7 @@ export type DeleteWorldErrors = {
     /**
      * Not found
      */
-    404: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    404: ErrorResponse;
 };
 
 export type DeleteWorldError = DeleteWorldErrors[keyof DeleteWorldErrors];
@@ -866,12 +873,7 @@ export type GetWorldErrors = {
     /**
      * Not found
      */
-    404: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    404: ErrorResponse;
 };
 
 export type GetWorldError = GetWorldErrors[keyof GetWorldErrors];
@@ -901,21 +903,11 @@ export type UpdateWorldErrors = {
     /**
      * Bad request
      */
-    400: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    400: ErrorResponse;
     /**
      * Not found
      */
-    404: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    404: ErrorResponse;
 };
 
 export type UpdateWorldError = UpdateWorldErrors[keyof UpdateWorldErrors];
@@ -945,21 +937,11 @@ export type UndeleteWorldErrors = {
     /**
      * Not found
      */
-    404: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    404: ErrorResponse;
     /**
      * Restore blocked
      */
-    409: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    409: ErrorResponse;
 };
 
 export type UndeleteWorldError = UndeleteWorldErrors[keyof UndeleteWorldErrors];
@@ -989,12 +971,7 @@ export type SuspendWorldErrors = {
     /**
      * Not found
      */
-    404: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    404: ErrorResponse;
 };
 
 export type SuspendWorldError = SuspendWorldErrors[keyof SuspendWorldErrors];
@@ -1024,12 +1001,7 @@ export type ResumeWorldErrors = {
     /**
      * Not found
      */
-    404: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    404: ErrorResponse;
 };
 
 export type ResumeWorldError = ResumeWorldErrors[keyof ResumeWorldErrors];
@@ -1056,12 +1028,7 @@ export type DeleteNamespaceWorldsErrors = {
     /**
      * Forbidden
      */
-    403: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    403: ErrorResponse;
 };
 
 export type DeleteNamespaceWorldsError = DeleteNamespaceWorldsErrors[keyof DeleteNamespaceWorldsErrors];
@@ -1090,12 +1057,7 @@ export type PurgeWorldsErrors = {
     /**
      * Forbidden
      */
-    403: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    403: ErrorResponse;
 };
 
 export type PurgeWorldsError = PurgeWorldsErrors[keyof PurgeWorldsErrors];
@@ -1128,12 +1090,7 @@ export type ImportWorldErrors = {
     /**
      * Bad request
      */
-    400: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    400: ErrorResponse;
     /**
      * Other writes kept changing the world while this one was checked against its SHACL shapes or used for inference (CONCURRENT_WRITES). Nothing was written and the same request can be retried.
      */
@@ -1147,7 +1104,7 @@ export type ImportWorldErrors = {
      */
     429: ErrorResponse;
     /**
-     * The embedding service failed or returned vectors of the wrong length (EMBEDDING_FAILED; reason says which class). Nothing was written and the same request can be retried. Worlds that are not embedding-enabled (stale or no credential) are written keyword-only and never return this.
+     * The embedding service failed or returned vectors of the wrong length (EMBEDDING_FAILED; reason says which class). Nothing was written. Use retryable and reason to decide when to retry. Worlds that are not embedding-enabled (stale or no credential) are written keyword-only and never return this.
      */
     502: EmbeddingFailureResponse;
 };
@@ -1192,12 +1149,7 @@ export type ExportWorldErrors = {
     /**
      * Bad request
      */
-    400: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    400: ErrorResponse;
 };
 
 export type ExportWorldError = ExportWorldErrors[keyof ExportWorldErrors];
@@ -1227,12 +1179,7 @@ export type SearchWorldErrors = {
     /**
      * Bad request
      */
-    400: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    400: ErrorResponse;
 };
 
 export type SearchWorldError = SearchWorldErrors[keyof SearchWorldErrors];
@@ -1257,12 +1204,7 @@ export type SparqlNoWorldErrors = {
     /**
      * Must specify a World
      */
-    400: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    400: ErrorResponse;
 };
 
 export type SparqlNoWorldError = SparqlNoWorldErrors[keyof SparqlNoWorldErrors];
@@ -1283,12 +1225,7 @@ export type SparqlWorldErrors = {
     /**
      * Bad request
      */
-    400: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    400: ErrorResponse;
     /**
      * Other writes kept changing the world while this one was checked against its SHACL shapes or used for inference (CONCURRENT_WRITES). Nothing was written and the same request can be retried.
      */
@@ -1302,13 +1239,17 @@ export type SparqlWorldErrors = {
      */
     429: ErrorResponse;
     /**
-     * The embedding service failed or returned vectors of the wrong length (EMBEDDING_FAILED; reason says which class). Nothing was written and the same request can be retried. Worlds that are not embedding-enabled (stale or no credential) are written keyword-only and never return this.
+     * The embedding service failed or returned vectors of the wrong length (EMBEDDING_FAILED; reason says which class). Nothing was written. Use retryable and reason to decide when to retry. Worlds that are not embedding-enabled (stale or no credential) are written keyword-only and never return this.
      */
     502: EmbeddingFailureResponse;
     /**
      * The server is busy with other SPARQL requests (SERVER_BUSY). The request did not run; retry after the seconds in the Retry-After header.
      */
     503: ErrorResponse;
+    /**
+     * The query exceeded its time limit (QUERY_TIMEOUT). Reduce the query's work before resubmitting.
+     */
+    504: ErrorResponse;
 };
 
 export type SparqlWorldError = SparqlWorldErrors[keyof SparqlWorldErrors];
@@ -1336,12 +1277,7 @@ export type ListApiKeysErrors = {
     /**
      * Forbidden
      */
-    403: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    403: ErrorResponse;
 };
 
 export type ListApiKeysError = ListApiKeysErrors[keyof ListApiKeysErrors];
@@ -1368,21 +1304,11 @@ export type CreateApiKeyErrors = {
     /**
      * Bad request
      */
-    400: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    400: ErrorResponse;
     /**
      * Forbidden
      */
-    403: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    403: ErrorResponse;
 };
 
 export type CreateApiKeyError = CreateApiKeyErrors[keyof CreateApiKeyErrors];
@@ -1412,21 +1338,11 @@ export type DeleteApiKeyErrors = {
     /**
      * Forbidden
      */
-    403: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    403: ErrorResponse;
     /**
      * Not found
      */
-    404: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    404: ErrorResponse;
 };
 
 export type DeleteApiKeyError = DeleteApiKeyErrors[keyof DeleteApiKeyErrors];
@@ -1456,30 +1372,15 @@ export type ReindexWorldErrors = {
     /**
      * World database not found
      */
-    404: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    404: ErrorResponse;
     /**
      * The namespace's daily embedding budget is exhausted (EMBEDDING_BUDGET_EXCEEDED), before or during the run. The world is not marked ready and a windowed pass keeps its cursor.
      */
-    429: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    429: ErrorResponse;
     /**
      * Reindex failed
      */
-    500: {
-        error: {
-            code: string;
-            message: string;
-        };
-    };
+    500: ErrorResponse;
     /**
      * The embedding service failed or returned vectors of the wrong length (EMBEDDING_FAILED; reason says which class). The world is never marked ready and a windowed pass keeps its cursor: call again to retry the same window. If the namespace budget runs out mid-request the response is 429 EMBEDDING_BUDGET_EXCEEDED instead.
      */

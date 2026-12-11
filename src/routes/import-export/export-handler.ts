@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import {
@@ -8,7 +9,6 @@ import {
 } from "../../lib/auth";
 import { getWorldSdk, resolveWorldDatabase } from "../../lib/world-db";
 import { countWorldUsage } from "../../lib/world-usage";
-import { respond } from "../../lib/respond";
 import {
   DEFAULT_EXPORT_LIMIT,
   EXPORT_FORMATS,
@@ -29,16 +29,10 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const ref = await resolveWorldDatabase(env, worldId);
     if (!ref) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "NOT_FOUND",
-            message: "World database not found",
-          },
-        },
-        404,
-      );
+      return respondError(c, {
+        code: "NOT_FOUND",
+        message: "World database not found",
+      });
     }
 
     const accessErr = requireAccess(
@@ -64,40 +58,22 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
           : Number.MAX_SAFE_INTEGER;
     const offset = Number(query.offset ?? "0");
     if (!Number.isInteger(limit) || limit < 1) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "INVALID_ARGUMENT",
-            message: "limit must be a positive integer",
-          },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "INVALID_ARGUMENT",
+        message: "limit must be a positive integer",
+      });
     }
     if (!Number.isInteger(offset) || offset < 0) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "INVALID_ARGUMENT",
-            message: "offset must be a non-negative integer",
-          },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "INVALID_ARGUMENT",
+        message: "offset must be a non-negative integer",
+      });
     }
     if (!EXPORT_FORMATS.includes(fmt as ExportFormat)) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "UNSUPPORTED_FORMAT",
-            message: `Export format '${fmt}' is not supported. Use ${EXPORT_FORMATS.map((f) => `'${f}'`).join(", ")}.`,
-          },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "UNSUPPORTED_FORMAT",
+        message: `Export format '${fmt}' is not supported. Use ${EXPORT_FORMATS.map((f) => `'${f}'`).join(", ")}.`,
+      });
     }
 
     // The SDK creates the data-plane tables when they are missing.

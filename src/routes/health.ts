@@ -3,11 +3,19 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../env";
 import { assertControlPlaneSchema } from "../lib/d1-schema";
 import { getDb } from "../lib/db";
+import { ERROR_CATALOG } from "../lib/error-catalog";
+import { probeError } from "../lib/error-response";
+import { ErrorRetryableSchema } from "../lib/schemas";
 import { respond } from "../lib/respond";
 
 declare const BUILD_GIT_SHA: string;
 
 const gitShaSchema = z.string().nullable();
+const probeFailureFields = {
+  error: z.string(),
+  code: z.literal(probeError.code),
+  retryable: ErrorRetryableSchema,
+};
 
 const route = createRoute({
   method: "get",
@@ -35,7 +43,7 @@ const route = createRoute({
           schema: z.object({
             status: z.literal("degraded"),
             gitSha: gitShaSchema,
-            error: z.string(),
+            ...probeFailureFields,
           }),
         },
       },
@@ -68,7 +76,7 @@ const readinessRoute = createRoute({
         "application/json": {
           schema: z.object({
             status: z.literal("not_ready"),
-            error: z.string(),
+            ...probeFailureFields,
           }),
         },
       },
@@ -92,8 +100,9 @@ export function registerHealthRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
           status: "degraded",
           gitSha,
           error: err instanceof Error ? err.message : "Unknown error",
+          ...probeError,
         },
-        503,
+        ERROR_CATALOG.SERVICE_UNAVAILABLE.status,
       );
     }
   });
@@ -111,8 +120,9 @@ export function registerHealthRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
         {
           status: "not_ready",
           error: err instanceof Error ? err.message : "Unknown error",
+          ...probeError,
         },
-        503,
+        ERROR_CATALOG.SERVICE_UNAVAILABLE.status,
       );
     }
   });

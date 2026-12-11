@@ -1,4 +1,4 @@
-import { createRoute, z } from "@hono/zod-openapi";
+import { createRoute } from "@hono/zod-openapi";
 import {
   ErrorResponseSchema,
   ImportRequestSchema,
@@ -39,9 +39,7 @@ export const importRoute = createRoute({
       description: "Bad request",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },
@@ -56,7 +54,7 @@ export const importRoute = createRoute({
     },
     502: {
       description:
-        "The embedding service failed or returned vectors of the wrong length (EMBEDDING_FAILED; reason says which class). Nothing was written and the same request can be retried. Worlds that are not embedding-enabled (stale or no credential) are written keyword-only and never return this.",
+        "The embedding service failed or returned vectors of the wrong length (EMBEDDING_FAILED; reason says which class). Nothing was written. Use retryable and reason to decide when to retry. Worlds that are not embedding-enabled (stale or no credential) are written keyword-only and never return this.",
       content: {
         "application/json": { schema: EmbeddingFailureResponseSchema },
       },

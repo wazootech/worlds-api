@@ -1,3 +1,4 @@
+import { respondError } from "../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { backfillInference } from "@wazootech/worlds-cloudflare";
 import type { Env } from "../env";
@@ -23,11 +24,10 @@ export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const ref = await resolveWorldDatabase(env, worldId);
     if (!ref) {
-      return respond(
-        c,
-        { error: { code: "NOT_FOUND", message: "World database not found" } },
-        404,
-      );
+      return respondError(c, {
+        code: "NOT_FOUND",
+        message: "World database not found",
+      });
     }
     const accessErr = requireAccess(
       auth,
@@ -39,22 +39,16 @@ export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
     countWorldUsage(c, worldId, { requests: 1 });
 
     if (!ref.inference?.enabled) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "INFERENCE_NOT_ENABLED",
-            message:
-              "Enable inference on this world (PATCH /worlds/{worldId}) before back-filling it",
-          },
-        },
-        409,
-      );
+      return respondError(c, {
+        code: "INFERENCE_NOT_ENABLED",
+        message:
+          "Enable inference on this world (PATCH /worlds/{worldId}) before back-filling it",
+      });
     }
 
     const refusal = await writeBudgetRefusal(env, ref.namespace);
     if (refusal) {
-      return respond(c, refusal, 429);
+      return respondError(c, refusal.error);
     }
 
     try {
@@ -77,13 +71,9 @@ export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
         return inferenceFailureResponse(c, error);
       }
       if (/quads\.derived|missing column derived/.test(message)) {
-        return respond(
-          c,
-          { error: { code: "INFERENCE_UNAVAILABLE", message } },
-          409,
-        );
+        return respondError(c, { code: "INFERENCE_UNAVAILABLE", message });
       }
-      return respond(c, { error: { code: "INTERNAL", message } }, 500);
+      return respondError(c, { code: "INTERNAL", message });
     }
   });
 }

@@ -148,6 +148,7 @@ describe("writes that break a shape", () => {
     for (const res of bodies) {
       expect(await refused(res)).toEqual({
         code: "SHACL_VIOLATION",
+        retryable: false,
         message: expect.stringContaining("A person needs a name."),
         violationCount: 1,
         violations: [bob],
@@ -189,7 +190,11 @@ describe("writes that break a shape", () => {
     expect(added.status).toBe(200);
     const ping = "INSERT DATA { ex:ann ex:ping 1 }";
     const hidden = await refused(await update(ping, "write-only"));
-    expect(Object.keys(hidden).sort()).toEqual(["code", "message"]);
+    expect(Object.keys(hidden).sort()).toEqual([
+      "code",
+      "message",
+      "retryable",
+    ]);
     expect(JSON.stringify(hidden)).not.toContain("opal");
     expect(hidden.message).toContain("data:read");
     const full = await refused(await update(ping));

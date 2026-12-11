@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import { newWorldId } from "../../lib/db";
@@ -26,16 +27,10 @@ export function registerCreateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     const namespace = auth.namespace;
     if (!namespace) {
       if (!auth.admin) return unauthorized();
-      return respond(
-        c,
-        {
-          error: {
-            code: "INVALID_ARGUMENT",
-            message: "A namespace-scoped API key is required to create a world",
-          },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "INVALID_ARGUMENT",
+        message: "A namespace-scoped API key is required to create a world",
+      });
     }
     // Namespace-level route: a world-scoped key is limited to one world.
     if (!auth.admin && auth.worldId) {
@@ -59,17 +54,11 @@ export function registerCreateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
         body.embeddingModel,
       );
       if (!credential || credential.status !== "active") {
-        return respond(
-          c,
-          {
-            error: {
-              code: "EMBEDDING_CREDENTIAL_REQUIRED",
-              message:
-                "Set an active embedding credential for the namespace before choosing an embedding model",
-            },
-          },
-          409,
-        );
+        return respondError(c, {
+          code: "EMBEDDING_CREDENTIAL_REQUIRED",
+          message:
+            "Set an active embedding credential for the namespace before choosing an embedding model",
+        });
       }
     }
 

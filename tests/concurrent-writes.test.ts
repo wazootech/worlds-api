@@ -38,6 +38,7 @@ describe("a write that always meets another one", () => {
       expect(await readJson(res)).toEqual({
         error: {
           code: "CONCURRENT_WRITES",
+          retryable: true,
           message:
             "Other writes kept changing this world. Nothing was written. Try again.",
         },

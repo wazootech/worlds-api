@@ -7,7 +7,8 @@ import type {
 import type { Context } from "hono";
 import type { Env } from "../env";
 import { authorize, hasScope, SCOPE_DATA_READ } from "./auth";
-import { respond } from "./respond";
+import { respondError } from "./error-response";
+import { ErrorRetryableSchema } from "./schemas";
 
 /** How many violations or shape problems one response lists. */
 const MAX_LISTED = 20;
@@ -70,6 +71,7 @@ export const ShaclFailureResponseSchema = z
             "SHACL_VIOLATION: the write breaks the world's shapes. INVALID_SHAPES: the shapes themselves can't be used. SHACL_LIMIT_EXCEEDED: checking the write would read too many facts; split it into smaller writes. INFERENCE_SIZE_GUARD: the world has inference on, and reasoning over it with this write would need too much. Write less at once, or make the world smaller. A world over a limit refuses deletions too. To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
         }),
       message: z.string(),
+      retryable: ErrorRetryableSchema,
       violationCount: z.number().int().optional().openapi({
         description:
           "How many violations the write adds. Only with SHACL_VIOLATION, and only for a key with data:read.",
@@ -95,7 +97,7 @@ export const shaclFailureResponses = {
 
 /** Answers a write that the world's shapes refused. Nothing was written. */
 export async function shaclFailureResponse(c: Context, error: ShaclError) {
-  return respond(c, { error: await describe(c, error) }, 422);
+  return respondError(c, await describe(c, error));
 }
 
 async function describe(

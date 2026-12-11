@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import { execute, getDb, now, queryOne } from "../../lib/db";
@@ -21,11 +22,7 @@ export function registerSuspendWorld(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const row = await resolveWorldRow(db, worldId);
     if (!row) {
-      return respond(
-        c,
-        { error: { code: "NOT_FOUND", message: "World not found" } },
-        404,
-      );
+      return respondError(c, { code: "NOT_FOUND", message: "World not found" });
     }
     const worldAccess = requireWorldAccess(
       auth,
@@ -59,11 +56,7 @@ export function registerResumeWorld(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const row = await resolveWorldRow(db, worldId);
     if (!row) {
-      return respond(
-        c,
-        { error: { code: "NOT_FOUND", message: "World not found" } },
-        404,
-      );
+      return respondError(c, { code: "NOT_FOUND", message: "World not found" });
     }
     const worldAccess = requireWorldAccess(
       auth,

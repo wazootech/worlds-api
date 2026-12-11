@@ -1,5 +1,6 @@
-import { createRoute, z } from "@hono/zod-openapi";
+import { createRoute } from "@hono/zod-openapi";
 import {
+  ErrorResponseSchema,
   CreateWorldRequestSchema,
   UpdateWorldRequestSchema,
   worldIdParam,
@@ -35,9 +36,7 @@ export const createRouteDef = createRoute({
       description: "Bad request",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },
@@ -46,9 +45,7 @@ export const createRouteDef = createRoute({
         "embeddingModel was given but the namespace has no active embedding credential (EMBEDDING_CREDENTIAL_REQUIRED).",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },
@@ -85,9 +82,7 @@ export const updateRoute = createRoute({
       description: "Bad request",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },
@@ -95,9 +90,7 @@ export const updateRoute = createRoute({
       description: "Not found",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },
