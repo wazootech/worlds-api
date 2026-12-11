@@ -112,40 +112,52 @@ export const WorldResourceSchema = z
   .openapi("WorldResource");
 
 export const CreateWorldRequestSchema = z
-  .object({
-    displayName: z.string().optional().openapi({
-      description: "User-facing display name for the new world.",
-    }),
-    embeddingModel: z.enum(EMBEDDING_MODEL_IDS).optional().openapi({
-      description:
-        "Embedding model to use for vector search, as provider/model. Allowlist: openai/text-embedding-3-small (recommended), openai/text-embedding-3-large (pinned to 1536 dimensions), legacy openai/text-embedding-ada-002, and the same OpenAI models through OpenRouter as openrouter/openai/text-embedding-3-small and openrouter/openai/text-embedding-3-large. The model's provider decides which namespace credential is used. Defaults to the platform default, which reports embeddingStatus unconfigured until a model is chosen.",
-    }),
-    chunkSize: z.number().int().positive().optional().openapi({
-      description:
-        "Maximum quads per chunk for vector search indexing. Defaults to the platform default.",
-    }),
-    topK: z.number().int().positive().optional().openapi({
-      description:
-        "Default number of top results for search queries against this world.",
-    }),
-    minScore: z.number().min(0).max(1).optional().openapi({
-      description:
-        "Default minimum relevance score (0–1) for search results in this world.",
-    }),
-    inference: InferenceSettingSchema.optional().openapi({
-      description:
-        "Opt the world in to OWL 2 RL inference. Off when omitted. The data plane additionally needs the quads.derived column before enabling.",
-    }),
-    provenance: z.boolean().optional().openapi({
-      description:
-        "Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses.",
-    }),
-    shacl: z.boolean().optional().openapi({
-      description:
-        "Check writes against the world's SHACL shapes. On when omitted. Turn it off for a world whose data is already checked elsewhere.",
-    }),
-  })
-  .openapi("CreateWorldRequest");
+  .strictObject(
+    {
+      displayName: z.string().optional().openapi({
+        description: "User-facing display name for the new world.",
+      }),
+      embeddingModel: z.enum(EMBEDDING_MODEL_IDS).optional().openapi({
+        description:
+          "Embedding model to use for vector search, as provider/model. Allowlist: openai/text-embedding-3-small (recommended), openai/text-embedding-3-large (pinned to 1536 dimensions), legacy openai/text-embedding-ada-002, and the same OpenAI models through OpenRouter as openrouter/openai/text-embedding-3-small and openrouter/openai/text-embedding-3-large. The model's provider decides which namespace credential is used. Defaults to the platform default, which reports embeddingStatus unconfigured until a model is chosen.",
+      }),
+      chunkSize: z.number().int().positive().optional().openapi({
+        description:
+          "Maximum quads per chunk for vector search indexing. Defaults to the platform default.",
+      }),
+      topK: z.number().int().positive().optional().openapi({
+        description:
+          "Default number of top results for search queries against this world.",
+      }),
+      minScore: z.number().min(0).max(1).optional().openapi({
+        description:
+          "Default minimum relevance score (0–1) for search results in this world.",
+      }),
+      inference: InferenceSettingSchema.optional().openapi({
+        description:
+          "Opt the world in to OWL 2 RL inference. Off when omitted. The data plane additionally needs the quads.derived column before enabling.",
+      }),
+      provenance: z.boolean().optional().openapi({
+        description:
+          "Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses.",
+      }),
+      shacl: z.boolean().optional().openapi({
+        description:
+          "Check writes against the world's SHACL shapes. On when omitted. Turn it off for a world whose data is already checked elsewhere.",
+      }),
+    },
+    {
+      error: (issue) => {
+        if (issue.code !== "unrecognized_keys") return;
+        const keys = issue.keys.map((key) => JSON.stringify(key)).join(", ");
+        return `Unrecognized keys: ${keys}. POST /worlds expects a flat object, e.g. {"displayName":"hello"}.`;
+      },
+    },
+  )
+  .openapi("CreateWorldRequest", {
+    description:
+      'Flat create body, e.g. {"displayName":"hello"}. Unknown top-level keys, including the control-plane "world" wrapper, are rejected. An empty object is valid; omitted displayName defaults to the generated world ID.',
+  });
 
 export const UpdateWorldRequestSchema = z
   .object({

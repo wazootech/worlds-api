@@ -203,7 +203,9 @@
             "type": "boolean",
             "description": "Check writes against the world's SHACL shapes. On when omitted. Turn it off for a world whose data is already checked elsewhere."
           }
-        }
+        },
+        "additionalProperties": false,
+        "description": "Flat create body, e.g. {\"displayName\":\"hello\"}. Unknown top-level keys, including the control-plane \"world\" wrapper, are rejected. An empty object is valid; omitted displayName defaults to the generated world ID."
       },
       "UpdateWorldRequest": {
         "type": "object",
