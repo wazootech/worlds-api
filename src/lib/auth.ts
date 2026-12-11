@@ -1,3 +1,4 @@
+import { errorResponse } from "./error-response";
 import { getDb } from "./db";
 import type { Env } from "../env";
 import { sha256Hex } from "./crypto";
@@ -17,19 +18,14 @@ export type AuthResult = {
 };
 
 export function unauthorized(): Response {
-  return Response.json(
-    {
-      error: { code: "UNAUTHORIZED", message: "Missing or invalid API key" },
-    },
-    { status: 401 },
-  );
+  return errorResponse({
+    code: "UNAUTHORIZED",
+    message: "Missing or invalid API key",
+  });
 }
 
 export function forbidden(message: string): Response {
-  return Response.json(
-    { error: { code: "FORBIDDEN", message } },
-    { status: 403 },
-  );
+  return errorResponse({ code: "FORBIDDEN", message });
 }
 
 // John: I'm keeping this function around to keep changes to a minimal when resolving this issue:

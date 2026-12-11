@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { Context } from "hono";
 import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import { materializeImportQuads } from "@wazootech/worlds-sdk/quad-store";
@@ -32,16 +33,10 @@ export async function importJsonQuads(
     return invalidRows(c, error);
   }
   if (items.length > quadsCap) {
-    return respond(
-      c,
-      {
-        error: {
-          code: "PAYLOAD_TOO_LARGE",
-          message: `Import exceeds the ${quadsCap} quad limit per request`,
-        },
-      },
-      413,
-    );
+    return respondError(c, {
+      code: "PAYLOAD_TOO_LARGE",
+      message: `Import exceeds the ${quadsCap} quad limit per request`,
+    });
   }
   // Through N-Quads, so that blank nodes get labels of their own document. Read
   // here and not by the store, to answer 400 to an address that isn't one.
@@ -70,7 +65,7 @@ function invalidRows(c: Context, error: unknown) {
     error instanceof JsonRowsError
       ? reason
       : `Could not read the JSON rows as RDF: ${reason}`;
-  return respond(c, { error: { code: "INVALID_ARGUMENT", message } }, 400);
+  return respondError(c, { code: "INVALID_ARGUMENT", message });
 }
 
 export async function importTextChunks(
@@ -86,16 +81,10 @@ export async function importTextChunks(
     .filter((l) => l.length > 0);
 
   if (lines.length > quadsCap) {
-    return respond(
-      c,
-      {
-        error: {
-          code: "PAYLOAD_TOO_LARGE",
-          message: `Import exceeds the ${quadsCap} chunk limit per request`,
-        },
-      },
-      413,
-    );
+    return respondError(c, {
+      code: "PAYLOAD_TOO_LARGE",
+      message: `Import exceeds the ${quadsCap} chunk limit per request`,
+    });
   }
 
   // Named after the document's text and the line's place, as the SDK labels

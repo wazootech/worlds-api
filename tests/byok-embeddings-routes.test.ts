@@ -100,6 +100,7 @@ describe("credential routes", () => {
     expect(await worldKeyResponse.json()).toEqual({
       error: {
         code: "FORBIDDEN",
+        retryable: false,
         message:
           "A namespace-scoped API key is required to manage embedding credentials",
       },

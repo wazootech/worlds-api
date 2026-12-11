@@ -123,5 +123,5 @@ export function writeBudgetError(budget: number) {
       code: "WRITE_BUDGET_EXCEEDED",
       message: `This namespace has used its daily database write budget (${budget} rows). It resets at 00:00 UTC. Reads still work.`,
     },
-  };
+  } as const;
 }

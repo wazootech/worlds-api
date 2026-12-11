@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import { execute, getDb, now, query } from "../../lib/db";
@@ -21,16 +22,10 @@ export function registerListApiKeys(app: OpenAPIHono<{ Bindings: Env }>) {
     const auth = await authorize(c.req.raw, env);
 
     if (!auth.admin) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "FORBIDDEN",
-            message: "Only admin keys can list API keys",
-          },
-        },
-        403,
-      );
+      return respondError(c, {
+        code: "FORBIDDEN",
+        message: "Only admin keys can list API keys",
+      });
     }
 
     const query_ = c.req.valid("query");
@@ -68,16 +63,10 @@ export function registerDeleteApiKey(app: OpenAPIHono<{ Bindings: Env }>) {
     const auth = await authorize(c.req.raw, env);
 
     if (!auth.admin) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "FORBIDDEN",
-            message: "Only admin keys can revoke API keys",
-          },
-        },
-        403,
-      );
+      return respondError(c, {
+        code: "FORBIDDEN",
+        message: "Only admin keys can revoke API keys",
+      });
     }
 
     const keyId = c.req.param("keyId");
@@ -91,11 +80,10 @@ export function registerDeleteApiKey(app: OpenAPIHono<{ Bindings: Env }>) {
     );
 
     if (result.rowsAffected === 0) {
-      return respond(
-        c,
-        { error: { code: "NOT_FOUND", message: "API key not found" } },
-        404,
-      );
+      return respondError(c, {
+        code: "NOT_FOUND",
+        message: "API key not found",
+      });
     }
 
     return c.body(null, 204);

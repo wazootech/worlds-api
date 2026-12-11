@@ -84,6 +84,7 @@ describe("world-scoped keys on namespace-level routes", () => {
     expect(res.status).toBe(403);
     expect((await readJson<ErrorBody>(res)).error).toEqual({
       code: "FORBIDDEN",
+      retryable: false,
       message: "A namespace-scoped API key is required to create a world",
     });
     expect(provisionWorld).not.toHaveBeenCalled();
@@ -94,6 +95,7 @@ describe("world-scoped keys on namespace-level routes", () => {
     expect(res.status).toBe(403);
     expect((await readJson<ErrorBody>(res)).error).toEqual({
       code: "FORBIDDEN",
+      retryable: false,
       message: "A namespace-scoped API key is required to list worlds",
     });
     expect(query).not.toHaveBeenCalled();

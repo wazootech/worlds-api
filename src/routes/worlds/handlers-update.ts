@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import { execute, getDb, now, queryOne } from "../../lib/db";
@@ -29,11 +30,7 @@ export function registerUpdateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const row = await resolveWorldRow(db, worldId);
     if (!row) {
-      return respond(
-        c,
-        { error: { code: "NOT_FOUND", message: "World not found" } },
-        404,
-      );
+      return respondError(c, { code: "NOT_FOUND", message: "World not found" });
     }
     const worldAccess = requireWorldAccess(
       auth,
@@ -62,17 +59,11 @@ export function registerUpdateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
         body.embeddingModel!,
       );
       if (!credential || credential.status !== "active") {
-        return respond(
-          c,
-          {
-            error: {
-              code: "EMBEDDING_CREDENTIAL_REQUIRED",
-              message:
-                "Set an active embedding credential for the namespace before choosing an embedding model",
-            },
-          },
-          409,
-        );
+        return respondError(c, {
+          code: "EMBEDDING_CREDENTIAL_REQUIRED",
+          message:
+            "Set an active embedding credential for the namespace before choosing an embedding model",
+        });
       }
       setClauses.push("embedding_model = ?");
       setArgs.push(body.embeddingModel!);
@@ -96,16 +87,10 @@ export function registerUpdateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       body.provenance === undefined &&
       body.shacl === undefined
     ) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "INVALID_ARGUMENT",
-            message: "At least one field to update is required",
-          },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "INVALID_ARGUMENT",
+        message: "At least one field to update is required",
+      });
     }
 
     setClauses.push("update_time = ?");

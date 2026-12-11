@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
+  ErrorResponseSchema,
   worldIdParam,
   WorldResourceSchema,
   worldsListQuery,
@@ -50,9 +51,7 @@ export const getRoute = createRoute({
       description: "Not found",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },

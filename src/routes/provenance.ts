@@ -1,3 +1,4 @@
+import { respondError } from "../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import type { Env } from "../env";
@@ -23,11 +24,10 @@ export function registerProvenanceRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const ref = await resolveWorldDatabase(env, worldId);
     if (!ref) {
-      return respond(
-        c,
-        { error: { code: "NOT_FOUND", message: "World database not found" } },
-        404,
-      );
+      return respondError(c, {
+        code: "NOT_FOUND",
+        message: "World database not found",
+      });
     }
     const accessErr = requireAccess(
       auth,
@@ -39,17 +39,11 @@ export function registerProvenanceRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
     countWorldUsage(c, worldId, { requests: 1 });
 
     if (!ref.provenance) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "PROVENANCE_NOT_ENABLED",
-            message:
-              "Turn on provenance for this world (PATCH /worlds/{worldId}) before reading it",
-          },
-        },
-        409,
-      );
+      return respondError(c, {
+        code: "PROVENANCE_NOT_ENABLED",
+        message:
+          "Turn on provenance for this world (PATCH /worlds/{worldId}) before reading it",
+      });
     }
 
     const sdk = await getWorldSdk(env, ref);

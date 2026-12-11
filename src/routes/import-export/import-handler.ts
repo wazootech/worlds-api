@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import {
@@ -11,7 +12,6 @@ import { restartWindowedPass } from "../../lib/embeddings/store";
 import { writeProvenance } from "../../lib/provenance";
 import { getWorldSdk, resolveWorldDatabase } from "../../lib/world-db";
 import { countWorldUsage } from "../../lib/world-usage";
-import { respond } from "../../lib/respond";
 import { writeBudgetRefusal } from "../../lib/write-budget";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
 import { importJsonQuads, importTextChunks } from "./import-branches";
@@ -30,30 +30,18 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
     const bytesCap = maxImportBytes(env);
     const declaredLength = Number(c.req.header("content-length") ?? "0");
     if (declaredLength > bytesCap || body.data.length > bytesCap) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "PAYLOAD_TOO_LARGE",
-            message: `Import payload exceeds the ${bytesCap} byte limit`,
-          },
-        },
-        413,
-      );
+      return respondError(c, {
+        code: "PAYLOAD_TOO_LARGE",
+        message: `Import payload exceeds the ${bytesCap} byte limit`,
+      });
     }
 
     const ref = await resolveWorldDatabase(env, worldId);
     if (!ref) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "NOT_FOUND",
-            message: "World database not found",
-          },
-        },
-        404,
-      );
+      return respondError(c, {
+        code: "NOT_FOUND",
+        message: "World database not found",
+      });
     }
 
     const accessErr = requireAccess(
@@ -67,21 +55,15 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
     const contentType = body.contentType ?? "text/turtle";
 
     if (!body.data) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "INVALID_ARGUMENT",
-            message: "data field is required",
-          },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "INVALID_ARGUMENT",
+        message: "data field is required",
+      });
     }
 
     const refusal = await writeBudgetRefusal(env, ref.namespace);
     if (refusal) {
-      return respond(c, refusal, 429);
+      return respondError(c, refusal.error);
     }
 
     // Chunks this import cannot embed must not be hidden by a running

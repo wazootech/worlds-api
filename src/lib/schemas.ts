@@ -4,21 +4,27 @@ import {
   EMBEDDING_PROVIDER_IDS,
   EMBEDDING_STATUSES,
 } from "./embeddings/catalog";
+import { ERROR_CODES } from "./error-catalog";
 import { INFERENCE_LIMITS } from "./inference";
 
 /** `w_` + lowercase Crockford base32 ULID; the first char caps the 48-bit time. */
 export const WORLD_ID_PATTERN = /^w_[0-7][0-9a-hjkmnp-tv-z]{25}$/;
 
+export const ErrorRetryableSchema = z.boolean().optional().openapi({
+  description:
+    "Whether resending this request with bounded backoff may succeed. Honor Retry-After when present.",
+});
+
 export const ErrorResponseSchema = z
   .object({
     error: z.object({
-      code: z.string().openapi({
-        description:
-          "Machine-readable error code, e.g. NOT_FOUND, INVALID_ARGUMENT, RATE_LIMITED.",
-      }),
+      code: z
+        .enum(ERROR_CODES)
+        .openapi({ description: "Machine-readable error code." }),
       message: z.string().openapi({
         description: "Human-readable error message describing what went wrong.",
       }),
+      retryable: ErrorRetryableSchema,
     }),
   })
   .openapi("ErrorResponse");

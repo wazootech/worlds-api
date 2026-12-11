@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import {
@@ -8,7 +9,6 @@ import {
 } from "../../lib/auth";
 import { resolveWorldDatabase } from "../../lib/world-db";
 import { countWorldUsage } from "../../lib/world-usage";
-import { respond } from "../../lib/respond";
 import { getEmbeddingModel } from "../../lib/embeddings/catalog";
 import {
   getCredentialForModel,
@@ -27,16 +27,10 @@ export function registerReindex(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const ref = await resolveWorldDatabase(env, worldId);
     if (!ref) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "NOT_FOUND",
-            message: "World database not found",
-          },
-        },
-        404,
-      );
+      return respondError(c, {
+        code: "NOT_FOUND",
+        message: "World database not found",
+      });
     }
 
     const accessErr = requireAccess(
@@ -63,16 +57,10 @@ export function registerReindex(app: OpenAPIHono<{ Bindings: Env }>) {
       budgetExhausted = false;
     }
     if (budgetExhausted) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "EMBEDDING_BUDGET_EXCEEDED",
-            message: "The daily embedding budget for this namespace is used up",
-          },
-        },
-        429,
-      );
+      return respondError(c, {
+        code: "EMBEDDING_BUDGET_EXCEEDED",
+        message: "The daily embedding budget for this namespace is used up",
+      });
     }
     return runReindex(c, env, ref, worldId);
   });

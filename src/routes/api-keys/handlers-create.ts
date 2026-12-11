@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import { execute, getDb, now, uid } from "../../lib/db";
@@ -12,31 +13,19 @@ export function registerCreateApiKey(app: OpenAPIHono<{ Bindings: Env }>) {
     const auth = await authorize(c.req.raw, env);
 
     if (!auth.admin) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "FORBIDDEN",
-            message: "Only admin keys can manage API keys",
-          },
-        },
-        403,
-      );
+      return respondError(c, {
+        code: "FORBIDDEN",
+        message: "Only admin keys can manage API keys",
+      });
     }
 
     const body = c.req.valid("json");
 
     if (!body.namespace) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "INVALID_ARGUMENT",
-            message: "namespace is required",
-          },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "INVALID_ARGUMENT",
+        message: "namespace is required",
+      });
     }
 
     const db = getDb(env);

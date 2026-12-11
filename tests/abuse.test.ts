@@ -48,7 +48,10 @@ describe("rate limiting", () => {
       expect(limited.status).toBe(429);
       expect(limited.headers.get("Retry-After")).toBeTruthy();
       const body = (await limited.json()) as { error?: { code?: string } };
-      expect(body.error?.code).toBe("RATE_LIMITED");
+      expect(body.error).toMatchObject({
+        code: "RATE_LIMITED",
+        retryable: true,
+      });
     } finally {
       env.RATE_LIMIT_RPM = prevRpm;
       env.RATE_LIMIT_BURST = prevBurst;
