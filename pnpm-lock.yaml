@@ -171,7 +171,7 @@ importers:
         version: 1.6.4(hono@4.12.31)(zod@4.4.3)
       '@langchain/core':
         specifier: ^1.2.3
-        version: 1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0)
+        version: 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
       '@rdfjs/types':
         specifier: ^2.0.1
         version: 2.0.1
@@ -284,8 +284,8 @@ packages:
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
 
-  '@cfworker/json-schema@4.1.1':
-    resolution: {integrity: sha512-gAmrUZSGtKc3AiBL71iNWxDsyUC5uMaKKGdvzYsBoTW/xi42JQHl7eKV2OYzCUqvc+D2RCcf7EXY2iCyFIk6og==}
+  '@cfworker/json-schema@4.1.8':
+    resolution: {integrity: sha512-VwbbNDbsYFimYnp9xSdm37HwWj8EAomlWWdPB37wzxUF6CREMB5jXvJB2+/EwLiOVmbyotefzWekLWCwVhMM8Q==}
 
   '@cloudflare/kv-asset-handler@0.5.0':
     resolution: {integrity: sha512-jxQYkj8dSIzc0cD6cMMNdOc1UVjqSqu8BZdor5s8cGjW2I8BjODt/kWPVdY+u9zj3ms75Q5qaZgnxUad83+eAg==}
@@ -755,8 +755,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@langchain/core@1.2.3':
-    resolution: {integrity: sha512-F+L5SsciykwDl7eDxacnhDTcWe1IF6jetzfkvI5PPfq6ogWHO7xcjU90SGh/3lqbbS0tgun+qF01KIqxawrCsA==}
+  '@langchain/core@1.5.2':
+    resolution: {integrity: sha512-qWVSMSnLu/7VQP0vqGCO+rj62LYONOZw1Yhy7pfN7WTOhyx827FSANvexFYQs64Cq8j2dQg8GiGHcBKpnrrB2w==}
     engines: {node: '>=20'}
 
   '@langchain/textsplitters@1.0.1':
@@ -1591,15 +1591,18 @@ packages:
     resolution: {integrity: sha512-o+NO+8WrRiQEE4/7nwRJhN1HWpVmJm511pBHUxPLtp0BUISzlBplORYSmTclCnJvQq2tKu/sgl3xVpkc7ZWuQQ==}
     engines: {node: '>=6'}
 
-  langsmith@0.8.3:
-    resolution: {integrity: sha512-3y1PRTmY24wiN8NiMb0CcNI2LwgovsKAz+ymVmBSmUx4nXL+GlmPY6Ju7FGeaPV1DMfQs9SjceNZHIfY2XYMKQ==}
+  langsmith@0.14.6:
+    resolution: {integrity: sha512-vlYnp0jO4Y2nprLEw7tCDmrChOGkQm26F+DZAQsA9r8oMyCv+axg8QPVph6bVyK6E+A9vWB8y1DTf4fNUMJWdg==}
     peerDependencies:
+      '@modelcontextprotocol/sdk': '*'
       '@opentelemetry/api': '*'
       '@opentelemetry/exporter-trace-otlp-proto': '*'
       '@opentelemetry/sdk-trace-base': '*'
       openai: '*'
       ws: '>=7'
     peerDependenciesMeta:
+      '@modelcontextprotocol/sdk':
+        optional: true
       '@opentelemetry/api':
         optional: true
       '@opentelemetry/exporter-trace-otlp-proto':
@@ -2216,6 +2219,9 @@ packages:
   zod@4.4.3:
     resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
 
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
 snapshots:
 
   '@ai-sdk/gateway@3.0.179(zod@4.4.3)':
@@ -2269,7 +2275,7 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@cfworker/json-schema@4.1.1': {}
+  '@cfworker/json-schema@4.1.8': {}
 
   '@cloudflare/kv-asset-handler@0.5.0': {}
 
@@ -2582,25 +2588,26 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0)':
+  '@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)':
     dependencies:
-      '@cfworker/json-schema': 4.1.1
+      '@cfworker/json-schema': 4.1.8
       '@standard-schema/spec': 1.1.0
       js-tiktoken: 1.0.21
-      langsmith: 0.8.3(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      langsmith: 0.14.6(@opentelemetry/api@1.9.1)(ws@8.21.0)
       mustache: 4.2.0
       p-queue: 6.6.2
-      zod: 4.4.3
+      zod: 4.6.7
     transitivePeerDependencies:
+      - '@modelcontextprotocol/sdk'
       - '@opentelemetry/api'
       - '@opentelemetry/exporter-trace-otlp-proto'
       - '@opentelemetry/sdk-trace-base'
       - openai
       - ws
 
-  '@langchain/textsplitters@1.0.1(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))':
+  '@langchain/textsplitters@1.0.1(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))':
     dependencies:
-      '@langchain/core': 1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
       js-tiktoken: 1.0.21
 
   '@napi-rs/wasm-runtime@1.1.6(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)':
@@ -3020,8 +3027,8 @@ snapshots:
 
   '@wazootech/worlds-cloudflare@0.15.17(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.21.0)':
     dependencies:
-      '@langchain/core': 1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0)
-      '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))
+      '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/textsplitters': 1.0.1(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))
       '@rdfjs/types': 2.0.1
       '@wazootech/reasoner': 0.4.7
       '@wazootech/sparql-engine': 0.5.16
@@ -3029,6 +3036,7 @@ snapshots:
       '@wazootech/worlds-sqlite': 0.8.7(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.21.0)
       re2js: 2.10.0
     transitivePeerDependencies:
+      - '@modelcontextprotocol/sdk'
       - '@opentelemetry/api'
       - '@opentelemetry/exporter-trace-otlp-proto'
       - '@opentelemetry/sdk-trace-base'
@@ -3059,13 +3067,14 @@ snapshots:
 
   '@wazootech/worlds-sqlite@0.8.7(@opentelemetry/api@1.9.1)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.21.0)':
     dependencies:
-      '@langchain/core': 1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0)
-      '@langchain/textsplitters': 1.0.1(@langchain/core@1.2.3(@opentelemetry/api@1.9.1)(ws@8.21.0))
+      '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0)
+      '@langchain/textsplitters': 1.0.1(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.21.0))
       '@rdfjs/types': 2.0.1
       '@wazootech/sparql-engine': 0.5.16
       '@wazootech/worlds-sdk': 0.11.9(seedrandom@3.0.5)(supports-color@10.2.2)
       sqlite-vec: 0.1.9
     transitivePeerDependencies:
+      - '@modelcontextprotocol/sdk'
       - '@opentelemetry/api'
       - '@opentelemetry/exporter-trace-otlp-proto'
       - '@opentelemetry/sdk-trace-base'
@@ -3488,7 +3497,7 @@ snapshots:
 
   kleur@4.1.5: {}
 
-  langsmith@0.8.3(@opentelemetry/api@1.9.1)(ws@8.21.0):
+  langsmith@0.14.6(@opentelemetry/api@1.9.1)(ws@8.21.0):
     dependencies:
       p-queue: 6.6.2
     optionalDependencies:
@@ -4052,3 +4061,5 @@ snapshots:
       youch-core: 0.3.3
 
   zod@4.4.3: {}
+
+  zod@4.6.7: {}
