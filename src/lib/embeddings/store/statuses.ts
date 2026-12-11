@@ -1,6 +1,6 @@
 import type { Env } from "../../../env";
 import { getDb, query } from "../../db";
-import { getEmbeddingModel } from "../catalog";
+import { getEmbeddingModel, type EmbeddingStatusReason } from "../catalog";
 import { describeError } from "../errors";
 import type { CredentialStatus } from "./credential-types";
 import { credentialSlot } from "./key-cache";
@@ -8,8 +8,15 @@ import {
   byokEnabled,
   computeEmbeddingStatus,
   type EmbeddingStatus,
-  type WorldEmbeddingStateValue,
+  type WorldState,
 } from "./world-state";
+
+export interface WorldEmbeddingStatus {
+  embeddingStatus: EmbeddingStatus;
+  embeddingStatusReason?: EmbeddingStatusReason;
+}
+
+type StatusState = Pick<WorldState, "model" | "state" | "stale_reason">;
 
 const IN_CHUNK = 50;
 
@@ -36,17 +43,14 @@ export async function loadEmbeddingStatuses(
     namespace: string;
     embedding_model: string;
   }>,
-): Promise<Map<string, EmbeddingStatus>> {
-  const out = new Map<string, EmbeddingStatus>();
+): Promise<Map<string, WorldEmbeddingStatus>> {
+  const out = new Map<string, WorldEmbeddingStatus>();
   if (worlds.length === 0) return out;
   const db = getDb(env);
   try {
     const enabled = await byokEnabled(env);
     const credentials = new Map<string, CredentialStatus>();
-    const states = new Map<
-      string,
-      { state: WorldEmbeddingStateValue; model: string }
-    >();
+    const states = new Map<string, StatusState>();
     if (enabled) {
       const namespaces = [...new Set(worlds.map((w) => w.namespace))];
       for (const batch of chunks(namespaces, IN_CHUNK)) {
@@ -72,39 +76,44 @@ export async function loadEmbeddingStatuses(
         IN_CHUNK,
       )) {
         const rows =
-          (await query<{
-            world_id: string;
-            state: WorldEmbeddingStateValue;
-            model: string;
-          }>(
+          (await query<StatusState & { world_id: string }>(
             db,
-            `SELECT world_id, state, model FROM world_embedding_state WHERE world_id IN (${placeholders(batch.length)})`,
+            `SELECT world_id, state, model, stale_reason FROM world_embedding_state WHERE world_id IN (${placeholders(batch.length)})`,
             batch,
           )) ?? [];
         for (const row of rows) {
-          states.set(row.world_id, { state: row.state, model: row.model });
+          states.set(row.world_id, row);
         }
       }
     }
     for (const world of worlds) {
       const modelProvider = getEmbeddingModel(world.embedding_model)?.provider;
-      out.set(
-        world.world_id,
-        computeEmbeddingStatus({
-          enabled,
-          model: world.embedding_model,
-          credentialStatus: modelProvider
-            ? credentials.get(credentialSlot(world.namespace, modelProvider))
-            : undefined,
-          state: states.get(world.world_id),
-        }),
-      );
+      const state = states.get(world.world_id);
+      const embeddingStatus = computeEmbeddingStatus({
+        enabled,
+        model: world.embedding_model,
+        credentialStatus: modelProvider
+          ? credentials.get(credentialSlot(world.namespace, modelProvider))
+          : undefined,
+        state,
+      });
+      const reason =
+        embeddingStatus === "stale" &&
+        state?.model === world.embedding_model &&
+        state.state === "stale"
+          ? state.stale_reason
+          : null;
+      out.set(world.world_id, {
+        embeddingStatus,
+        ...(reason && { embeddingStatusReason: reason }),
+      });
     }
   } catch (error) {
     console.warn("embedding status lookup failed", {
       reason: describeError(error),
     });
-    for (const world of worlds) out.set(world.world_id, "unconfigured");
+    for (const world of worlds)
+      out.set(world.world_id, { embeddingStatus: "unconfigured" });
   }
   return out;
 }

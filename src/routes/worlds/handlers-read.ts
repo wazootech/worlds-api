@@ -53,7 +53,7 @@ export function registerListWorlds(app: OpenAPIHono<{ Bindings: Env }>) {
     const unchecked = await loadUncheckedWorlds(env, namespace);
     return respond(c, {
       worlds: (rows ?? []).map((row) =>
-        worldResource(row, statuses.get(row.world_id) ?? "unconfigured", {
+        worldResource(row, statuses.get(row.world_id), {
           inference: inference.get(row.world_id),
           provenance: provenance.has(row.world_id),
           shacl: !unchecked.has(row.world_id),

@@ -11,6 +11,7 @@ import {
   remainingBudget,
   reserveBudget,
   setCredential,
+  setWorldState,
 } from "@/lib/embeddings/store";
 import {
   addApiKey,
@@ -223,6 +224,9 @@ describe("reindex end to end with a fake provider", () => {
   it("reindexes a world larger than the cap in windows, resuming where it stopped", async () => {
     const env = makeEnv({ EMBEDDING_REINDEX_MAX_CHUNKS: "2" });
     await setCredential(env, "ns-1", "openai", SECRET_KEY);
+    await setWorldState(env, WORLD_A, "stale", MODEL, {
+      staleReason: "model_changed",
+    });
     // Three subjects, two literal quads each, cap of two: three windows.
     seedLiteralQuads(["s1", "s2", "s3"], 2);
 
@@ -252,7 +256,11 @@ describe("reindex end to end with a fake provider", () => {
     expect(first.status).toBe("in_progress");
     expect(first.continuation.remainingChunksEstimate).toBe(4);
     expect(windows).toEqual([["s1"]]);
-    expect((await getWorldState(env, WORLD_A))?.reindex_cursor).toBe("s1");
+    expect(await getWorldState(env, WORLD_A)).toMatchObject({
+      state: "stale",
+      reindex_cursor: "s1",
+      stale_reason: "model_changed",
+    });
 
     const second = (await (await reindex(env)).json()) as any;
     expect(second.status).toBe("in_progress");
@@ -263,8 +271,15 @@ describe("reindex end to end with a fake provider", () => {
     // No subject is embedded twice across the whole pass.
     expect(windows).toEqual([["s1"], ["s2"], ["s3"]]);
     const state = await getWorldState(env, WORLD_A);
-    expect(state?.state).toBe("ready");
-    expect(state?.reindex_cursor).toBeNull();
+    expect(state).toMatchObject({
+      state: "ready",
+      reindex_cursor: null,
+      stale_reason: null,
+    });
+    const ready = await http(env, "w-token", `/worlds/${WORLD_A}`);
+    const readyBody = await ready.json();
+    expect(readyBody).toMatchObject({ embeddingStatus: "ready" });
+    expect(readyBody).not.toHaveProperty("embeddingStatusReason");
   });
 });
 

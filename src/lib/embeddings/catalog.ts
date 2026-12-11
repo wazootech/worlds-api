@@ -101,6 +101,15 @@ export function isAllowlistedEmbeddingModel(id: string): boolean {
   return getEmbeddingModel(id) !== undefined;
 }
 
+export const EMBEDDING_STATUS_REASONS = {
+  MODEL_CHANGED: "model_changed",
+  CREDENTIAL_REVOKED: "credential_revoked",
+  CLEANUP_FAILED: "cleanup_failed",
+} as const;
+
+export type EmbeddingStatusReason =
+  (typeof EMBEDDING_STATUS_REASONS)[keyof typeof EMBEDDING_STATUS_REASONS];
+
 /** embeddingStatus vocabulary reported on WorldResource. */
 export const EMBEDDING_STATUSES = [
   "unconfigured",

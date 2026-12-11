@@ -64,7 +64,16 @@
               "partial",
               "ready"
             ],
-            "description": "Whether vector search is usable for this world. unconfigured: embeddings are not enabled or the model is not allowlisted. no_credential: the namespace has no active embedding credential for the provider of this world's model. invalid: the provider rejected the namespace credential. stale: vectors are not built for the current model; search is keyword-only until POST /worlds/{worldId}/reindex. partial: some vectors failed to sync; hybrid search covers what exists. ready: vectors are current."
+            "description": "Whether vector search is usable for this world. unconfigured: embeddings are not enabled or the model is not allowlisted. no_credential: the namespace has no active embedding credential for the provider of this world's model. invalid: the provider rejected the namespace credential. stale: vectors are not current; search is keyword-only until POST /worlds/{worldId}/reindex. partial: some vectors failed to sync; hybrid search covers what exists. ready: vectors are current."
+          },
+          "embeddingStatusReason": {
+            "type": "string",
+            "enum": [
+              "model_changed",
+              "credential_revoked",
+              "cleanup_failed"
+            ],
+            "description": "Recorded cause when embeddingStatus is stale: model_changed when the embedding model changed, credential_revoked when its provider key was revoked, or cleanup_failed when vector cleanup after a delete failed or was incomplete. Omitted when the cause is unknown or the status is not stale."
           },
           "chunkSize": {
             "type": "integer",

@@ -1,15 +1,16 @@
 import type { Env } from "../../../env";
 import { execute, getDb, now } from "../../db";
+import { EMBEDDING_STATUS_REASONS } from "../catalog";
 
 /**
- * Marks a world's embedding state stale (search keyword-only until reindex).
+ * Marks a world stale after failed vector cleanup (keyword-only until reindex).
  * Never inserts: a world without a state row already reports stale/unconfigured.
  */
 export async function markWorldStale(env: Env, worldId: string): Promise<void> {
   await execute(
     getDb(env),
-    "UPDATE world_embedding_state SET state = 'stale', reindex_cursor = NULL, update_time = ? WHERE world_id = ?",
-    [now(), worldId],
+    "UPDATE world_embedding_state SET state = 'stale', stale_reason = ?, reindex_cursor = NULL, update_time = ? WHERE world_id = ?",
+    [EMBEDDING_STATUS_REASONS.CLEANUP_FAILED, now(), worldId],
   );
 }
 
@@ -26,13 +27,18 @@ export async function markNamespaceStale(
   if (modelIds && modelIds.length === 0) return 0;
   const result = await execute(
     getDb(env),
-    `UPDATE world_embedding_state SET state = 'stale', reindex_cursor = NULL, update_time = ?
+    `UPDATE world_embedding_state SET state = 'stale', stale_reason = ?, reindex_cursor = NULL, update_time = ?
       WHERE world_id IN (SELECT world_id FROM worlds WHERE namespace = ?${
         modelIds
           ? ` AND embedding_model IN (${modelIds.map(() => "?").join(",")})`
           : ""
       })`,
-    [now(), namespace, ...(modelIds ?? [])],
+    [
+      EMBEDDING_STATUS_REASONS.CREDENTIAL_REVOKED,
+      now(),
+      namespace,
+      ...(modelIds ?? []),
+    ],
   );
   return result.rowsAffected;
 }
