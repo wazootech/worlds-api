@@ -793,6 +793,11 @@
           "createTime": {
             "type": "string",
             "description": "ISO 8601 timestamp when the key was created."
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "UTC expiry of the key. Authentication allows a 5-second clock-skew window."
           }
         },
         "required": [
@@ -801,7 +806,8 @@
           "name",
           "namespace",
           "worldId",
-          "createTime"
+          "createTime",
+          "expiresAt"
         ]
       },
       "ApiKeyCreateRequest": {
@@ -832,6 +838,13 @@
               ]
             },
             "description": "Optional scope grant. Defaults to [\"data:read\", \"data:write\"]. Use [\"data:read\"] for read-only keys. embeddings:admin grants management of the namespace embedding credential and is never part of the default grant."
+          },
+          "ttlSeconds": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 2592000,
+            "default": 2592000,
+            "description": "Key lifetime in seconds from issuance. Defaults to 30 days, the maximum."
           }
         },
         "required": [
@@ -868,6 +881,12 @@
           "createTime": {
             "type": "string",
             "description": "ISO 8601 timestamp when the key was created."
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true,
+            "format": "date-time",
+            "description": "UTC expiry of the key. Authentication allows a 5-second clock-skew window."
           }
         },
         "required": [
@@ -875,7 +894,8 @@
           "name",
           "namespace",
           "scopes",
-          "createTime"
+          "createTime",
+          "expiresAt"
         ]
       },
       "VectorSyncReport": {
@@ -2556,7 +2576,7 @@
         ],
         "operationId": "listApiKeys",
         "summary": "List API keys",
-        "description": "List all active (non-revoked) API keys. Optionally filter by namespace. Admin-only.",
+        "description": "List non-revoked API keys, including expired keys. Optionally filter by namespace. Admin-only.",
         "x-mint": {
           "metadata": {
             "title": "List API keys"

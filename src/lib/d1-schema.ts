@@ -1,5 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 
+const API_KEY_EXPIRY_COLUMN = "expires_at TEXT";
+
 /**
  * Control-plane D1 schema for worlds-api.
  *
@@ -33,7 +35,8 @@ export const CONTROL_PLANE_DDL = [
     world_id TEXT,
     scopes TEXT NOT NULL DEFAULT '["data:read","data:write"]',
     create_time TEXT NOT NULL DEFAULT (datetime('now')),
-    revoked_at TEXT
+    revoked_at TEXT,
+    ${API_KEY_EXPIRY_COLUMN}
   )`,
   `CREATE INDEX IF NOT EXISTS idx_api_keys_hash ON api_keys(key_hash) WHERE revoked_at IS NULL`,
   `CREATE INDEX IF NOT EXISTS idx_api_keys_namespace ON api_keys(namespace) WHERE revoked_at IS NULL`,
@@ -163,6 +166,7 @@ const REQUIRED_COLUMNS = {
     "scopes",
     "create_time",
     "revoked_at",
+    "expires_at",
   ],
   embedding_credentials: [
     "credential_id",
@@ -218,6 +222,23 @@ const FORBIDDEN_COLUMNS = {
   world_shacl: [],
 } as const;
 
+async function ensureApiKeyExpiry(db: D1Database): Promise<void> {
+  const columns = db.prepare("PRAGMA table_info('api_keys')");
+  const hasExpiry = async () =>
+    (await columns.all<{ name: string }>()).results.some(
+      (column) => column.name === "expires_at",
+    );
+  if (await hasExpiry()) return;
+
+  try {
+    await db
+      .prepare(`ALTER TABLE api_keys ADD COLUMN ${API_KEY_EXPIRY_COLUMN}`)
+      .run();
+  } catch (error) {
+    if (!(await hasExpiry())) throw error;
+  }
+}
+
 async function hasEmbeddingStaleReason(db: D1Database): Promise<boolean> {
   const { results } = await db
     .prepare("PRAGMA table_info('world_embedding_state')")
@@ -235,6 +256,7 @@ export async function ensureControlPlaneSchema(db: D1Database): Promise<void> {
       throw error;
     }
   }
+  await ensureApiKeyExpiry(db);
   if (await hasEmbeddingStaleReason(db)) return;
   try {
     await db

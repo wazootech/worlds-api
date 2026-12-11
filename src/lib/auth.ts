@@ -7,6 +7,12 @@ export const SCOPE_DATA_READ = "data:read";
 export const SCOPE_DATA_WRITE = "data:write";
 /** Manage the namespace embedding credential. Never in the default grant. */
 export const SCOPE_EMBEDDINGS_ADMIN = "embeddings:admin";
+export const API_KEY_SCOPES = [
+  SCOPE_DATA_READ,
+  SCOPE_DATA_WRITE,
+  SCOPE_EMBEDDINGS_ADMIN,
+] as const;
+export const API_KEY_EXPIRY_GRACE_MS = 5_000;
 
 export type AuthResult = {
   admin: boolean;
@@ -62,9 +68,9 @@ export async function authorize(
   try {
     const stmt = db
       .prepare(
-        "SELECT uid, namespace, world_id, scopes FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL",
+        "SELECT uid, namespace, world_id, scopes FROM api_keys WHERE key_hash = ? AND revoked_at IS NULL AND (expires_at IS NULL OR julianday(expires_at) > julianday(?))",
       )
-      .bind(hash);
+      .bind(hash, new Date(Date.now() - API_KEY_EXPIRY_GRACE_MS).toISOString());
     const rs = await stmt.all<{
       uid: string;
       namespace: string;

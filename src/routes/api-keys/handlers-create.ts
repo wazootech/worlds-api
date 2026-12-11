@@ -3,9 +3,12 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import { execute, getDb, now, uid } from "../../lib/db";
 import { createToken, sha256Hex } from "../../lib/crypto";
-import { authorize } from "../../lib/auth";
+import { authorize, SCOPE_DATA_READ, SCOPE_DATA_WRITE } from "../../lib/auth";
 import { respond } from "../../lib/respond";
+import { MAX_API_KEY_TTL_SECONDS } from "../../lib/schemas";
 import { createApiKeyRoute } from "./routes";
+
+const DEFAULT_API_KEY_SCOPES = [SCOPE_DATA_READ, SCOPE_DATA_WRITE] as const;
 
 export function registerCreateApiKey(app: OpenAPIHono<{ Bindings: Env }>) {
   app.openapi(createApiKeyRoute, async (c) => {
@@ -33,18 +36,23 @@ export function registerCreateApiKey(app: OpenAPIHono<{ Bindings: Env }>) {
     const hash = await sha256Hex(token);
     const keyUid = uid();
     const ts = now();
+    const ttlSeconds = body.ttlSeconds ?? MAX_API_KEY_TTL_SECONDS;
+    const expiresAt = new Date(
+      Date.parse(ts) + ttlSeconds * 1000,
+    ).toISOString();
 
     await execute(
       db,
-      "INSERT INTO api_keys (uid, key_hash, name, namespace, world_id, scopes, create_time) VALUES (?, ?, ?, ?, ?, ?, ?)",
+      "INSERT INTO api_keys (uid, key_hash, name, namespace, world_id, scopes, create_time, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
       [
         keyUid,
         hash,
         body.name ?? "",
         body.namespace,
         body.worldId ?? null,
-        JSON.stringify(body.scopes ?? ["data:read", "data:write"]),
+        JSON.stringify(body.scopes ?? DEFAULT_API_KEY_SCOPES),
         ts,
+        expiresAt,
       ],
     );
 
@@ -57,6 +65,7 @@ export function registerCreateApiKey(app: OpenAPIHono<{ Bindings: Env }>) {
         namespace: body.namespace,
         worldId: body.worldId ?? null,
         createTime: ts,
+        expiresAt,
       },
       201,
     );

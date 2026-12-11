@@ -93,6 +93,25 @@ were never explicitly resolved. This section resolves them:
 
 For error codes and retry guidance, see the [error reference](docs/errors.md).
 
+### API key lifetime
+
+`POST /api-keys` requires `WORLDS_API_ADMIN_KEY`. Pass `scopes` to grant
+`data:read`, `data:write`, or `embeddings:admin`. Omission grants
+`data:read` and `data:write`. Pass an integer `ttlSeconds` from 1 to
+2,592,000. Omission sets a 30-day lifetime.
+
+Create responses include the UTC `expiresAt` timestamp. Authentication allows
+five seconds for clock skew. Expired keys remain listed until revoked. Existing
+unbounded keys remain active and appear with `expiresAt: null` until a separate
+cutover. The Worker admin key rotates separately through Infisical.
+
+Merging to `main` deploys the service, followed by the production canary.
+
+The TypeScript client is regenerated in this repository. Publish a client
+release before downstream consumers adopt its updated types. The hosted
+issuer can then forward scopes and lifetime after validating its own policy.
+[Hosted issuance tracking](https://github.com/wazootech/wazoo-api/issues/21)
+
 ## World identity
 
 Worlds API mints `w_<ULID>` IDs; clients provide display name and optional configuration, not a slug or ID. World responses expose the value as `id`, storage uses `world_id`, and every world-scoped route uses the same value as its `worldId` path parameter. There is no slug or legacy-identity fallback.
@@ -155,9 +174,8 @@ resources and uses your own `.dev.vars`; it needs no org credentials. See
 each receive the deployed values.
 
 Worlds API's control-plane DDL is defined in `src/lib/d1-schema.ts`. The
-`@wazootech/worlds-cloudflare` package owns data-plane tables, indexes, and schema
-compatibility checks. Schema initialization is not an in-place migration; any
-database reset remains a separately approved rollout action.
+`@wazootech/worlds-cloudflare` owns the data-plane tables, indexes, and schema
+compatibility checks. Database resets are separate rollout actions.
 
 ## Health checks
 
