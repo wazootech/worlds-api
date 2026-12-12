@@ -182,8 +182,8 @@ importers:
         specifier: ^0.5.18
         version: 0.5.18
       '@wazootech/worlds-cloudflare':
-        specifier: ^0.15.17
-        version: 0.15.17(@opentelemetry/api@1.9.1)(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.23.1)
+        specifier: ^0.15.18
+        version: 0.15.18(@opentelemetry/api@1.9.1)(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.23.1)
       '@wazootech/worlds-sdk':
         specifier: ^0.11.13
         version: 0.11.13(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)
@@ -1205,8 +1205,8 @@ packages:
     resolution: {integrity: sha512-vNcuaAERhMhYc/ZFOldbhE9PuIK1kTws6xProKwFfsFgZej9sYVOvpVblIb9Vp82wgWdeo99dHQDZaJDbdXBuA==}
     engines: {node: '>=22'}
 
-  '@wazootech/worlds-cloudflare@0.15.17':
-    resolution: {integrity: sha512-9WrQNCu4C7VOKsWcGvWzE+tCmrMypHYqRVMsxg71xOthe92x4RMJgte7zfO/R1yj/ijzuuvjqoFBYyjzAXNKdA==}
+  '@wazootech/worlds-cloudflare@0.15.18':
+    resolution: {integrity: sha512-MZrWBptdIE/3so99A4Btddi6rlHTvJ9b2ghyutqF6JLympY21FX6viAtqsasZiS21LNL9FTXAZIT+ZtyImpFZw==}
     engines: {node: '>=22.13'}
 
   '@wazootech/worlds-sdk@0.11.13':
@@ -3138,7 +3138,7 @@ snapshots:
 
   '@wazootech/worlds-client@0.8.5': {}
 
-  '@wazootech/worlds-cloudflare@0.15.17(@opentelemetry/api@1.9.1)(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.23.1)':
+  '@wazootech/worlds-cloudflare@0.15.18(@opentelemetry/api@1.9.1)(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.23.1)':
     dependencies:
       '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.23.1)
       '@langchain/textsplitters': 1.0.1(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.23.1))
