@@ -26,6 +26,92 @@
       }
     },
     "schemas": {
+      "SparqlUpdateResponse": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "warningCount": {
+            "type": "integer",
+            "description": "How many new results at sh:Warning or sh:Info the write added. It was written anyway. Omitted when there are none."
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShaclWarning"
+            },
+            "description": "The first 20 of those results, long texts shortened. Only for a key with data:read, because they can repeat stored facts."
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "additionalProperties": {
+          "nullable": true
+        },
+        "description": "What a SPARQL update answers. It can also carry vectorCleanup, when removing the vectors of deleted facts went wrong."
+      },
+      "ShaclWarning": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/ShaclViolation"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "severity": {
+                "type": "string",
+                "enum": [
+                  "Warning",
+                  "Info"
+                ],
+                "description": "The shape's sh:severity. Neither blocks a write."
+              }
+            },
+            "required": [
+              "severity"
+            ]
+          }
+        ]
+      },
+      "ShaclViolation": {
+        "type": "object",
+        "properties": {
+          "focusNode": {
+            "type": "string",
+            "description": "The node that breaks the shape."
+          },
+          "path": {
+            "type": "string",
+            "description": "The property that was checked."
+          },
+          "value": {
+            "type": "string",
+            "description": "The value to blame, when there is one."
+          },
+          "constraint": {
+            "type": "string",
+            "description": "The broken SHACL constraint, e.g. MinCount or Datatype."
+          },
+          "shape": {
+            "type": "string",
+            "description": "The broken shape. Omitted when the shape has no IRI."
+          },
+          "message": {
+            "type": "string",
+            "description": "The shape's sh:message, or a description of the constraint."
+          }
+        },
+        "required": [
+          "focusNode",
+          "constraint",
+          "message"
+        ]
+      },
       "WorldResource": {
         "type": "object",
         "properties": {
@@ -407,63 +493,6 @@
           "imported"
         ]
       },
-      "ShaclWarning": {
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/ShaclViolation"
-          },
-          {
-            "type": "object",
-            "properties": {
-              "severity": {
-                "type": "string",
-                "enum": [
-                  "Warning",
-                  "Info"
-                ],
-                "description": "The shape's sh:severity. Neither blocks a write."
-              }
-            },
-            "required": [
-              "severity"
-            ]
-          }
-        ]
-      },
-      "ShaclViolation": {
-        "type": "object",
-        "properties": {
-          "focusNode": {
-            "type": "string",
-            "description": "The node that breaks the shape."
-          },
-          "path": {
-            "type": "string",
-            "description": "The property that was checked."
-          },
-          "value": {
-            "type": "string",
-            "description": "The value to blame, when there is one."
-          },
-          "constraint": {
-            "type": "string",
-            "description": "The broken SHACL constraint, e.g. MinCount or Datatype."
-          },
-          "shape": {
-            "type": "string",
-            "description": "The broken shape. Omitted when the shape has no IRI."
-          },
-          "message": {
-            "type": "string",
-            "description": "The shape's sh:message, or a description of the constraint."
-          }
-        },
-        "required": [
-          "focusNode",
-          "constraint",
-          "message"
-        ]
-      },
       "ShaclFailureResponse": {
         "type": "object",
         "properties": {
@@ -785,35 +814,6 @@
           }
         },
         "description": "Include/exclude quad filters applied before ranking (SDK QuadFilter semantics)."
-      },
-      "SparqlUpdateResponse": {
-        "type": "object",
-        "properties": {
-          "ok": {
-            "type": "boolean",
-            "enum": [
-              true
-            ]
-          },
-          "warningCount": {
-            "type": "integer",
-            "description": "How many new results at sh:Warning or sh:Info the write added. It was written anyway. Omitted when there are none."
-          },
-          "warnings": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ShaclWarning"
-            },
-            "description": "The first 20 of those results, long texts shortened. Only for a key with data:read, because they can repeat stored facts."
-          }
-        },
-        "required": [
-          "ok"
-        ],
-        "additionalProperties": {
-          "nullable": true
-        },
-        "description": "What an update answers. It can also carry vectorCleanup, when removing the vectors of deleted facts went wrong."
       },
       "SparqlRequest": {
         "type": "object",
@@ -2459,18 +2459,11 @@
         },
         "responses": {
           "200": {
-            "description": "SPARQL query result: SPARQL JSON results for SELECT and ASK, or SparqlUpdateResponse for an update.",
+            "description": "SPARQL query result: SPARQL JSON results for SELECT and ASK, or an update's SparqlUpdateResponse (see components).",
             "content": {
               "application/json": {
                 "schema": {
-                  "anyOf": [
-                    {
-                      "$ref": "#/components/schemas/SparqlUpdateResponse"
-                    },
-                    {
-                      "nullable": true
-                    }
-                  ]
+                  "nullable": true
                 }
               }
             }

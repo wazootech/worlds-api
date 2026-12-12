@@ -8,16 +8,6 @@ import { EmbeddingFailureResponseSchema } from "../../lib/embeddings/failure";
 import { ERROR_CATALOG } from "../../lib/error-catalog";
 import { concurrentWriteResponses } from "../../lib/concurrent-writes";
 import { shaclFailureResponses } from "../../lib/shacl-failure";
-import { WarningFieldsSchema } from "../../lib/shacl-warnings";
-
-const SparqlUpdateResponseSchema = z
-  .object({ ok: z.literal(true) })
-  .extend(WarningFieldsSchema.shape)
-  .passthrough()
-  .openapi("SparqlUpdateResponse", {
-    description:
-      "What an update answers. It can also carry vectorCleanup, when removing the vectors of deleted facts went wrong.",
-  });
 
 export const sparqlNoWorldRoute = createRoute({
   method: "post",
@@ -63,10 +53,10 @@ export const sparqlWorldRoute = createRoute({
   responses: {
     200: {
       description:
-        "SPARQL query result: SPARQL JSON results for SELECT and ASK, or SparqlUpdateResponse for an update.",
+        "SPARQL query result: SPARQL JSON results for SELECT and ASK, or an update's SparqlUpdateResponse (see components).",
       content: {
         "application/json": {
-          schema: z.union([SparqlUpdateResponseSchema, z.any()]),
+          schema: z.any(),
         },
       },
     },

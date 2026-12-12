@@ -25,6 +25,20 @@ export const WarningFieldsSchema = z.object({
     }),
 });
 
+/**
+ * SparqlUpdateResponseSchema is what a SPARQL update answers. The route's 200
+ * stays untyped, since a query answers SPARQL JSON results; app.ts registers
+ * this as its own component.
+ */
+export const SparqlUpdateResponseSchema = z
+  .object({ ok: z.literal(true) })
+  .extend(WarningFieldsSchema.shape)
+  .passthrough()
+  .openapi("SparqlUpdateResponse", {
+    description:
+      "What a SPARQL update answers. It can also carry vectorCleanup, when removing the vectors of deleted facts went wrong.",
+  });
+
 /** warningFields reports a write's SHACL warnings; nothing when there are none. */
 export async function warningFields(
   c: Context,
