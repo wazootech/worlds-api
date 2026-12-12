@@ -56,6 +56,8 @@ export async function warningFields(
       severity: warning.severity ?? "Warning",
       focusNode: shorten(warning.focusNode),
       message: shorten(warning.message),
+      ...(warning.path !== undefined && { path: shorten(warning.path) }),
+      ...(warning.shape !== undefined && { shape: shorten(warning.shape) }),
       ...(warning.value !== undefined && { value: shorten(warning.value) }),
     })),
   };

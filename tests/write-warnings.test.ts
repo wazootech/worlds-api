@@ -71,12 +71,15 @@ describe("import warnings", () => {
     const { severity: _, ...bare } = warning;
     const long = "x".repeat(600);
     const body = await importReporting({
-      warnings: [{ ...bare, message: long, value: long }],
+      warnings: [
+        { ...bare, message: long, value: long, path: long, shape: long },
+      ],
     });
-    const [listed] = body.warnings as (typeof warning & { value: string })[];
+    const [listed] = body.warnings as Record<string, string>[];
     expect(listed.severity).toBe("Warning");
-    expect(listed.message).toBe(`${"x".repeat(500)}…`);
-    expect(listed.value).toBe(`${"x".repeat(500)}…`);
+    for (const field of ["message", "value", "path", "shape"]) {
+      expect(listed[field]).toBe(`${"x".repeat(500)}…`);
+    }
   });
 
   it("lists at most 20, and counts them all", async () => {
