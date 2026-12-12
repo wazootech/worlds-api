@@ -109,6 +109,9 @@ export type ErrorResponse = {
     };
 };
 
+/**
+ * Flat create body, e.g. {"displayName":"hello"}. Unknown top-level keys, including the control-plane "world" wrapper, are rejected. An empty object is valid; omitted displayName defaults to the generated world ID.
+ */
 export type CreateWorldRequest = {
     /**
      * User-facing display name for the new world.
