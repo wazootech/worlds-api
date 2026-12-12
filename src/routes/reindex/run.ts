@@ -69,7 +69,9 @@ export async function runReindex(
       nextCursor: string | null,
     ) => {
       try {
-        await setWorldState(env, worldId, next, ref.embeddingModel, nextCursor);
+        await setWorldState(env, worldId, next, ref.embeddingModel, {
+          cursor: nextCursor,
+        });
       } catch {
         console.warn("embedding state not recorded after reindex", {
           worldId,

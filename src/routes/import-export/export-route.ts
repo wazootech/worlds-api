@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
+  ErrorResponseSchema,
   ExportQuadsResponseSchema,
   exportQuery,
   worldIdParam,
@@ -36,9 +37,7 @@ export const exportRoute = createRoute({
       description: "Bad request",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },

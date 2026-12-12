@@ -43,4 +43,7 @@ export type {
   WorldEmbeddingStateValue,
   WorldState,
 } from "./store/world-state";
-export { loadEmbeddingStatuses } from "./store/statuses";
+export {
+  loadEmbeddingStatuses,
+  type WorldEmbeddingStatus,
+} from "./store/statuses";

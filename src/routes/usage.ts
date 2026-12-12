@@ -1,15 +1,21 @@
+import { respondError } from "../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../env";
-import { authorize, SCOPE_DATA_READ, unauthorized } from "../lib/auth";
+import {
+  authorize,
+  forbidden,
+  SCOPE_DATA_READ,
+  unauthorized,
+} from "../lib/auth";
 import { getDb } from "../lib/db";
 import { respond } from "../lib/respond";
 import { readUsage, usageWindow } from "../lib/world-usage";
-import { forbidden } from "./namespace-budget/shared";
 import { namespaceUsageRoute, worldUsageRoute } from "./usage/routes";
 import { requireWorldAccess, resolveWorldRow } from "./worlds/shared";
 
 const badWindow = (message: string) => ({
-  error: { code: "INVALID_ARGUMENT", message },
+  code: "INVALID_ARGUMENT" as const,
+  message,
 });
 
 export function registerUsageRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
@@ -25,17 +31,13 @@ export function registerUsageRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
       (await resolveWorldRow(getDb(env), worldId)) ??
       (auth.admin ? await resolveWorldRow(getDb(env), worldId, true) : null);
     if (!row) {
-      return respond(
-        c,
-        { error: { code: "NOT_FOUND", message: "World not found" } },
-        404,
-      );
+      return respondError(c, { code: "NOT_FOUND", message: "World not found" });
     }
     const accessErr = requireWorldAccess(auth, row, worldId, SCOPE_DATA_READ);
     if (accessErr) return accessErr;
 
     const window = usageWindow(c.req.valid("query"));
-    if (typeof window === "string") return respond(c, badWindow(window), 400);
+    if (typeof window === "string") return respondError(c, badWindow(window));
     return respond(c, {
       worldId,
       ...(await readUsage(env, { worldId }, window)),
@@ -45,11 +47,11 @@ export function registerUsageRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
   app.openapi(namespaceUsageRoute, async (c) => {
     const env = c.env as unknown as Env;
     const auth = await authorize(c.req.raw, env);
-    if (!auth.admin) return respond(c, forbidden(), 403);
+    if (!auth.admin) return forbidden("Admin key required");
 
     const namespace = c.req.param("namespace");
     const window = usageWindow(c.req.valid("query"));
-    if (typeof window === "string") return respond(c, badWindow(window), 400);
+    if (typeof window === "string") return respondError(c, badWindow(window));
     return respond(c, {
       namespace,
       ...(await readUsage(env, { namespace }, window)),

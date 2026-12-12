@@ -1,6 +1,7 @@
+import { respondError } from "../error-response";
+import { ErrorRetryableSchema } from "../schemas";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
-import { respond } from "../respond";
 import { EmbeddingError, type EmbeddingErrorCode } from "./errors";
 
 /**
@@ -48,9 +49,10 @@ export const EmbeddingFailureResponseSchema = z
     error: z.object({
       code: z.literal("EMBEDDING_FAILED").openapi({
         description:
-          "The embedding service failed or returned unusable vectors. Nothing was written; retrying the same request is safe.",
+          "The embedding service failed or returned unusable vectors. Use retryable and reason to decide when to retry.",
       }),
       message: z.string(),
+      retryable: ErrorRetryableSchema,
       reason: z.enum(EMBEDDING_FAILURE_REASONS).openapi({
         description:
           "Class of the embedding failure (never provider text): no_credential, auth, rate_limited, timeout, provider_error, bad_request, or bad_response (including vectors of the wrong length).",
@@ -66,26 +68,20 @@ export const EmbeddingFailureResponseSchema = z
  */
 export function embeddingFailureResponse(c: Context, f: EmbeddingFailure) {
   if (f.reason === "budget_exceeded") {
-    return respond(
-      c,
-      {
-        error: {
-          code: "EMBEDDING_BUDGET_EXCEEDED",
-          message: "The daily embedding budget for this namespace is used up",
-        },
-      },
-      429,
-    );
+    return respondError(c, {
+      code: "EMBEDDING_BUDGET_EXCEEDED",
+      message: "The daily embedding budget for this namespace is used up",
+    });
   }
-  return respond(
+  return respondError(
     c,
     {
-      error: {
-        code: "EMBEDDING_FAILED",
-        message: `The embedding service failed (${f.reason}); nothing was written. Retry later.`,
-        reason: f.reason,
-      },
+      code: "EMBEDDING_FAILED",
+      message: `The embedding service failed (${f.reason}); nothing was written. Retry later.`,
+      reason: f.reason,
     },
-    502,
+    f.reason === "rate_limited" ||
+      f.reason === "timeout" ||
+      f.reason === "provider_error",
   );
 }

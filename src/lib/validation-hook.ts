@@ -1,3 +1,4 @@
+import { respondError } from "./error-response";
 import type { Hook } from "@hono/zod-openapi";
 import type { Env } from "../env";
 
@@ -28,13 +29,8 @@ export const validationHook: Hook<
   unknown
 > = (result, c) => {
   if (result.success) return;
-  return c.json(
-    {
-      error: {
-        code: "INVALID_ARGUMENT",
-        message: describeIssues(result.error.issues),
-      },
-    },
-    400,
-  );
+  return respondError(c, {
+    code: "INVALID_ARGUMENT",
+    message: describeIssues(result.error.issues),
+  });
 };

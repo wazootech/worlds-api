@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import { execute, getDb, now } from "../../lib/db";
@@ -15,11 +16,10 @@ export function registerNamespaceDelete(app: OpenAPIHono<{ Bindings: Env }>) {
     const env = c.env as unknown as Env;
     const auth = await authorize(c.req.raw, env);
     if (!auth.admin) {
-      return respond(
-        c,
-        { error: { code: "FORBIDDEN", message: "Admin key required" } },
-        403,
-      );
+      return respondError(c, {
+        code: "FORBIDDEN",
+        message: "Admin key required",
+      });
     }
 
     const namespace = c.req.param("namespace");
@@ -90,11 +90,10 @@ export function registerPurge(app: OpenAPIHono<{ Bindings: Env }>) {
     const env = c.env as unknown as Env;
     const auth = await authorize(c.req.raw, env);
     if (!auth.admin) {
-      return respond(
-        c,
-        { error: { code: "FORBIDDEN", message: "Admin key required" } },
-        403,
-      );
+      return respondError(c, {
+        code: "FORBIDDEN",
+        message: "Admin key required",
+      });
     }
     const result = await runPurgeSweep(env);
     return respond(c, result);

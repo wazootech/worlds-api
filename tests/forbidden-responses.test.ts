@@ -81,7 +81,7 @@ describe("authenticated FORBIDDEN responses", () => {
 
     expect(res.status).toBe(403);
     expect(await res.json()).toEqual({
-      error: { code: "FORBIDDEN", message: failure.message },
+      error: { code: "FORBIDDEN", retryable: false, message: failure.message },
     });
     expect(getWorldSdkMock).not.toHaveBeenCalled();
   });
@@ -102,7 +102,11 @@ describe("authenticated FORBIDDEN responses", () => {
       );
       expect(res?.status).toBe(403);
       expect(await res?.json()).toEqual({
-        error: { code: "FORBIDDEN", message: failure.message },
+        error: {
+          code: "FORBIDDEN",
+          retryable: false,
+          message: failure.message,
+        },
       });
     },
   );
@@ -116,7 +120,11 @@ describe("authenticated FORBIDDEN responses", () => {
     );
     expect(res?.status).toBe(401);
     expect(await res?.json()).toEqual({
-      error: { code: "UNAUTHORIZED", message: "Missing or invalid API key" },
+      error: {
+        code: "UNAUTHORIZED",
+        retryable: false,
+        message: "Missing or invalid API key",
+      },
     });
   });
 
@@ -138,7 +146,11 @@ describe("authenticated FORBIDDEN responses", () => {
     );
     expect(res?.status).toBe(401);
     expect(await res?.json()).toEqual({
-      error: { code: "UNAUTHORIZED", message: "Missing or invalid API key" },
+      error: {
+        code: "UNAUTHORIZED",
+        retryable: false,
+        message: "Missing or invalid API key",
+      },
     });
   });
 
@@ -170,7 +182,11 @@ describe("authenticated FORBIDDEN responses", () => {
 
       expect(res.status).toBe(401);
       expect(await res.json()).toEqual({
-        error: { code: "UNAUTHORIZED", message: "Missing or invalid API key" },
+        error: {
+          code: "UNAUTHORIZED",
+          retryable: false,
+          message: "Missing or invalid API key",
+        },
       });
       expect(resolveWorldDatabaseMock).not.toHaveBeenCalled();
       expect(getWorldSdkMock).not.toHaveBeenCalled();

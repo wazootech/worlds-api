@@ -1,5 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import {
+  ErrorResponseSchema,
   ApiKeyCreateRequestSchema,
   ApiKeyCreateResponseSchema,
   ApiKeyResourceSchema,
@@ -36,9 +37,7 @@ export const createApiKeyRoute = createRoute({
       description: "Bad request",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },
@@ -46,9 +45,7 @@ export const createApiKeyRoute = createRoute({
       description: "Forbidden",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },
@@ -79,9 +76,7 @@ export const listApiKeysRoute = createRoute({
       description: "Forbidden",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },
@@ -104,9 +99,7 @@ export const deleteApiKeyRoute = createRoute({
       description: "Forbidden",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },
@@ -114,9 +107,7 @@ export const deleteApiKeyRoute = createRoute({
       description: "Not found",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },

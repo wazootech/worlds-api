@@ -270,6 +270,7 @@ describe("world lifecycle", () => {
     expect(await res.json()).toEqual({
       error: {
         code: "FORBIDDEN",
+        retryable: false,
         message: "This API key belongs to a different namespace",
       },
     });

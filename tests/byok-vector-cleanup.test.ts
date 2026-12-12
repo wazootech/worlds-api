@@ -95,7 +95,16 @@ describe("vectors do not outlive deleted triples", () => {
       { method: "DELETE" },
     );
     expect(revoke.status).toBe(204);
-    expect((await getWorldState(env, WORLD_A))?.state).toBe("stale");
+    expect(await getWorldState(env, WORLD_A)).toMatchObject({
+      state: "stale",
+      stale_reason: "credential_revoked",
+    });
+    const withoutCredential = await http(env, "w-token", `/worlds/${WORLD_A}`);
+    const withoutCredentialBody = await withoutCredential.json();
+    expect(withoutCredentialBody).toMatchObject({
+      embeddingStatus: "no_credential",
+    });
+    expect(withoutCredentialBody).not.toHaveProperty("embeddingStatusReason");
 
     // Triples are deleted while there is no embedder. Cleanup must not depend
     // on one: it is gated on the Vectorize binding.
@@ -117,7 +126,11 @@ describe("vectors do not outlive deleted triples", () => {
     );
     expect(put.status).toBe(200);
     clearSdkCache();
-    expect((await getWorldState(env, WORLD_A))?.state).toBe("stale");
+    const world = await http(env, "w-token", `/worlds/${WORLD_A}`);
+    expect(await world.json()).toMatchObject({
+      embeddingStatus: "stale",
+      embeddingStatusReason: "credential_revoked",
+    });
 
     const found = await search(env, WORLD_A, "quokka bamboo shoots");
     expect(found.mode).toBe("keyword");
@@ -147,7 +160,16 @@ describe("vectors do not outlive deleted triples", () => {
     expect(body.vectorCleanup.errors.join()).toContain("delete");
     // Fail safe: the vector is still there but the world no longer serves it.
     expect(vectorize.texts(WORLD_A)).toContain(REMOVED);
-    expect((await getWorldState(env, WORLD_A))?.state).toBe("stale");
+    expect(await getWorldState(env, WORLD_A)).toMatchObject({
+      state: "stale",
+      stale_reason: "cleanup_failed",
+      reindex_cursor: null,
+    });
+    const world = await http(env, "w-token", `/worlds/${WORLD_A}`);
+    expect(await world.json()).toMatchObject({
+      embeddingStatus: "stale",
+      embeddingStatusReason: "cleanup_failed",
+    });
     clearSdkCache();
     const found = await search(env, WORLD_A, "quokka bamboo");
     expect(found.mode).toBe("keyword");
@@ -160,6 +182,14 @@ describe("vectors do not outlive deleted triples", () => {
       method: "POST",
     });
     expect(retry.status).toBe(200);
+    expect(await getWorldState(env, WORLD_A)).toMatchObject({
+      state: "partial",
+      stale_reason: "cleanup_failed",
+    });
+    const partial = await http(env, "w-token", `/worlds/${WORLD_A}`);
+    const partialBody = await partial.json();
+    expect(partialBody).toMatchObject({ embeddingStatus: "partial" });
+    expect(partialBody).not.toHaveProperty("embeddingStatusReason");
     expect(vectorize.texts(WORLD_A)).toEqual([KEPT]);
     expect(chunkRows(WORLD_A).map((r) => r.value)).toEqual([KEPT]);
   });

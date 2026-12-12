@@ -80,6 +80,7 @@ describe("POST /worlds request shape", () => {
     expect(await readJson<ErrorBody>(res)).toEqual({
       error: {
         code: "FORBIDDEN",
+        retryable: false,
         message: "A namespace-scoped API key is required to create a world",
       },
     });

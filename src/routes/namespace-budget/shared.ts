@@ -70,7 +70,3 @@ export async function describeBudget(env: Env, namespace: string) {
     day: new Date().toISOString().slice(0, 10),
   };
 }
-
-export const forbidden = () => ({
-  error: { code: "FORBIDDEN", message: "Admin key required" },
-});

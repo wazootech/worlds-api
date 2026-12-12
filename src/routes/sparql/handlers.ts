@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import {
@@ -11,7 +12,6 @@ import { sparqlMaxQueryLength } from "../../lib/abuse";
 import { writeProvenance } from "../../lib/provenance";
 import { getWorldSdk, resolveWorldDatabase } from "../../lib/world-db";
 import { countWorldUsage } from "../../lib/world-usage";
-import { respond } from "../../lib/respond";
 import { writeBudgetRefusal } from "../../lib/write-budget";
 import { executeSparql } from "./execute";
 import { classifySparql } from "./helpers";
@@ -19,16 +19,10 @@ import { sparqlNoWorldRoute, sparqlWorldRoute } from "./routes";
 
 export function registerSparqlNoWorld(app: OpenAPIHono<{ Bindings: Env }>) {
   app.openapi(sparqlNoWorldRoute, async (c) => {
-    return respond(
-      c,
-      {
-        error: {
-          code: "INVALID_ARGUMENT",
-          message: "Use /worlds/:worldId/sparql to query one World",
-        },
-      },
-      400,
-    );
+    return respondError(c, {
+      code: "INVALID_ARGUMENT",
+      message: "Use /worlds/:worldId/sparql to query one World",
+    });
   });
 }
 
@@ -43,16 +37,10 @@ export function registerSparqlWorld(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const ref = await resolveWorldDatabase(env, worldId);
     if (!ref) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "NOT_FOUND",
-            message: "World database not found",
-          },
-        },
-        404,
-      );
+      return respondError(c, {
+        code: "NOT_FOUND",
+        message: "World database not found",
+      });
     }
 
     // Namespace and world first, so a foreign key learns nothing about the
@@ -61,27 +49,18 @@ export function registerSparqlWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     if (ownerErr) return ownerErr;
 
     if (!body.query) {
-      return respond(
-        c,
-        {
-          error: { code: "INVALID_ARGUMENT", message: "query is required" },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "INVALID_ARGUMENT",
+        message: "query is required",
+      });
     }
 
     const maxQueryLength = sparqlMaxQueryLength(env);
     if (body.query.length > maxQueryLength) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "QUERY_TOO_LARGE",
-            message: `SPARQL query exceeds the ${maxQueryLength} character limit`,
-          },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "QUERY_TOO_LARGE",
+        message: `SPARQL query exceeds the ${maxQueryLength} character limit`,
+      });
     }
 
     // Classify before authorizing: an update mutates the world, so it needs
@@ -91,17 +70,11 @@ export function registerSparqlWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     try {
       isUpdate = classifySparql(body.query) === "update";
     } catch (error) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "INVALID_ARGUMENT",
-            message:
-              error instanceof Error ? error.message : "Invalid SPARQL query",
-          },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "INVALID_ARGUMENT",
+        message:
+          error instanceof Error ? error.message : "Invalid SPARQL query",
+      });
     }
 
     const accessErr = requireAccess(
@@ -117,7 +90,7 @@ export function registerSparqlWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       ? await writeBudgetRefusal(env, ref.namespace)
       : null;
     if (refusal) {
-      return respond(c, refusal, 429);
+      return respondError(c, refusal.error);
     }
 
     const client = await getWorldSdk(env, ref);

@@ -259,10 +259,11 @@ describe("POST /worlds/:worldId/sparql endpoint", () => {
       const sparql = vi.fn().mockRejectedValue(timeout);
       getWorldSdkMock.mockResolvedValue({ sparql } as never);
       const res = await request({ query: "SELECT * WHERE { ?s ?p ?o }" });
-      expect(res.status).toBe(400);
+      expect(res.status).toBe(504);
       const body = await readJson<ErrorBody>(res);
       expect(body.error).toEqual({
         code: "QUERY_TIMEOUT",
+        retryable: false,
         message: "SPARQL query timed out",
       });
     },

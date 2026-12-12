@@ -91,6 +91,8 @@ were never explicitly resolved. This section resolves them:
 - Liveness: `/health`
 - Readiness: `/ready`
 
+For error codes and retry guidance, see the [error reference](docs/errors.md).
+
 ## World identity
 
 Worlds API mints `w_<ULID>` IDs; clients provide display name and optional configuration, not a slug or ID. World responses expose the value as `id`, storage uses `world_id`, and every world-scoped route uses the same value as its `worldId` path parameter. There is no slug or legacy-identity fallback.

@@ -1,3 +1,4 @@
+import { respondError } from "../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../env";
 import { authorize, requireAccess, unauthorized } from "../lib/auth";
@@ -19,16 +20,10 @@ export function registerSearchRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const ref = await resolveWorldDatabase(env, worldId);
     if (!ref) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "NOT_FOUND",
-            message: "World database not found",
-          },
-        },
-        404,
-      );
+      return respondError(c, {
+        code: "NOT_FOUND",
+        message: "World database not found",
+      });
     }
 
     const accessErr = requireAccess(
@@ -41,16 +36,10 @@ export function registerSearchRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
     countWorldUsage(c, worldId, { requests: 1 });
 
     if (!body.query) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "INVALID_ARGUMENT",
-            message: "query is required",
-          },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "INVALID_ARGUMENT",
+        message: "query is required",
+      });
     }
 
     const limit = body.limit;

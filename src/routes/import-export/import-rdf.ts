@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { Context } from "hono";
 import { parseTurtleQuads } from "@wazootech/sparql-engine";
 import { materializeImportQuads } from "@wazootech/worlds-sdk/quad-store";
@@ -21,30 +22,18 @@ export async function importRdf(
   try {
     count = parseTurtleQuads(data).length;
   } catch (error) {
-    return respond(
-      c,
-      {
-        error: {
-          code: "INVALID_ARGUMENT",
-          message: `Could not parse ${mediaType}: ${
-            error instanceof Error ? error.message : String(error)
-          }`,
-        },
-      },
-      400,
-    );
+    return respondError(c, {
+      code: "INVALID_ARGUMENT",
+      message: `Could not parse ${mediaType}: ${
+        error instanceof Error ? error.message : String(error)
+      }`,
+    });
   }
   if (count > quadsCap) {
-    return respond(
-      c,
-      {
-        error: {
-          code: "PAYLOAD_TOO_LARGE",
-          message: `Import exceeds the ${quadsCap} quad limit per request`,
-        },
-      },
-      413,
-    );
+    return respondError(c, {
+      code: "PAYLOAD_TOO_LARGE",
+      message: `Import exceeds the ${quadsCap} quad limit per request`,
+    });
   }
   // Labels blank nodes per document. Only after the cap, so that a refused
   // import costs one parse.
@@ -62,18 +51,12 @@ export async function importRdf(
 }
 
 export function unsupportedContentType(c: Context, contentType: string) {
-  return respond(
-    c,
-    {
-      error: {
-        code: "UNSUPPORTED_CONTENT_TYPE",
-        message: `Content type '${contentType}' is not supported. Use ${[
-          ...RDF_IMPORT_CONTENT_TYPES,
-          "application/json",
-          "text/plain",
-        ].join(", ")}.`,
-      },
-    },
-    400,
-  );
+  return respondError(c, {
+    code: "UNSUPPORTED_CONTENT_TYPE",
+    message: `Content type '${contentType}' is not supported. Use ${[
+      ...RDF_IMPORT_CONTENT_TYPES,
+      "application/json",
+      "text/plain",
+    ].join(", ")}.`,
+  });
 }

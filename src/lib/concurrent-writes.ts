@@ -1,5 +1,5 @@
+import { respondError } from "./error-response";
 import type { Context } from "hono";
-import { respond } from "./respond";
 import { ErrorResponseSchema } from "./schemas";
 
 /**
@@ -21,15 +21,9 @@ export const concurrentWriteResponses = {
 
 /** Answers a write that gave up. Nothing was written. */
 export function concurrentWriteResponse(c: Context) {
-  return respond(
-    c,
-    {
-      error: {
-        code: "CONCURRENT_WRITES",
-        message:
-          "Other writes kept changing this world. Nothing was written. Try again.",
-      },
-    },
-    409,
-  );
+  return respondError(c, {
+    code: "CONCURRENT_WRITES",
+    message:
+      "Other writes kept changing this world. Nothing was written. Try again.",
+  });
 }

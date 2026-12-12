@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { worldIdParam } from "../../lib/schemas";
+import { ErrorResponseSchema, worldIdParam } from "../../lib/schemas";
 import { EmbeddingFailureResponseSchema } from "../../lib/embeddings/failure";
 import { VectorSyncSchema } from "./vector-sync";
 
@@ -46,9 +46,7 @@ export const reindexRoute = createRoute({
         "The namespace's daily embedding budget is exhausted (EMBEDDING_BUDGET_EXCEEDED), before or during the run. The world is not marked ready and a windowed pass keeps its cursor.",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },
@@ -63,9 +61,7 @@ export const reindexRoute = createRoute({
       description: "World database not found",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },
@@ -73,9 +69,7 @@ export const reindexRoute = createRoute({
       description: "Reindex failed",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },

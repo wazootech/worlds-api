@@ -106,7 +106,7 @@ async function expectBusy(res: Response) {
   expect(res.status).toBe(503);
   expect(res.headers.get("Retry-After")).toBe("1");
   const { error } = await readJson<ErrorBody>(res);
-  expect(error.code).toBe("SERVER_BUSY");
+  expect(error).toMatchObject({ code: "SERVER_BUSY", retryable: true });
   expect(error.message).toMatch(/busy/);
   expect(error.message).toMatch(/try again/i);
 }
@@ -186,8 +186,10 @@ describe("SPARQL requests running at once", () => {
     await gate.arrived(1);
     await new Promise((resolve) => setTimeout(resolve, 20));
     gate.open();
-    const { error } = await readJson<ErrorBody>(await slow);
-    expect(error.code).toBe("QUERY_TIMEOUT");
+    const response = await slow;
+    expect(response.status).toBe(504);
+    const { error } = await readJson<ErrorBody>(response);
+    expect(error).toMatchObject({ code: "QUERY_TIMEOUT", retryable: false });
     await expectFree(gate.env());
   });
 

@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import { execute, getDb, now, queryOne } from "../../lib/db";
@@ -22,11 +23,7 @@ export function registerDeleteWorld(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const row = await resolveWorldRow(db, worldId);
     if (!row) {
-      return respond(
-        c,
-        { error: { code: "NOT_FOUND", message: "World not found" } },
-        404,
-      );
+      return respondError(c, { code: "NOT_FOUND", message: "World not found" });
     }
     const worldAccess = requireWorldAccess(
       auth,
@@ -58,11 +55,10 @@ export function registerUndeleteWorld(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const row = await resolveWorldRow(db, worldId, true);
     if (!row) {
-      return respond(
-        c,
-        { error: { code: "NOT_FOUND", message: "Deleted world not found" } },
-        404,
-      );
+      return respondError(c, {
+        code: "NOT_FOUND",
+        message: "Deleted world not found",
+      });
     }
     const worldAccess = requireWorldAccess(
       auth,
@@ -73,16 +69,10 @@ export function registerUndeleteWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     if (worldAccess) return worldAccess;
 
     if (row.expire_time && row.expire_time < now()) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "WORLD_RESTORE_BLOCKED",
-            message: "World has expired and cannot be restored",
-          },
-        },
-        409,
-      );
+      return respondError(c, {
+        code: "WORLD_RESTORE_BLOCKED",
+        message: "World has expired and cannot be restored",
+      });
     }
 
     const ts = now();

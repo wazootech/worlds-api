@@ -3,22 +3,29 @@ import {
   EMBEDDING_MODEL_IDS,
   EMBEDDING_PROVIDER_IDS,
   EMBEDDING_STATUSES,
+  EMBEDDING_STATUS_REASONS,
 } from "./embeddings/catalog";
+import { ERROR_CODES } from "./error-catalog";
 import { INFERENCE_LIMITS } from "./inference";
 
 /** `w_` + lowercase Crockford base32 ULID; the first char caps the 48-bit time. */
 export const WORLD_ID_PATTERN = /^w_[0-7][0-9a-hjkmnp-tv-z]{25}$/;
 
+export const ErrorRetryableSchema = z.boolean().optional().openapi({
+  description:
+    "Whether resending this request with bounded backoff may succeed. Honor Retry-After when present.",
+});
+
 export const ErrorResponseSchema = z
   .object({
     error: z.object({
-      code: z.string().openapi({
-        description:
-          "Machine-readable error code, e.g. NOT_FOUND, INVALID_ARGUMENT, RATE_LIMITED.",
-      }),
+      code: z
+        .enum(ERROR_CODES)
+        .openapi({ description: "Machine-readable error code." }),
       message: z.string().openapi({
         description: "Human-readable error message describing what went wrong.",
       }),
+      retryable: ErrorRetryableSchema,
     }),
   })
   .openapi("ErrorResponse");
@@ -68,8 +75,14 @@ export const WorldResourceSchema = z
     }),
     embeddingStatus: z.enum(EMBEDDING_STATUSES).openapi({
       description:
-        "Whether vector search is usable for this world. unconfigured: embeddings are not enabled or the model is not allowlisted. no_credential: the namespace has no active embedding credential for the provider of this world's model. invalid: the provider rejected the namespace credential. stale: vectors are not built for the current model; search is keyword-only until POST /worlds/{worldId}/reindex. partial: some vectors failed to sync; hybrid search covers what exists. ready: vectors are current.",
+        "Whether vector search is usable for this world. unconfigured: embeddings are not enabled or the model is not allowlisted. no_credential: the namespace has no active embedding credential for the provider of this world's model. invalid: the provider rejected the namespace credential. stale: vectors are not current; search is keyword-only until POST /worlds/{worldId}/reindex. partial: some vectors failed to sync; hybrid search covers what exists. ready: vectors are current.",
     }),
+    embeddingStatusReason: z
+      .enum(EMBEDDING_STATUS_REASONS)
+      .optional()
+      .openapi({
+        description: `Recorded cause when embeddingStatus is stale: ${EMBEDDING_STATUS_REASONS.MODEL_CHANGED} when the embedding model changed, ${EMBEDDING_STATUS_REASONS.CREDENTIAL_REVOKED} when its provider key was revoked, or ${EMBEDDING_STATUS_REASONS.CLEANUP_FAILED} when vector cleanup after a delete failed or was incomplete. Omitted when the cause is unknown or the status is not stale.`,
+      }),
     chunkSize: z.number().int().openapi({
       description:
         "Maximum number of RDF quads per chunk when indexing for vector search.",

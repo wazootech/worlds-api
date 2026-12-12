@@ -34,8 +34,8 @@ describe("validation failures use ErrorResponse", () => {
     const body = (await res.json()) as Record<string, unknown>;
     expect(Object.keys(body)).toEqual(["error"]);
     const error = body.error as Record<string, unknown>;
-    expect(Object.keys(error).sort()).toEqual(["code", "message"]);
-    expect(error.code).toBe("INVALID_ARGUMENT");
+    expect(Object.keys(error).sort()).toEqual(["code", "message", "retryable"]);
+    expect(error).toMatchObject({ code: "INVALID_ARGUMENT", retryable: false });
     expect(error.message).toEqual(expect.stringContaining(prefix));
     expect(() => JSON.parse(error.message as string)).toThrow();
   });

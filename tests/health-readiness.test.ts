@@ -48,6 +48,7 @@ const schema = {
     { name: "model", pk: 0 },
     { name: "update_time", pk: 0 },
     { name: "reindex_cursor", pk: 0 },
+    { name: "stale_reason", pk: 0 },
   ],
   world_inference: [
     { name: "world_id", pk: 1 },
@@ -142,6 +143,8 @@ describe("GET /ready", () => {
     expect(res.status).toBe(503);
     await expect(res.json()).resolves.toEqual({
       status: "degraded",
+      code: "SERVICE_UNAVAILABLE",
+      retryable: true,
       gitSha,
       error: "D1 unavailable",
     });
@@ -165,6 +168,8 @@ describe("GET /ready", () => {
     expect(res.status).toBe(503);
     await expect(res.json()).resolves.toMatchObject({
       status: "not_ready",
+      code: "SERVICE_UNAVAILABLE",
+      retryable: true,
       error: expect.stringMatching(/world_id must be NOT NULL/),
     });
   });
@@ -180,6 +185,8 @@ describe("GET /ready", () => {
     expect(res.status).toBe(503);
     await expect(res.json()).resolves.toMatchObject({
       status: "not_ready",
+      code: "SERVICE_UNAVAILABLE",
+      retryable: true,
       error: expect.stringMatching(/missing columns: world_id/),
     });
   });
@@ -193,6 +200,8 @@ describe("GET /ready", () => {
     expect(res.status).toBe(503);
     await expect(res.json()).resolves.toMatchObject({
       status: "not_ready",
+      code: "SERVICE_UNAVAILABLE",
+      retryable: true,
       error: "schema DDL rejected",
     });
     expect(log).toHaveBeenCalledOnce();

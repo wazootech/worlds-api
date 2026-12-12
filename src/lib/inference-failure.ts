@@ -1,5 +1,5 @@
+import { respondError } from "./error-response";
 import type { Context } from "hono";
-import { respond } from "./respond";
 
 type InferenceSizeGuard = Error & { name: "InferenceSizeGuardError" };
 
@@ -16,9 +16,8 @@ export function isInferenceSizeGuard(
 
 /** Answers a request that inference refused. Nothing was written. */
 export function inferenceFailureResponse(c: Context, error: Error) {
-  return respond(
-    c,
-    { error: { code: "INFERENCE_SIZE_GUARD", message: error.message } },
-    422,
-  );
+  return respondError(c, {
+    code: "INFERENCE_SIZE_GUARD",
+    message: error.message,
+  });
 }

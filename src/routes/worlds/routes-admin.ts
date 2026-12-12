@@ -1,3 +1,4 @@
+import { ErrorResponseSchema } from "../../lib/schemas";
 import { createRoute, z } from "@hono/zod-openapi";
 
 export const VectorCleanupSchema = z
@@ -50,9 +51,7 @@ export const namespaceDeleteRoute = createRoute({
       description: "Forbidden",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },
@@ -85,9 +84,7 @@ export const purgeRoute = createRoute({
       description: "Forbidden",
       content: {
         "application/json": {
-          schema: z.object({
-            error: z.object({ code: z.string(), message: z.string() }),
-          }),
+          schema: ErrorResponseSchema,
         },
       },
     },

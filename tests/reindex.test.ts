@@ -98,6 +98,7 @@ describe("POST /worlds/:worldId/reindex endpoint", () => {
     await expect(res.json()).resolves.toEqual({
       error: {
         code: "INTERNAL",
+        retryable: false,
         message: "Configured Worlds SDK does not support reindexing",
       },
     });
@@ -120,7 +121,11 @@ describe("POST /worlds/:worldId/reindex endpoint", () => {
 
     expect(res.status).toBe(500);
     await expect(res.json()).resolves.toEqual({
-      error: { code: "INTERNAL", message: "index build failed" },
+      error: {
+        code: "INTERNAL",
+        retryable: false,
+        message: "index build failed",
+      },
     });
     expect(mocks.reindex).toHaveBeenCalledOnce();
     expect(clearSdkCacheForWorldMock).toHaveBeenCalledWith(worldId);

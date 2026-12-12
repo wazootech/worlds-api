@@ -1,3 +1,5 @@
+import { ERROR_CATALOG } from "./error-catalog";
+import { probeError, respondError } from "./error-response";
 import type {
   Context,
   ErrorHandler,
@@ -51,15 +53,10 @@ export const rateLimitMiddleware: MiddlewareHandler<AppEnv> = async (
   const decision = checkRateLimit(`key:${key}`, c.env as unknown as Env);
   if (!decision.allowed) {
     c.header("Retry-After", String(decision.retryAfterSeconds));
-    return c.json(
-      {
-        error: {
-          code: "RATE_LIMITED",
-          message: `Too many requests. Retry after ${decision.retryAfterSeconds} second(s).`,
-        },
-      },
-      429,
-    );
+    return respondError(c, {
+      code: "RATE_LIMITED",
+      message: `Too many requests. Retry after ${decision.retryAfterSeconds} second(s).`,
+    });
   }
   return next();
 };
@@ -84,35 +81,25 @@ export const onAppError: ErrorHandler<AppEnv> = (err, c) => {
       (message.includes("Unexpected end of JSON") ||
         message.includes("Malformed JSON in request body")))
   ) {
-    return c.json(
-      {
-        error: {
-          code: "INVALID_ARGUMENT",
-          message: "Invalid JSON body",
-        },
-      },
-      400,
-    );
+    return respondError(c, {
+      code: "INVALID_ARGUMENT",
+      message: "Invalid JSON body",
+    });
   }
   // A write route whose embedder threw (outage, wrong-length vectors): the
-  // SDK wrote nothing, so answer a typed, retryable 502/429, not a bare 500.
+  // SDK wrote nothing, so answer with its typed embedding error.
   const embedding = embeddingFailureOf(err);
   if (embedding) return embeddingFailureResponse(c, embedding);
-  return c.json(
-    {
-      error: {
-        code: "INTERNAL",
-        message: err instanceof Error ? err.message : "Internal server error",
-      },
-    },
-    500,
-  );
+  return respondError(c, {
+    code: "INTERNAL",
+    message: err instanceof Error ? err.message : "Internal server error",
+  });
 };
 
 export const onNotFound: NotFoundHandler<AppEnv> = (c) => {
   const origin = allowedOrigin(c);
   if (origin) c.header("Access-Control-Allow-Origin", origin);
-  return c.json({ error: { code: "NOT_FOUND", message: "Not found" } }, 404);
+  return respondError(c, { code: "NOT_FOUND", message: "Not found" });
 };
 
 // Initialize control-plane DDL once per Worker isolate before application routes.
@@ -137,9 +124,10 @@ export const schemaInitMiddleware: MiddlewareHandler<AppEnv> = async (
           return c.json(
             {
               status: "not_ready",
+              ...probeError,
               error: error instanceof Error ? error.message : String(error),
             },
-            503,
+            ERROR_CATALOG.SERVICE_UNAVAILABLE.status,
           );
         }
         throw error;

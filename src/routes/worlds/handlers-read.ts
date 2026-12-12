@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import { getDb, query } from "../../lib/db";
@@ -52,7 +53,7 @@ export function registerListWorlds(app: OpenAPIHono<{ Bindings: Env }>) {
     const unchecked = await loadUncheckedWorlds(env, namespace);
     return respond(c, {
       worlds: (rows ?? []).map((row) =>
-        worldResource(row, statuses.get(row.world_id) ?? "unconfigured", {
+        worldResource(row, statuses.get(row.world_id), {
           inference: inference.get(row.world_id),
           provenance: provenance.has(row.world_id),
           shacl: !unchecked.has(row.world_id),
@@ -71,11 +72,7 @@ export function registerGetWorld(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const row = await resolveWorldRow(db, worldId);
     if (!row) {
-      return respond(
-        c,
-        { error: { code: "NOT_FOUND", message: "World not found" } },
-        404,
-      );
+      return respondError(c, { code: "NOT_FOUND", message: "World not found" });
     }
     const worldAccess = requireWorldAccess(auth, row, worldId, SCOPE_DATA_READ);
     if (worldAccess) return worldAccess;

@@ -1,5 +1,5 @@
+import { respondError } from "../../lib/error-response";
 import type { Context } from "hono";
-import { respond } from "../../lib/respond";
 
 /**
  * SPARQL_SLOT_GRACE_MS is how long past its time limit a request may keep its
@@ -41,15 +41,9 @@ export function sparqlSlotsInUse(): number {
 /** serverBusy answers a request that found every slot taken. */
 export function serverBusy(c: Context) {
   c.header("Retry-After", "1");
-  return respond(
-    c,
-    {
-      error: {
-        code: "SERVER_BUSY",
-        message:
-          "The server is busy with other SPARQL requests. Please try again in a second.",
-      },
-    },
-    503,
-  );
+  return respondError(c, {
+    code: "SERVER_BUSY",
+    message:
+      "The server is busy with other SPARQL requests. Please try again in a second.",
+  });
 }

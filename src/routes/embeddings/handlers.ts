@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "../../env";
 import { authorize } from "../../lib/auth";
@@ -33,31 +34,19 @@ export function registerEmbeddingHandlers(app: OpenAPIHono<{ Bindings: Env }>) {
 
     const body = c.req.valid("json");
     if (!API_KEY_PATTERN.test(body.apiKey)) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "INVALID_ARGUMENT",
-            message:
-              "apiKey must be 16-512 printable characters with no whitespace",
-          },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "INVALID_ARGUMENT",
+        message:
+          "apiKey must be 16-512 printable characters with no whitespace",
+      });
     }
 
     const result = await setCredential(env, namespace, provider, body.apiKey);
     if (!result.ok) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "EMBEDDINGS_NOT_CONFIGURED",
-            message: "Embedding credentials are not enabled on this deployment",
-          },
-        },
-        503,
-      );
+      return respondError(c, {
+        code: "EMBEDDINGS_NOT_CONFIGURED",
+        message: "Embedding credentials are not enabled on this deployment",
+      });
     }
     // Cached SDKs may hold an embedder resolved against the old credential.
     clearSdkCache();
@@ -72,7 +61,7 @@ export function registerEmbeddingHandlers(app: OpenAPIHono<{ Bindings: Env }>) {
     if (denied) return denied;
 
     const row = await getCredential(env, namespace, provider);
-    if (!row) return respond(c, notFound, 404);
+    if (!row) return respondError(c, notFound);
     return respond(c, credentialResource(row));
   });
 
@@ -84,7 +73,7 @@ export function registerEmbeddingHandlers(app: OpenAPIHono<{ Bindings: Env }>) {
     if (denied) return denied;
 
     const row = await getCredential(env, namespace, provider);
-    if (!row) return respond(c, notFound, 404);
+    if (!row) return respondError(c, notFound);
     await revokeCredential(env, namespace, provider);
     clearSdkCache();
     return c.body(null, 204);

@@ -43,8 +43,9 @@ export function credentialResource(row: CredentialRow) {
 }
 
 export const notFound = {
-  error: { code: "NOT_FOUND", message: "No embedding credential" },
-};
+  code: "NOT_FOUND",
+  message: "No embedding credential",
+} as const;
 
 /**
  * Namespace-level access. A world-scoped token is refused regardless of scope

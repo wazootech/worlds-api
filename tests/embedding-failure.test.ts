@@ -135,6 +135,7 @@ describe("a thrown embedding error", () => {
     expect(await res.json()).toEqual({
       error: {
         code: "EMBEDDING_FAILED",
+        retryable: true,
         message:
           "The embedding service failed (provider_error); nothing was written. Retry later.",
         reason: "provider_error",
@@ -224,14 +225,25 @@ describe("a thrown embedding error", () => {
 
     const body = (res: Response) => res.json() as Promise<any>;
 
-    it("SPARQL update answers 502, not 400, and leaves state untouched", async () => {
-      const env = await liveEnv();
-      await setWorldState(env, WORLD_A, "ready", MODEL);
-      const res = await sparql(env, 'INSERT DATA { <urn:s> <urn:p> "x" }');
-      expect(res.status).toBe(502);
-      expect((await body(res)).error.code).toBe("EMBEDDING_FAILED");
-      expect((await getWorldState(env, WORLD_A))?.state).toBe("ready");
-    });
+    it.each([
+      ["provider_error", true],
+      ["bad_request", false],
+    ] as const)(
+      "answers 502 for %s with the right retry hint and leaves state untouched",
+      async (reason, retryable) => {
+        const env = await liveEnv();
+        failWith = () => sdkError(reason);
+        await setWorldState(env, WORLD_A, "ready", MODEL);
+        const res = await sparql(env, 'INSERT DATA { <urn:s> <urn:p> "x" }');
+        expect(res.status).toBe(502);
+        expect((await body(res)).error).toMatchObject({
+          code: "EMBEDDING_FAILED",
+          reason,
+          retryable,
+        });
+        expect((await getWorldState(env, WORLD_A))?.state).toBe("ready");
+      },
+    );
 
     it("SPARQL update with a real client error is still 400", async () => {
       const env = await liveEnv();

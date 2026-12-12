@@ -1,3 +1,4 @@
+import { respondError } from "../../lib/error-response";
 import type { Context } from "hono";
 import type { Env } from "../../env";
 import {
@@ -112,58 +113,34 @@ async function runSparql(
         ...(vectorCleanup && { vectorCleanup }),
       });
     }
-    return respond(
-      c,
-      {
-        error: {
-          code: "UNSUPPORTED_QUERY_KIND",
-          message:
-            "Unsupported SPARQL result. Use a SELECT, ASK, or SPARQL UPDATE query.",
-        },
-      },
-      400,
-    );
+    return respondError(c, {
+      code: "UNSUPPORTED_QUERY_KIND",
+      message:
+        "Unsupported SPARQL result. Use a SELECT, ASK, or SPARQL UPDATE query.",
+    });
   } catch (error) {
     if (c.req.raw.signal.aborted) {
       return c.body(null);
     }
     if (error instanceof Error && error.message === SPARQL_TIMEOUT_MESSAGE) {
-      return respond(
-        c,
-        {
-          error: {
-            code: "QUERY_TIMEOUT",
-            message: SPARQL_TIMEOUT_MESSAGE,
-          },
-        },
-        400,
-      );
+      return respondError(c, {
+        code: "QUERY_TIMEOUT",
+        message: SPARQL_TIMEOUT_MESSAGE,
+      });
     }
     const tooLarge = tooLargeMessage(error);
     if (tooLarge !== undefined) {
-      return respond(
-        c,
-        { error: { code: "QUERY_TOO_LARGE", message: tooLarge } },
-        400,
-      );
+      return respondError(c, { code: "QUERY_TOO_LARGE", message: tooLarge });
     }
-    // An UPDATE whose embedder threw wrote nothing: a retryable 502, not a
-    // client error.
+    // An UPDATE whose embedder threw wrote nothing. Report the embedding failure.
     const embedding = embeddingFailureOf(error);
     if (embedding) return embeddingFailureResponse(c, embedding);
     if (isShaclError(error)) return shaclFailureResponse(c, error);
     if (isConcurrentWriteError(error)) return concurrentWriteResponse(c);
     if (isInferenceSizeGuard(error)) return inferenceFailureResponse(c, error);
-    return respond(
-      c,
-      {
-        error: {
-          code: "INVALID_ARGUMENT",
-          message:
-            error instanceof Error ? error.message : "Invalid SPARQL query",
-        },
-      },
-      400,
-    );
+    return respondError(c, {
+      code: "INVALID_ARGUMENT",
+      message: error instanceof Error ? error.message : "Invalid SPARQL query",
+    });
   }
 }

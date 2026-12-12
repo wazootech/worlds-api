@@ -5,6 +5,8 @@ import {
   ensureControlPlaneSchema,
 } from "@/lib/d1-schema";
 
+import { createSqliteD1 } from "./helpers/sqlite-d1";
+
 const canonicalSchema = {
   worlds: [
     { name: "world_id", pk: 1, notnull: 1 },
@@ -53,6 +55,7 @@ const canonicalSchema = {
     { name: "model", pk: 0 },
     { name: "update_time", pk: 0 },
     { name: "reindex_cursor", pk: 0 },
+    { name: "stale_reason", pk: 0 },
   ],
   world_inference: [
     { name: "world_id", pk: 1 },
@@ -100,9 +103,41 @@ afterEach(() => {
 describe("Worlds API control-plane schema", () => {
   it("runs every DDL statement", async () => {
     const run = vi.fn(async (_sql: string) => ({ success: true }));
-    await ensureControlPlaneSchema(makeDb({}, run));
+    await ensureControlPlaneSchema(makeDb(canonicalSchema, run));
     expect(run).toHaveBeenCalledTimes(CONTROL_PLANE_DDL.length);
     expect(run.mock.calls.map(([sql]) => sql)).toEqual([...CONTROL_PLANE_DDL]);
+  });
+
+  it("adds the stale reason to an existing schema without changing existing rows", async () => {
+    const db = createSqliteD1();
+    db.raw.exec(`
+      CREATE TABLE world_embedding_state (
+        world_id TEXT NOT NULL PRIMARY KEY,
+        state TEXT NOT NULL,
+        model TEXT NOT NULL,
+        update_time TEXT NOT NULL,
+        reindex_cursor TEXT
+      );
+      INSERT INTO world_embedding_state VALUES ('w_legacy', 'stale', 'model', '', 'cursor');
+    `);
+    const binding = db as unknown as D1Database;
+    await Promise.all([
+      ensureControlPlaneSchema(binding),
+      ensureControlPlaneSchema(binding),
+    ]);
+    await expect(assertControlPlaneSchema(binding)).resolves.toBeUndefined();
+    expect(db.raw.prepare("SELECT * FROM world_embedding_state").all()).toEqual(
+      [
+        {
+          world_id: "w_legacy",
+          state: "stale",
+          model: "model",
+          update_time: "",
+          reindex_cursor: "cursor",
+          stale_reason: null,
+        },
+      ],
+    );
   });
 
   it("logs and propagates DDL failures", async () => {

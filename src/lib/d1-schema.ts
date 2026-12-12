@@ -66,7 +66,8 @@ export const CONTROL_PLANE_DDL = [
     state TEXT NOT NULL,
     model TEXT NOT NULL,
     update_time TEXT NOT NULL,
-    reindex_cursor TEXT
+    reindex_cursor TEXT,
+    stale_reason TEXT
   )`,
   // Daily per-namespace spend counters (texts embedded), reserved atomically
   // before the provider is called.
@@ -184,6 +185,7 @@ const REQUIRED_COLUMNS = {
     "model",
     "update_time",
     "reindex_cursor",
+    "stale_reason",
   ],
   world_inference: [
     "world_id",
@@ -216,6 +218,13 @@ const FORBIDDEN_COLUMNS = {
   world_shacl: [],
 } as const;
 
+async function hasEmbeddingStaleReason(db: D1Database): Promise<boolean> {
+  const { results } = await db
+    .prepare("PRAGMA table_info('world_embedding_state')")
+    .all<{ name: string }>();
+  return results.some(({ name }) => name === "stale_reason");
+}
+
 /** Initializes the control-plane schema and fails visibly if D1 rejects DDL. */
 export async function ensureControlPlaneSchema(db: D1Database): Promise<void> {
   for (const ddl of CONTROL_PLANE_DDL) {
@@ -225,6 +234,15 @@ export async function ensureControlPlaneSchema(db: D1Database): Promise<void> {
       console.error("Worlds API control-plane DDL failed", { ddl, error });
       throw error;
     }
+  }
+  if (await hasEmbeddingStaleReason(db)) return;
+  try {
+    await db
+      .prepare("ALTER TABLE world_embedding_state ADD COLUMN stale_reason TEXT")
+      .run();
+  } catch (error) {
+    // Another isolate may have added the column since our schema check.
+    if (!(await hasEmbeddingStaleReason(db))) throw error;
   }
 }
 

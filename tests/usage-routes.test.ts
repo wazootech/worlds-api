@@ -162,7 +162,7 @@ describe("a world's usage", () => {
     ["from=2026-12-04&to=2026-12-03", "from must not be after to"],
     ["from=2025-10-30", "The window can have at most 400 days"],
   ])("refuses the window %s", async (asked, message) => {
-    const error = { code: "INVALID_ARGUMENT", message };
+    const error = { code: "INVALID_ARGUMENT", retryable: false, message };
     const refused = { status: 400, body: { error } };
     expect(await get(`${PATH}?${asked}`)).toEqual(refused);
     expect(await get(`${NAMESPACE_PATH}?${asked}`, "admin-token")).toEqual(
@@ -197,7 +197,13 @@ describe("a namespace's usage", () => {
     async (token) => {
       expect(await get(NAMESPACE_PATH, token)).toEqual({
         status: 403,
-        body: { error: { code: "FORBIDDEN", message: "Admin key required" } },
+        body: {
+          error: {
+            code: "FORBIDDEN",
+            retryable: false,
+            message: "Admin key required",
+          },
+        },
       });
     },
   );
