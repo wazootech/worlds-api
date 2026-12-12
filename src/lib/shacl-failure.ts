@@ -11,7 +11,7 @@ import { respondError } from "./error-response";
 import { ErrorRetryableSchema } from "./schemas";
 
 /** How many violations or shape problems one response lists. */
-const MAX_LISTED = 20;
+export const MAX_LISTED = 20;
 
 /** How much of one value or message a response repeats. Stored values can be huge. */
 const MAX_TEXT = 500;
@@ -141,6 +141,7 @@ async function describe(
   };
 }
 
-function shorten(text: string): string {
+/** shorten cuts a text a response repeats to at most MAX_TEXT characters. */
+export function shorten(text: string): string {
   return text.length > MAX_TEXT ? `${text.slice(0, MAX_TEXT)}…` : text;
 }

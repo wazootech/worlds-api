@@ -52,7 +52,8 @@ export const sparqlWorldRoute = createRoute({
   },
   responses: {
     200: {
-      description: "SPARQL query result",
+      description:
+        "SPARQL query result: SPARQL JSON results for SELECT and ASK, or an update's SparqlUpdateResponse (see components).",
       content: {
         "application/json": {
           schema: z.any(),

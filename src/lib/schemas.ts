@@ -421,23 +421,22 @@ export const ProvenanceResponseSchema = z
   })
   .openapi("ProvenanceResponse");
 
-export const ImportResponseSchema = z
-  .object({
-    imported: z
-      .object({
-        quads: z.number().int().openapi({
-          description: "Number of RDF quads successfully imported.",
-        }),
-        chunks: z.number().int().openapi({
-          description:
-            "Number of vector search chunks created from the imported quads.",
-        }),
-      })
-      .openapi({
-        description: "Imported quad and chunk counts.",
+/** ImportCountsSchema is the part of ImportResponse that counts what was imported; import-route adds the SHACL warnings. */
+export const ImportCountsSchema = z.object({
+  imported: z
+    .object({
+      quads: z.number().int().openapi({
+        description: "Number of RDF quads successfully imported.",
       }),
-  })
-  .openapi("ImportResponse");
+      chunks: z.number().int().openapi({
+        description:
+          "Number of vector search chunks created from the imported quads.",
+      }),
+    })
+    .openapi({
+      description: "Imported quad and chunk counts.",
+    }),
+});
 
 export const QuadSchema = z
   .object({

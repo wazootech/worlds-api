@@ -22,6 +22,7 @@ import { registerInferRoutes } from "./routes/infer";
 import { registerProvenanceRoutes } from "./routes/provenance";
 import { registerNamespaceBudgetRoutes } from "./routes/namespace-budget";
 import { registerUsageRoutes } from "./routes/usage";
+import { SparqlUpdateResponseSchema } from "./lib/shacl-warnings";
 
 const app = new OpenAPIHono<{ Bindings: Env }>({
   defaultHook: validationHook,
@@ -45,6 +46,12 @@ app.openAPIRegistry.registerComponent("securitySchemes", "bearerWorldsToken", {
   bearerFormat: "wzw",
   description: "Worlds API data-plane token.",
 });
+
+// The SPARQL route's 200 stays untyped; this documents what an update answers.
+app.openAPIRegistry.register(
+  "SparqlUpdateResponse",
+  SparqlUpdateResponseSchema,
+);
 
 app.onError(onAppError);
 

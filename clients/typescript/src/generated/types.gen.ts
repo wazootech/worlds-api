@@ -4,6 +4,56 @@ export type ClientOptions = {
     baseUrl: 'https://data.wazoo.dev' | (string & {});
 };
 
+/**
+ * What a SPARQL update answers. It can also carry vectorCleanup, when removing the vectors of deleted facts went wrong.
+ */
+export type SparqlUpdateResponse = {
+    ok: true;
+    /**
+     * How many new results at sh:Warning or sh:Info the write added. It was written anyway. Omitted when there are none.
+     */
+    warningCount?: number;
+    /**
+     * The first 20 of those results, long texts shortened. Only for a key with data:read, because they can repeat stored facts.
+     */
+    warnings?: Array<ShaclWarning>;
+    [key: string]: unknown;
+};
+
+export type ShaclWarning = ShaclViolation & {
+    /**
+     * The shape's sh:severity. Neither blocks a write.
+     */
+    severity: 'Warning' | 'Info';
+};
+
+export type ShaclViolation = {
+    /**
+     * The node that breaks the shape.
+     */
+    focusNode: string;
+    /**
+     * The property that was checked.
+     */
+    path?: string;
+    /**
+     * The value to blame, when there is one.
+     */
+    value?: string;
+    /**
+     * The broken SHACL constraint, e.g. MinCount or Datatype.
+     */
+    constraint: string;
+    /**
+     * The broken shape. Omitted when the shape has no IRI.
+     */
+    shape?: string;
+    /**
+     * The shape's sh:message, or a description of the constraint.
+     */
+    message: string;
+};
+
 export type WorldResource = {
     /**
      * Immutable World ID minted by Worlds API as `w_<ULID>`.
@@ -205,6 +255,14 @@ export type ImportResponse = {
          */
         chunks: number;
     };
+    /**
+     * How many new results at sh:Warning or sh:Info the write added. It was written anyway. Omitted when there are none.
+     */
+    warningCount?: number;
+    /**
+     * The first 20 of those results, long texts shortened. Only for a key with data:read, because they can repeat stored facts.
+     */
+    warnings?: Array<ShaclWarning>;
 };
 
 export type ShaclFailureResponse = {
@@ -227,33 +285,6 @@ export type ShaclFailureResponse = {
          */
         violations?: Array<ShaclViolation>;
     };
-};
-
-export type ShaclViolation = {
-    /**
-     * The node that breaks the shape.
-     */
-    focusNode: string;
-    /**
-     * The property that was checked.
-     */
-    path?: string;
-    /**
-     * The value to blame, when there is one.
-     */
-    value?: string;
-    /**
-     * The broken SHACL constraint, e.g. MinCount or Datatype.
-     */
-    constraint: string;
-    /**
-     * The broken shape. Omitted when the shape has no IRI.
-     */
-    shape?: string;
-    /**
-     * The shape's sh:message, or a description of the constraint.
-     */
-    message: string;
 };
 
 export type EmbeddingFailureResponse = {
@@ -1263,7 +1294,7 @@ export type SparqlWorldError = SparqlWorldErrors[keyof SparqlWorldErrors];
 
 export type SparqlWorldResponses = {
     /**
-     * SPARQL query result
+     * SPARQL query result: SPARQL JSON results for SELECT and ASK, or an update's SparqlUpdateResponse (see components).
      */
     200: unknown;
 };

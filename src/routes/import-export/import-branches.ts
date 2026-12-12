@@ -5,6 +5,7 @@ import { materializeImportQuads } from "@wazootech/worlds-sdk/quad-store";
 import type { getWorldSdk } from "../../lib/world-db";
 import { sha256Hex } from "../../lib/crypto";
 import { respond } from "../../lib/respond";
+import { warningFields } from "../../lib/shacl-warnings";
 import type { WriteProvenance } from "../../lib/provenance";
 import { countWorldUsage } from "../../lib/world-usage";
 import { checkJsonRows, JsonRowsError, parseJsonRows } from "./json-rows";
@@ -50,13 +51,16 @@ export async function importJsonQuads(
   } catch (error) {
     return invalidRows(c, error);
   }
-  await client.import({
+  const result = await client.import({
     source: { kind: "quads", quads },
     ...(provenance && { provenance }),
   });
 
   countImported(c, items.length);
-  return respond(c, { imported: { quads: items.length, chunks: 0 } });
+  return respond(c, {
+    imported: { quads: items.length, chunks: 0 },
+    ...(await warningFields(c, result)),
+  });
 }
 
 function invalidRows(c: Context, error: unknown) {
@@ -101,7 +105,7 @@ export async function importTextChunks(
     ),
   );
 
-  await client.import({
+  const result = await client.import({
     source: { kind: "quads", quads },
     ...(provenance && { provenance }),
   });
@@ -109,5 +113,6 @@ export async function importTextChunks(
   countImported(c, quads.length);
   return respond(c, {
     imported: { quads: 0, chunks: quads.length },
+    ...(await warningFields(c, result)),
   });
 }
