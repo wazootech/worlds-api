@@ -2,12 +2,17 @@ import { createRoute } from "@hono/zod-openapi";
 import {
   ErrorResponseSchema,
   ImportRequestSchema,
-  ImportResponseSchema,
+  ImportCountsSchema,
   worldIdParam,
 } from "../../lib/schemas";
 import { EmbeddingFailureResponseSchema } from "../../lib/embeddings/failure";
 import { concurrentWriteResponses } from "../../lib/concurrent-writes";
 import { shaclFailureResponses } from "../../lib/shacl-failure";
+import { WarningFieldsSchema } from "../../lib/shacl-warnings";
+
+const ImportResponseSchema = ImportCountsSchema.extend(
+  WarningFieldsSchema.shape,
+).openapi("ImportResponse");
 
 export const importRoute = createRoute({
   method: "post",

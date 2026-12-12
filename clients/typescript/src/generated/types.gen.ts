@@ -202,28 +202,21 @@ export type ImportResponse = {
          */
         chunks: number;
     };
+    /**
+     * How many new results at sh:Warning or sh:Info the write added. It was written anyway. Omitted when there are none.
+     */
+    warningCount?: number;
+    /**
+     * The first 20 of those results, long texts shortened. Only for a key with data:read, because they can repeat stored facts.
+     */
+    warnings?: Array<ShaclWarning>;
 };
 
-export type ShaclFailureResponse = {
-    error: {
-        /**
-         * SHACL_VIOLATION: the write breaks the world's shapes. INVALID_SHAPES: the shapes themselves can't be used. SHACL_LIMIT_EXCEEDED: checking the write would read too many facts; split it into smaller writes. INFERENCE_SIZE_GUARD: the world has inference on, and reasoning over it with this write would need too much. Write less at once, or make the world smaller. A world over a limit refuses deletions too. To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
-         */
-        code: 'SHACL_VIOLATION' | 'INVALID_SHAPES' | 'SHACL_LIMIT_EXCEEDED' | 'INFERENCE_SIZE_GUARD';
-        message: string;
-        /**
-         * Whether resending this request with bounded backoff may succeed. Honor Retry-After when present.
-         */
-        retryable?: boolean;
-        /**
-         * How many violations the write adds. Only with SHACL_VIOLATION, and only for a key with data:read.
-         */
-        violationCount?: number;
-        /**
-         * The first 20 violations, long texts shortened. Only with SHACL_VIOLATION, and only for a key with data:read, because they can repeat stored facts.
-         */
-        violations?: Array<ShaclViolation>;
-    };
+export type ShaclWarning = ShaclViolation & {
+    /**
+     * The shape's sh:severity. Neither blocks a write.
+     */
+    severity: 'Warning' | 'Info';
 };
 
 export type ShaclViolation = {
@@ -251,6 +244,28 @@ export type ShaclViolation = {
      * The shape's sh:message, or a description of the constraint.
      */
     message: string;
+};
+
+export type ShaclFailureResponse = {
+    error: {
+        /**
+         * SHACL_VIOLATION: the write breaks the world's shapes. INVALID_SHAPES: the shapes themselves can't be used. SHACL_LIMIT_EXCEEDED: checking the write would read too many facts; split it into smaller writes. INFERENCE_SIZE_GUARD: the world has inference on, and reasoning over it with this write would need too much. Write less at once, or make the world smaller. A world over a limit refuses deletions too. To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
+         */
+        code: 'SHACL_VIOLATION' | 'INVALID_SHAPES' | 'SHACL_LIMIT_EXCEEDED' | 'INFERENCE_SIZE_GUARD';
+        message: string;
+        /**
+         * Whether resending this request with bounded backoff may succeed. Honor Retry-After when present.
+         */
+        retryable?: boolean;
+        /**
+         * How many violations the write adds. Only with SHACL_VIOLATION, and only for a key with data:read.
+         */
+        violationCount?: number;
+        /**
+         * The first 20 violations, long texts shortened. Only with SHACL_VIOLATION, and only for a key with data:read, because they can repeat stored facts.
+         */
+        violations?: Array<ShaclViolation>;
+    };
 };
 
 export type EmbeddingFailureResponse = {
@@ -412,6 +427,22 @@ export type SearchFilter = {
          */
         graphs?: Array<string>;
     };
+};
+
+/**
+ * What an update answers. It can also carry vectorCleanup, when removing the vectors of deleted facts went wrong.
+ */
+export type SparqlUpdateResponse = {
+    ok: true;
+    /**
+     * How many new results at sh:Warning or sh:Info the write added. It was written anyway. Omitted when there are none.
+     */
+    warningCount?: number;
+    /**
+     * The first 20 of those results, long texts shortened. Only for a key with data:read, because they can repeat stored facts.
+     */
+    warnings?: Array<ShaclWarning>;
+    [key: string]: unknown;
 };
 
 export type SparqlRequest = {
@@ -1260,10 +1291,12 @@ export type SparqlWorldError = SparqlWorldErrors[keyof SparqlWorldErrors];
 
 export type SparqlWorldResponses = {
     /**
-     * SPARQL query result
+     * SPARQL query result: SPARQL JSON results for SELECT and ASK, or SparqlUpdateResponse for an update.
      */
-    200: unknown;
+    200: SparqlUpdateResponse | unknown;
 };
+
+export type SparqlWorldResponse = SparqlWorldResponses[keyof SparqlWorldResponses];
 
 export type ListApiKeysData = {
     body?: never;

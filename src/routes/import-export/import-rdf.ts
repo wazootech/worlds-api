@@ -4,6 +4,7 @@ import { parseTurtleQuads } from "@wazootech/sparql-engine";
 import { materializeImportQuads } from "@wazootech/worlds-sdk/quad-store";
 import type { WriteProvenance } from "../../lib/provenance";
 import { respond } from "../../lib/respond";
+import { warningFields } from "../../lib/shacl-warnings";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
 import { countImported, type WorldSdk } from "./import-branches";
 
@@ -42,12 +43,15 @@ export async function importRdf(
     contentType: mediaType,
     data,
   });
-  await client.import({
+  const result = await client.import({
     source: { kind: "quads", quads },
     ...(provenance && { provenance }),
   });
   countImported(c, quads.length);
-  return respond(c, { imported: { quads: quads.length, chunks: 0 } });
+  return respond(c, {
+    imported: { quads: quads.length, chunks: 0 },
+    ...(await warningFields(c, result)),
+  });
 }
 
 export function unsupportedContentType(c: Context, contentType: string) {

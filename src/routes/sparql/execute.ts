@@ -25,6 +25,7 @@ import type { WriteProvenance } from "../../lib/provenance";
 import type { getWorldSdk } from "../../lib/world-db";
 import { respond } from "../../lib/respond";
 import { isShaclError, shaclFailureResponse } from "../../lib/shacl-failure";
+import { warningFields } from "../../lib/shacl-warnings";
 import {
   materializeBindings,
   SPARQL_TIMEOUT_MESSAGE,
@@ -111,6 +112,7 @@ async function runSparql(
       return respond(c, {
         ok: true,
         ...(vectorCleanup && { vectorCleanup }),
+        ...(await warningFields(c, result)),
       });
     }
     return respondError(c, {
