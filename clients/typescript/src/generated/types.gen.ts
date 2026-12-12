@@ -480,6 +480,10 @@ export type ApiKeyCreateResponse = {
      * ISO 8601 timestamp when the key was created.
      */
     createTime: string;
+    /**
+     * UTC expiry of the key. Authentication allows a 5-second clock-skew window.
+     */
+    expiresAt: string;
 };
 
 export type ApiKeyCreateRequest = {
@@ -499,6 +503,10 @@ export type ApiKeyCreateRequest = {
      * Optional scope grant. Defaults to ["data:read", "data:write"]. Use ["data:read"] for read-only keys. embeddings:admin grants management of the namespace embedding credential and is never part of the default grant.
      */
     scopes?: Array<'data:read' | 'data:write' | 'embeddings:admin'>;
+    /**
+     * Key lifetime in seconds from issuance. Defaults to 30 days.
+     */
+    ttlSeconds?: number;
 };
 
 export type ApiKeyResource = {
@@ -526,6 +534,10 @@ export type ApiKeyResource = {
      * ISO 8601 timestamp when the key was created.
      */
     createTime: string;
+    /**
+     * UTC expiry of the key. Authentication allows a 5-second clock-skew window.
+     */
+    expiresAt: string;
 };
 
 export type VectorSyncReport = {

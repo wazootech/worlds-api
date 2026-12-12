@@ -26,6 +26,7 @@ const schema = {
     { name: "scopes", pk: 0 },
     { name: "create_time", pk: 0 },
     { name: "revoked_at", pk: 0 },
+    { name: "expires_at", pk: 0 },
   ],
   embedding_credentials: [
     { name: "credential_id", pk: 1 },

@@ -67,7 +67,7 @@ export async function addApiKey(
 ) {
   await db
     .prepare(
-      "INSERT INTO api_keys (uid, key_hash, name, namespace, world_id, scopes) VALUES (?, ?, '', ?, ?, ?)",
+      "INSERT INTO api_keys (uid, key_hash, name, namespace, world_id, scopes, expires_at) VALUES (?, ?, '', ?, ?, ?, '2099-01-01T00:00:00.000Z')",
     )
     .bind(
       crypto.randomUUID(),
