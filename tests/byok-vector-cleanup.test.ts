@@ -10,6 +10,7 @@ import {
 import {
   addWorld,
   chunkRows,
+  db,
   deleteQuokka,
   http,
   importTurtle,
@@ -54,16 +55,23 @@ describe("physical vector ids", () => {
       expect(id).toMatch(/^v\.[A-Za-z0-9_-]{43}$/);
     }
 
-    // Deleted by the package: a rebuild replaces both vectors. Calling the SDK
-    // directly leaves this repository's own cleanup out of it.
+    // Deleted by the package: a reindex removes only the vector it does not
+    // write again (worlds-cloudflare#168). Dropping one quad row behind the
+    // package's back leaves its chunk, so exactly that vector is stale.
+    // Calling the SDK directly leaves this repository's own cleanup out of it.
+    db.raw
+      .prepare(
+        "DELETE FROM quads WHERE quad_id IN (SELECT quad_id FROM chunks WHERE world_id = ? AND value = ?)",
+      )
+      .run(WORLD_A, REMOVED);
+    const stale = written.find(
+      ([, { metadata }]) => metadata.value === REMOVED,
+    );
     const deleteByIds = vi.spyOn(vectorize, "deleteByIds");
     const ref = await resolveWorldDatabase(env, WORLD_A);
     const sdk = await getWorldSdk(env, ref!, undefined, { forReindex: true });
     await sdk.reindex!();
-    // A full reindex deletes by id twice, in its purge and as it replaces each
-    // page (worlds-cloudflare#165); deletes are idempotent, so compare the set.
-    const deleted = new Set(deleteByIds.mock.calls.flatMap(([ids]) => ids));
-    expect([...deleted].sort()).toEqual(written.map(([id]) => id).sort());
+    expect(deleteByIds.mock.calls.flatMap(([ids]) => ids)).toEqual([stale![0]]);
   });
 });
 
