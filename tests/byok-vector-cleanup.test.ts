@@ -64,7 +64,9 @@ describe("physical vector ids", () => {
         "DELETE FROM quads WHERE quad_id IN (SELECT quad_id FROM chunks WHERE world_id = ? AND value = ?)",
       )
       .run(WORLD_A, REMOVED);
-    const stale = written.find(([, { metadata }]) => metadata.value === REMOVED);
+    const stale = written.find(
+      ([, { metadata }]) => metadata.value === REMOVED,
+    );
     const deleteByIds = vi.spyOn(vectorize, "deleteByIds");
     const ref = await resolveWorldDatabase(env, WORLD_A);
     const sdk = await getWorldSdk(env, ref!, undefined, { forReindex: true });
