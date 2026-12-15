@@ -60,9 +60,10 @@ describe("physical vector ids", () => {
     const ref = await resolveWorldDatabase(env, WORLD_A);
     const sdk = await getWorldSdk(env, ref!, undefined, { forReindex: true });
     await sdk.reindex!();
-    expect(deleteByIds.mock.calls.flatMap(([ids]) => ids).sort()).toEqual(
-      written.map(([id]) => id).sort(),
-    );
+    // A full reindex deletes by id twice, in its purge and as it replaces each
+    // page (worlds-cloudflare#165); deletes are idempotent, so compare the set.
+    const deleted = new Set(deleteByIds.mock.calls.flatMap(([ids]) => ids));
+    expect([...deleted].sort()).toEqual(written.map(([id]) => id).sort());
   });
 });
 
@@ -182,14 +183,13 @@ describe("vectors do not outlive deleted triples", () => {
       method: "POST",
     });
     expect(retry.status).toBe(200);
-    expect(await getWorldState(env, WORLD_A)).toMatchObject({
-      state: "partial",
-      stale_reason: "cleanup_failed",
-    });
-    const partial = await http(env, "w-token", `/worlds/${WORLD_A}`);
-    const partialBody = await partial.json();
-    expect(partialBody).toMatchObject({ embeddingStatus: "partial" });
-    expect(partialBody).not.toHaveProperty("embeddingStatusReason");
+    // The retry's purge now succeeds (worlds-cloudflare#165), so the world is
+    // whole again; before, the purge always failed and left it partial.
+    expect(await getWorldState(env, WORLD_A)).toMatchObject({ state: "ready" });
+    const ready = await http(env, "w-token", `/worlds/${WORLD_A}`);
+    const readyBody = await ready.json();
+    expect(readyBody).toMatchObject({ embeddingStatus: "ready" });
+    expect(readyBody).not.toHaveProperty("embeddingStatusReason");
     expect(vectorize.texts(WORLD_A)).toEqual([KEPT]);
     expect(chunkRows(WORLD_A).map((r) => r.value)).toEqual([KEPT]);
   });
