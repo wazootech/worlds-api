@@ -36,6 +36,12 @@ Deno waits a day before it installs a new release. To get one sooner, add
 Versions up to 0.8.1 were published on JSR as `@worlds/client`. Only the name
 and the registry changed: both import paths and every export are the same.
 
+## Upgrading to 0.9.0
+
+World responses no longer include the deprecated `storage` field. Remove
+`world.storage` reads and drop `storage` from response validators and fixtures.
+The service manages storage for each world.
+
 ## Usage
 
 ```ts

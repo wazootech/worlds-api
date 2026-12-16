@@ -65,11 +65,6 @@ export const WorldResourceSchema = z
       description:
         "Lifecycle state: active, deleted, or suspended. Deleted worlds enter a 30-day grace period before permanent purge.",
     }),
-    storage: z.literal("d1").openapi({
-      deprecated: true,
-      description:
-        "Storage backend for the world. All worlds share a single Cloudflare D1 database, separated by world_id.",
-    }),
     embeddingModel: z.string().openapi({
       description:
         "Embedding model identifier used for vector search indexing, e.g. openai/text-embedding-3-small or openrouter/openai/text-embedding-3-small. Values outside the allowlist (including the legacy tfjs-universal-sentence-encoder default) are reported as embeddingStatus unconfigured and search stays keyword-only.",

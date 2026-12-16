@@ -331,12 +331,11 @@ describe("worldIdParam", () => {
 });
 
 describe("WorldResourceSchema", () => {
-  it("accepts valid world resource", () => {
+  it("accepts a world resource without storage", () => {
     const result = WorldResourceSchema.safeParse({
       id: WORLD_ID,
       displayName: "My World",
       state: "active",
-      storage: "d1",
       embeddingModel: "tfjs-universal-sentence-encoder",
       embeddingStatus: "unconfigured",
       provenance: false,
@@ -355,7 +354,6 @@ describe("WorldResourceSchema", () => {
       id: WORLD_ID,
       displayName: "My World",
       state: "deleted",
-      storage: "d1",
       embeddingModel: "tfjs-universal-sentence-encoder",
       embeddingStatus: "unconfigured",
       provenance: false,
@@ -369,24 +367,5 @@ describe("WorldResourceSchema", () => {
       expireTime: "2026-02-01T00:00:00.000Z",
     });
     expect(result.success).toBe(true);
-  });
-
-  it("rejects invalid storage value", () => {
-    const result = WorldResourceSchema.safeParse({
-      id: WORLD_ID,
-      displayName: "My World",
-      state: "active",
-      storage: "invalid-storage",
-      embeddingModel: "tfjs-universal-sentence-encoder",
-      embeddingStatus: "unconfigured",
-      provenance: false,
-      shacl: true,
-      chunkSize: 1000,
-      topK: 20,
-      minScore: 0.0,
-      createTime: "2026-01-01T00:00:00.000Z",
-      updateTime: "2026-01-01T00:00:00.000Z",
-    });
-    expect(result.success).toBe(false);
   });
 });

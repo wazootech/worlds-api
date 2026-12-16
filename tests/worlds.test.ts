@@ -60,7 +60,6 @@ interface WorldBody {
   uid?: string;
   name?: string;
   displayName: string;
-  storage: string;
 }
 
 function request(token: string | null, path: string, init: RequestInit = {}) {
@@ -190,7 +189,7 @@ describe("world lifecycle", () => {
     expect(body.uid).toBeUndefined();
     expect(body.name).toBeUndefined();
     expect(body.displayName).toBe("My World");
-    expect(body.storage).toBe("d1");
+    expect(body).not.toHaveProperty("storage");
     expect(provisionMock).toHaveBeenCalled();
     expect(provisionMock).toHaveBeenCalledWith(
       env,
@@ -224,7 +223,7 @@ describe("world lifecycle", () => {
     expect(body.uid).toBeUndefined();
     expect(body.name).toBeUndefined();
     expect(body.displayName).toBe("My World");
-    expect(body.storage).toBe("d1");
+    expect(body).not.toHaveProperty("storage");
   });
 
   it("enforces world-scoped authorization for a valid World ID", async () => {
@@ -302,7 +301,7 @@ describe("world lifecycle", () => {
     expect(body.worlds[0].uid).toBeUndefined();
     expect(body.worlds[0].name).toBeUndefined();
     expect(body.worlds[0].displayName).toBe("My World");
-    expect(body.worlds[0].storage).toBe("d1");
+    expect(body.worlds[0]).not.toHaveProperty("storage");
   });
 
   it("rejects get for a missing world", async () => {
