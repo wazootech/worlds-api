@@ -1,6 +1,6 @@
 import { errorResponse } from "./error-response";
 import { getDb } from "./db";
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import { sha256Hex } from "./crypto";
 
 export const SCOPE_DATA_READ = "data:read";

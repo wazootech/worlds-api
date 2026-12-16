@@ -1,6 +1,6 @@
 import type { Quad } from "@rdfjs/types";
 import { serializeTurtle } from "@wazootech/sparql-engine";
-import { serializeQuadsToTurtle, termText } from "../../lib/export-serializers";
+import { serializeQuadsToTurtle, termText } from "@/lib/export-serializers";
 import { TURTLE_FORMATS, type TurtleExportFormat } from "./constants";
 
 /** The RDF formats in which documents can follow each other in one document. */

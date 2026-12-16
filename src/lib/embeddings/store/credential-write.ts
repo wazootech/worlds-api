@@ -1,9 +1,12 @@
-import type { Env } from "../../../env";
-import { execute, getDb, now, uid } from "../../db";
-import { sha256Hex } from "../../crypto";
-import { modelIdsForProvider, type EmbeddingProviderId } from "../catalog";
-import { credentialAad, currentKek, sealKey } from "../envelope";
-import { markNamespaceStale } from "../vectors";
+import type { Env } from "@/env";
+import { execute, getDb, now, uid } from "@/lib/db";
+import { sha256Hex } from "@/lib/crypto";
+import {
+  modelIdsForProvider,
+  type EmbeddingProviderId,
+} from "@/lib/embeddings/catalog";
+import { credentialAad, currentKek, sealKey } from "@/lib/embeddings/envelope";
+import { markNamespaceStale } from "@/lib/embeddings/vectors";
 import type { CredentialRow } from "./credential-types";
 import { getCredential } from "./credentials";
 import { invalidateKeyCache } from "./key-cache";

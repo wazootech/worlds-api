@@ -1,18 +1,15 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../../env";
-import { execute, getDb, now, queryOne } from "../../lib/db";
-import { authorize, SCOPE_DATA_WRITE } from "../../lib/auth";
-import { clearSdkCacheForWorld } from "../../lib/world-db";
-import { setInferenceSetting } from "../../lib/inference";
-import { setProvenanceSetting } from "../../lib/provenance";
-import { setShaclSetting } from "../../lib/shacl";
-import { EMBEDDING_STATUS_REASONS } from "../../lib/embeddings/catalog";
-import {
-  getCredentialForModel,
-  setWorldState,
-} from "../../lib/embeddings/store";
-import { respond } from "../../lib/respond";
+import type { Env } from "@/env";
+import { execute, getDb, now, queryOne } from "@/lib/db";
+import { authorize, SCOPE_DATA_WRITE } from "@/lib/auth";
+import { clearSdkCacheForWorld } from "@/lib/world-db";
+import { setInferenceSetting } from "@/lib/inference";
+import { setProvenanceSetting } from "@/lib/provenance";
+import { setShaclSetting } from "@/lib/shacl";
+import { EMBEDDING_STATUS_REASONS } from "@/lib/embeddings/catalog";
+import { getCredentialForModel, setWorldState } from "@/lib/embeddings/store";
+import { respond } from "@/lib/respond";
 import { updateRoute } from "./routes-write";
 import {
   loadWorldResource,

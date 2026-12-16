@@ -1,4 +1,4 @@
-import { utcDay } from "../write-budget/state";
+import { utcDay } from "@/lib/write-budget/state";
 
 /** What is counted for a world. Each one is a column of `world_usage`. */
 export type UsageCounts = {

@@ -1,4 +1,4 @@
-import type { WorldEmbeddingStateValue } from "../../lib/embeddings/store";
+import type { WorldEmbeddingStateValue } from "@/lib/embeddings/store";
 
 type Previous = { state: WorldEmbeddingStateValue } | null;
 

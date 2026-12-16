@@ -33,6 +33,22 @@ export default tseslint.config(
     },
   },
   {
+    files: ["src/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: "^\\.\\./",
+              message: "Use the @/ alias for imports from parent directories.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Tests still hold ~68 `any`s (mostly parsed response bodies and mock
     // bindings). Enforcing here would mean typing every fixture; it is not
     // enforced in tests until that cleanup lands. `warn` would trip

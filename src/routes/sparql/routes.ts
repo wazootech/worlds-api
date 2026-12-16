@@ -3,11 +3,11 @@ import {
   ErrorResponseSchema,
   SparqlRequestSchema,
   worldIdParam,
-} from "../../lib/schemas";
-import { EmbeddingFailureResponseSchema } from "../../lib/embeddings/failure";
-import { ERROR_CATALOG } from "../../lib/error-catalog";
-import { concurrentWriteResponses } from "../../lib/concurrent-writes";
-import { shaclFailureResponses } from "../../lib/shacl-failure";
+} from "@/lib/schemas";
+import { EmbeddingFailureResponseSchema } from "@/lib/embeddings/failure";
+import { ERROR_CATALOG } from "@/lib/error-catalog";
+import { concurrentWriteResponses } from "@/lib/concurrent-writes";
+import { shaclFailureResponses } from "@/lib/shacl-failure";
 
 export const sparqlNoWorldRoute = createRoute({
   method: "post",

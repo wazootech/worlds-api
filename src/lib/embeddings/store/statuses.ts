@@ -1,7 +1,10 @@
-import type { Env } from "../../../env";
-import { getDb, query } from "../../db";
-import { getEmbeddingModel, type EmbeddingStatusReason } from "../catalog";
-import { describeError } from "../errors";
+import type { Env } from "@/env";
+import { getDb, query } from "@/lib/db";
+import {
+  getEmbeddingModel,
+  type EmbeddingStatusReason,
+} from "@/lib/embeddings/catalog";
+import { describeError } from "@/lib/embeddings/errors";
 import type { CredentialStatus } from "./credential-types";
 import { credentialSlot } from "./key-cache";
 import {

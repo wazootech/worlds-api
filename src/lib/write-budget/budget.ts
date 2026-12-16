@@ -1,5 +1,5 @@
-import type { Env } from "../../env";
-import { execute, getDb, now, queryOne } from "../db";
+import type { Env } from "@/env";
+import { execute, getDb, now, queryOne } from "@/lib/db";
 import {
   budgetActive,
   OVERRIDE_CACHE_MAX,

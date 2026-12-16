@@ -5,7 +5,7 @@ import {
   UpdateWorldRequestSchema,
   worldIdParam,
   WorldResourceSchema,
-} from "../../lib/schemas";
+} from "@/lib/schemas";
 
 export const createRouteDef = createRoute({
   method: "post",

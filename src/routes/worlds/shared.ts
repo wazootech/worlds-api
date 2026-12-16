@@ -1,16 +1,13 @@
-import type { Env } from "../../env";
-import { getDb, queryOne } from "../../lib/db";
-import { authorize, requireAccess } from "../../lib/auth";
-import {
-  getInferenceSetting,
-  type InferenceSetting,
-} from "../../lib/inference";
-import { getProvenanceSetting } from "../../lib/provenance";
-import { getShaclSetting } from "../../lib/shacl";
+import type { Env } from "@/env";
+import { getDb, queryOne } from "@/lib/db";
+import { authorize, requireAccess } from "@/lib/auth";
+import { getInferenceSetting, type InferenceSetting } from "@/lib/inference";
+import { getProvenanceSetting } from "@/lib/provenance";
+import { getShaclSetting } from "@/lib/shacl";
 import {
   loadEmbeddingStatuses,
   type WorldEmbeddingStatus,
-} from "../../lib/embeddings/store";
+} from "@/lib/embeddings/store";
 
 export const GRACE_MS = 30 * 24 * 60 * 60 * 1000;
 

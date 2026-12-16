@@ -1,5 +1,5 @@
-import { respondError } from "../error-response";
-import { ErrorRetryableSchema } from "../schemas";
+import { respondError } from "@/lib/error-response";
+import { ErrorRetryableSchema } from "@/lib/schemas";
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { EmbeddingError, type EmbeddingErrorCode } from "./errors";

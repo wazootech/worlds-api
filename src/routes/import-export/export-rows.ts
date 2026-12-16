@@ -3,7 +3,7 @@ import {
   quadFromRow,
   type QuadRowReader,
 } from "@wazootech/worlds-sdk/quad-store";
-import { query, queryOne } from "../../lib/db";
+import { query, queryOne } from "@/lib/db";
 import { withDirection } from "./row-direction";
 
 type D1Database = import("@cloudflare/workers-types").D1Database;

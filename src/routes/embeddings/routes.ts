@@ -3,7 +3,7 @@ import {
   EmbeddingCredentialRequestSchema,
   EmbeddingCredentialSchema,
   EmbeddingProviderListSchema,
-} from "../../lib/schemas";
+} from "@/lib/schemas";
 import { errorContent, namespaceParam, providerParam } from "./shared";
 
 export const listRouteDef = createRoute({

@@ -5,7 +5,7 @@ import type {
   ShaclViolationError,
 } from "@wazootech/worlds-sdk/shacl";
 import type { Context } from "hono";
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import { authorize, hasScope, SCOPE_DATA_READ } from "./auth";
 import { respondError } from "./error-response";
 import { ErrorRetryableSchema } from "./schemas";

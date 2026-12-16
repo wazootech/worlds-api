@@ -1,7 +1,7 @@
 import { createCloudflareWorldsSdk } from "@wazootech/worlds-cloudflare";
 import { meterDatabase, namespaceWriteBudget } from "./write-budget";
 import type { WorldsSdkInterface } from "@wazootech/worlds-sdk";
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import { EMBEDDING_DIMENSIONS } from "./embeddings/catalog";
 import { withInferenceLimits } from "./inference";
 import { resolveEmbeddingService } from "./embeddings/service";

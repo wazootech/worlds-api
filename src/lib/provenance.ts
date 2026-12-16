@@ -1,5 +1,5 @@
 import type { ProvenanceQueryResult } from "@wazootech/worlds-sdk/quad-store";
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import type { AuthResult } from "./auth";
 import { execute, getDb, now, query, queryOne } from "./db";
 

@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import { registerExport } from "./import-export/export-handler";
 import { registerImport } from "./import-export/import-handler";
 

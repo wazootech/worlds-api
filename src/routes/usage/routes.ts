@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { ErrorResponseSchema, worldIdParam } from "../../lib/schemas";
-import { namespaceParam } from "../namespace-budget/shared";
+import { ErrorResponseSchema, worldIdParam } from "@/lib/schemas";
+import { namespaceParam } from "@/routes/namespace-budget/shared";
 
 const count = (description: string) =>
   z.number().int().nonnegative().openapi({ description });

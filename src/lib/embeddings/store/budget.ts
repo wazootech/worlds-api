@@ -1,5 +1,5 @@
-import type { Env } from "../../../env";
-import { getDb, now, query, queryOne } from "../../db";
+import type { Env } from "@/env";
+import { getDb, now, query, queryOne } from "@/lib/db";
 import { poolLimit, type EmbeddingOperation } from "./config";
 
 function utcDay(date = new Date()): string {

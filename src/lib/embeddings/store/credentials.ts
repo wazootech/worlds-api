@@ -1,6 +1,9 @@
-import type { Env } from "../../../env";
-import { execute, getDb, query, queryOne } from "../../db";
-import { getEmbeddingModel, type EmbeddingProviderId } from "../catalog";
+import type { Env } from "@/env";
+import { execute, getDb, query, queryOne } from "@/lib/db";
+import {
+  getEmbeddingModel,
+  type EmbeddingProviderId,
+} from "@/lib/embeddings/catalog";
 import { AUTH_FAILURE_THRESHOLD, type CredentialRow } from "./credential-types";
 
 export async function getCredential(

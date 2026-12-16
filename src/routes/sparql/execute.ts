@@ -1,31 +1,31 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { Context } from "hono";
-import type { Env } from "../../env";
+import type { Env } from "@/env";
 import {
   sparqlMaxConcurrent,
   sparqlMaxResponseBytes,
   sparqlMaxResults,
   sparqlMaxRows,
   sparqlTimeoutMs,
-} from "../../lib/abuse";
+} from "@/lib/abuse";
 import {
   concurrentWriteResponse,
   isConcurrentWriteError,
-} from "../../lib/concurrent-writes";
+} from "@/lib/concurrent-writes";
 import {
   embeddingFailureOf,
   embeddingFailureResponse,
-} from "../../lib/embeddings/failure";
+} from "@/lib/embeddings/failure";
 import {
   inferenceFailureResponse,
   isInferenceSizeGuard,
-} from "../../lib/inference-failure";
-import { restartWindowedPass } from "../../lib/embeddings/store";
-import type { WriteProvenance } from "../../lib/provenance";
-import type { getWorldSdk } from "../../lib/world-db";
-import { respond } from "../../lib/respond";
-import { isShaclError, shaclFailureResponse } from "../../lib/shacl-failure";
-import { warningFields } from "../../lib/shacl-warnings";
+} from "@/lib/inference-failure";
+import { restartWindowedPass } from "@/lib/embeddings/store";
+import type { WriteProvenance } from "@/lib/provenance";
+import type { getWorldSdk } from "@/lib/world-db";
+import { respond } from "@/lib/respond";
+import { isShaclError, shaclFailureResponse } from "@/lib/shacl-failure";
+import { warningFields } from "@/lib/shacl-warnings";
 import {
   materializeBindings,
   SPARQL_TIMEOUT_MESSAGE,

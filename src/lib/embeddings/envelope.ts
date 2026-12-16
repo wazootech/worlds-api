@@ -1,4 +1,4 @@
-import type { Env } from "../../env";
+import type { Env } from "@/env";
 
 /**
  * AES-256-GCM sealing of customer provider keys (design section 2.1).

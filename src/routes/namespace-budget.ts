@@ -1,8 +1,8 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../env";
-import { authorize, forbidden } from "../lib/auth";
-import { respond } from "../lib/respond";
-import { setNamespaceWriteBudget } from "../lib/write-budget";
+import type { Env } from "@/env";
+import { authorize, forbidden } from "@/lib/auth";
+import { respond } from "@/lib/respond";
+import { setNamespaceWriteBudget } from "@/lib/write-budget";
 import {
   clearBudgetRoute,
   getBudgetRoute,

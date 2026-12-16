@@ -1,20 +1,20 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../../env";
-import { newWorldId } from "../../lib/db";
+import type { Env } from "@/env";
+import { newWorldId } from "@/lib/db";
 import {
   authorize,
   forbidden,
   requireAccess,
   SCOPE_DATA_WRITE,
   unauthorized,
-} from "../../lib/auth";
-import { provisionWorld } from "../../lib/d1-provision";
-import { clampInference, setInferenceSetting } from "../../lib/inference";
-import { setProvenanceSetting } from "../../lib/provenance";
-import { setShaclSetting } from "../../lib/shacl";
-import { getCredentialForModel } from "../../lib/embeddings/store";
-import { respond } from "../../lib/respond";
+} from "@/lib/auth";
+import { provisionWorld } from "@/lib/d1-provision";
+import { clampInference, setInferenceSetting } from "@/lib/inference";
+import { setProvenanceSetting } from "@/lib/provenance";
+import { setShaclSetting } from "@/lib/shacl";
+import { getCredentialForModel } from "@/lib/embeddings/store";
+import { respond } from "@/lib/respond";
 import { createRouteDef } from "./routes-write";
 import { statusFor, worldResource, type WorldRow } from "./shared";
 

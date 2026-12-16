@@ -2,7 +2,7 @@ import type { Quad } from "@rdfjs/types";
 import {
   quadsToJsonLdGraphs,
   serializeQuadsToJsonLd,
-} from "../../lib/export-serializers";
+} from "@/lib/export-serializers";
 import { serializeRdf, toJsonRow, toTextLine } from "./export-formats";
 import type { ExportPage } from "./export-page";
 import { type QuadRange, readQuads } from "./export-rows";

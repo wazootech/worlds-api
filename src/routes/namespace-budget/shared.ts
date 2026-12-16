@@ -1,12 +1,12 @@
 import { z } from "@hono/zod-openapi";
-import type { Env } from "../../env";
-import { getDb, queryOne } from "../../lib/db";
-import { ErrorResponseSchema } from "../../lib/schemas";
+import type { Env } from "@/env";
+import { getDb, queryOne } from "@/lib/db";
+import { ErrorResponseSchema } from "@/lib/schemas";
 import {
   namespaceWriteBudget,
   rowWriteBudget,
   rowsWrittenToday,
-} from "../../lib/write-budget";
+} from "@/lib/write-budget";
 
 export const namespaceParam = z.object({
   namespace: z

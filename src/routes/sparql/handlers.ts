@@ -1,18 +1,18 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../../env";
+import type { Env } from "@/env";
 import {
   authorize,
   requireAccess,
   SCOPE_DATA_READ,
   SCOPE_DATA_WRITE,
   unauthorized,
-} from "../../lib/auth";
-import { sparqlMaxQueryLength } from "../../lib/abuse";
-import { writeProvenance } from "../../lib/provenance";
-import { getWorldSdk, resolveWorldDatabase } from "../../lib/world-db";
-import { countWorldUsage } from "../../lib/world-usage";
-import { writeBudgetRefusal } from "../../lib/write-budget";
+} from "@/lib/auth";
+import { sparqlMaxQueryLength } from "@/lib/abuse";
+import { writeProvenance } from "@/lib/provenance";
+import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
+import { countWorldUsage } from "@/lib/world-usage";
+import { writeBudgetRefusal } from "@/lib/write-budget";
 import { executeSparql } from "./execute";
 import { classifySparql } from "./helpers";
 import { sparqlNoWorldRoute, sparqlWorldRoute } from "./routes";

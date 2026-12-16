@@ -1,11 +1,11 @@
-import type { Env } from "../../env";
-import { getDb, query } from "../../lib/db";
+import type { Env } from "@/env";
+import { getDb, query } from "@/lib/db";
 import {
   cleanupOk,
   cleanupWorldVectors,
   emptyCleanupReport,
   mergeCleanupReports,
-} from "../../lib/embeddings/vectors";
+} from "@/lib/embeddings/vectors";
 
 /** Cleans the vectors of every world in a namespace. Never throws. */
 export async function cleanupNamespaceVectors(env: Env, namespace: string) {

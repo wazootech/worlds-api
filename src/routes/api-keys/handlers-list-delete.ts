@@ -1,9 +1,9 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../../env";
-import { execute, getDb, now, query } from "../../lib/db";
-import { authorize } from "../../lib/auth";
-import { respond } from "../../lib/respond";
+import type { Env } from "@/env";
+import { execute, getDb, now, query } from "@/lib/db";
+import { authorize } from "@/lib/auth";
+import { respond } from "@/lib/respond";
 import { deleteApiKeyRoute, listApiKeysRoute } from "./routes";
 
 interface ApiKeyRow {

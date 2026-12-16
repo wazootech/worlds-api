@@ -1,4 +1,4 @@
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import { execute, getDb, now, query } from "./db";
 import { deleteWorldData, PURGE_BATCHES_PER_SWEEP } from "./purge-data";
 import { cleanupOk, cleanupWorldVectors } from "./embeddings/vectors";

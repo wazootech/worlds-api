@@ -1,7 +1,7 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../../env";
-import { getDb, query } from "../../lib/db";
+import type { Env } from "@/env";
+import { getDb, query } from "@/lib/db";
 import {
   authorize,
   forbidden,
@@ -9,12 +9,12 @@ import {
   hasScope,
   SCOPE_DATA_READ,
   unauthorized,
-} from "../../lib/auth";
-import { loadInferenceSettings } from "../../lib/inference";
-import { loadProvenanceWorlds } from "../../lib/provenance";
-import { loadUncheckedWorlds } from "../../lib/shacl";
-import { loadEmbeddingStatuses } from "../../lib/embeddings/store";
-import { respond } from "../../lib/respond";
+} from "@/lib/auth";
+import { loadInferenceSettings } from "@/lib/inference";
+import { loadProvenanceWorlds } from "@/lib/provenance";
+import { loadUncheckedWorlds } from "@/lib/shacl";
+import { loadEmbeddingStatuses } from "@/lib/embeddings/store";
+import { respond } from "@/lib/respond";
 import { getRoute, listRoute } from "./routes-read";
 import {
   loadWorldResource,

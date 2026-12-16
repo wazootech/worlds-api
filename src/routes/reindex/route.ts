@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { ErrorResponseSchema, worldIdParam } from "../../lib/schemas";
-import { EmbeddingFailureResponseSchema } from "../../lib/embeddings/failure";
+import { ErrorResponseSchema, worldIdParam } from "@/lib/schemas";
+import { EmbeddingFailureResponseSchema } from "@/lib/embeddings/failure";
 import { VectorSyncSchema } from "./vector-sync";
 
 export const reindexRoute = createRoute({

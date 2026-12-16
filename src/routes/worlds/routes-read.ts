@@ -4,7 +4,7 @@ import {
   worldIdParam,
   WorldResourceSchema,
   worldsListQuery,
-} from "../../lib/schemas";
+} from "@/lib/schemas";
 
 export const listRoute = createRoute({
   method: "get",

@@ -1,7 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import type { CommitResult } from "@wazootech/worlds-sdk/quad-store";
 import type { Context } from "hono";
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import { authorize, hasScope, SCOPE_DATA_READ } from "./auth";
 import { MAX_LISTED, ShaclViolationSchema, shorten } from "./shacl-failure";
 

@@ -1,6 +1,6 @@
-import type { Env } from "../../env";
-import { execute, getDb } from "../db";
-import { utcDay } from "../write-budget/state";
+import type { Env } from "@/env";
+import { execute, getDb } from "@/lib/db";
+import { utcDay } from "@/lib/write-budget/state";
 
 /** Days of usage that are kept, today included. */
 export const USAGE_RETENTION_DAYS = 400;

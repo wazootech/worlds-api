@@ -4,11 +4,11 @@ import {
   ImportRequestSchema,
   ImportCountsSchema,
   worldIdParam,
-} from "../../lib/schemas";
-import { EmbeddingFailureResponseSchema } from "../../lib/embeddings/failure";
-import { concurrentWriteResponses } from "../../lib/concurrent-writes";
-import { shaclFailureResponses } from "../../lib/shacl-failure";
-import { WarningFieldsSchema } from "../../lib/shacl-warnings";
+} from "@/lib/schemas";
+import { EmbeddingFailureResponseSchema } from "@/lib/embeddings/failure";
+import { concurrentWriteResponses } from "@/lib/concurrent-writes";
+import { shaclFailureResponses } from "@/lib/shacl-failure";
+import { WarningFieldsSchema } from "@/lib/shacl-warnings";
 
 const ImportResponseSchema = ImportCountsSchema.extend(
   WarningFieldsSchema.shape,

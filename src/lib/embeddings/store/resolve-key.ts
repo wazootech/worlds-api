@@ -1,14 +1,14 @@
-import type { Env } from "../../../env";
-import { execute, getDb } from "../../db";
-import type { EmbeddingProviderId } from "../catalog";
+import type { Env } from "@/env";
+import { execute, getDb } from "@/lib/db";
+import type { EmbeddingProviderId } from "@/lib/embeddings/catalog";
 import {
   credentialAad,
   currentKek,
   kekForVersion,
   openKey,
   sealKey,
-} from "../envelope";
-import { describeError } from "../errors";
+} from "@/lib/embeddings/envelope";
+import { describeError } from "@/lib/embeddings/errors";
 import type { CredentialRow } from "./credential-types";
 import { getCredential } from "./credentials";
 import { credentialSlot, KEY_CACHE_TTL_MS, keyCache } from "./key-cache";

@@ -1,15 +1,15 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../../env";
-import { authorize } from "../../lib/auth";
-import { respond } from "../../lib/respond";
+import type { Env } from "@/env";
+import { authorize } from "@/lib/auth";
+import { respond } from "@/lib/respond";
 import {
   getCredential,
   listCredentials,
   revokeCredential,
   setCredential,
-} from "../../lib/embeddings/store";
-import { clearSdkCache } from "../../lib/world-db";
+} from "@/lib/embeddings/store";
+import { clearSdkCache } from "@/lib/world-db";
 import { deleteRouteDef, getRouteDef, listRouteDef, putRoute } from "./routes";
 import { API_KEY_PATTERN, credentialResource, guard, notFound } from "./shared";
 

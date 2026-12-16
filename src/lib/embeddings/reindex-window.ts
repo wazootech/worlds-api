@@ -1,5 +1,5 @@
-import type { Env } from "../../env";
-import { getDb, query, queryOne } from "../db";
+import type { Env } from "@/env";
+import { getDb, query, queryOne } from "@/lib/db";
 import { reindexMaxChunks } from "./store";
 
 /**

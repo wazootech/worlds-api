@@ -1,11 +1,11 @@
-import { respondError } from "../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../env";
-import { authorize, requireAccess, unauthorized } from "../lib/auth";
-import { SCOPE_DATA_READ } from "../lib/auth";
-import { resolveWorldDatabase, getWorldSdk } from "../lib/world-db";
-import { respond } from "../lib/respond";
-import { countWorldUsage } from "../lib/world-usage";
+import type { Env } from "@/env";
+import { authorize, requireAccess, unauthorized } from "@/lib/auth";
+import { SCOPE_DATA_READ } from "@/lib/auth";
+import { resolveWorldDatabase, getWorldSdk } from "@/lib/world-db";
+import { respond } from "@/lib/respond";
+import { countWorldUsage } from "@/lib/world-usage";
 import { fallbackSearch, logSearchFailure } from "./search/fallback";
 import { searchRoute } from "./search/route";
 

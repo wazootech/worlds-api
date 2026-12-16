@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import { registerListWorlds, registerGetWorld } from "./worlds/handlers-read";
 import { registerCreateWorld } from "./worlds/handlers-create";
 import { registerUpdateWorld } from "./worlds/handlers-update";
