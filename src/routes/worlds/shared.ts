@@ -42,7 +42,6 @@ export function worldResource(
     id: row.world_id,
     displayName: row.display_name,
     state: row.state,
-    storage: "d1" as const,
     embeddingModel: row.embedding_model,
     ...embedding,
     chunkSize: row.chunk_size,

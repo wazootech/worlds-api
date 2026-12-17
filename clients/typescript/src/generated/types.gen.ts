@@ -68,12 +68,6 @@ export type WorldResource = {
      */
     state: string;
     /**
-     * Storage backend for the world. All worlds share a single Cloudflare D1 database, separated by world_id.
-     *
-     * @deprecated
-     */
-    storage: 'd1';
-    /**
      * Embedding model identifier used for vector search indexing, e.g. openai/text-embedding-3-small or openrouter/openai/text-embedding-3-small. Values outside the allowlist (including the legacy tfjs-universal-sentence-encoder default) are reported as embeddingStatus unconfigured and search stays keyword-only.
      */
     embeddingModel: string;
