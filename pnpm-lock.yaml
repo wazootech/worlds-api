@@ -183,13 +183,13 @@ importers:
         version: 0.5.19
       '@wazootech/worlds-cloudflare':
         specifier: ^0.15.21
-        version: 0.15.21(@opentelemetry/api@1.9.1)(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.23.1)
+        version: 0.15.21(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)
       '@wazootech/worlds-sdk':
-        specifier: ^0.11.13
-        version: 0.11.13(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)
+        specifier: ^0.11.14
+        version: 0.11.14(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)
       '@wazootech/worlds-sqlite':
         specifier: ^0.8.7
-        version: 0.8.7(@opentelemetry/api@1.9.1)(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.23.1)
+        version: 0.8.7(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)
       hono:
         specifier: ^4.10.3
         version: 4.13.24
@@ -1209,9 +1209,20 @@ packages:
     resolution: {integrity: sha512-00PHI1xypTvN9RQW2PEIC3OOA1d25jkBQpvgpXJnG5NPbH9+Qh79rw52SMZy7cYb6PsOAoZsMCu6YUT9tPNiMQ==}
     engines: {node: '>=22.13'}
 
-  '@wazootech/worlds-sdk@0.11.13':
-    resolution: {integrity: sha512-UwuxATB4t3I2B85oljNx2iPHs0KVZg8iY5bc38Shk4H7wAilj5bKWMpRxHfA8zYobVDLnP5xRu0hpsMSlmZtPw==}
+  '@wazootech/worlds-sdk@0.11.14':
+    resolution: {integrity: sha512-4Mrx6Epe4WR2Otsnllaoz2WxdKKwuY1jEFWuHferjnnhPLc680oV2sNyQ/TYvSwKgLKLuSTzgzAzZ144uLKb/w==}
     engines: {node: '>=22'}
+    peerDependencies:
+      '@tensorflow/tfjs': ^4.22.0
+      '@tensorflow/tfjs-backend-wasm': ^4.22.0
+      '@tensorflow/tfjs-core': ^4.22.0
+    peerDependenciesMeta:
+      '@tensorflow/tfjs':
+        optional: true
+      '@tensorflow/tfjs-backend-wasm':
+        optional: true
+      '@tensorflow/tfjs-core':
+        optional: true
 
   '@wazootech/worlds-sqlite@0.8.7':
     resolution: {integrity: sha512-9A0HF6dakYSyd5fn1WsDWr3a7cSLeN8+jpMmY7uOyk6NuxBlxdlucwKeWaY0XOWoruFaxEN+EW+L+X16J8rYKg==}
@@ -2832,12 +2843,14 @@ snapshots:
       '@tensorflow/tfjs-core': 4.22.0
       '@types/seedrandom': 2.4.34
       seedrandom: 3.0.5
+    optional: true
 
   '@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0)':
     dependencies:
       '@tensorflow/tfjs-backend-cpu': 4.22.0(@tensorflow/tfjs-core@4.22.0)
       '@tensorflow/tfjs-core': 4.22.0
       '@types/emscripten': 0.0.34
+    optional: true
 
   '@tensorflow/tfjs-backend-webgl@4.22.0(@tensorflow/tfjs-core@4.22.0)':
     dependencies:
@@ -2846,10 +2859,12 @@ snapshots:
       '@types/offscreencanvas': 2019.3.0
       '@types/seedrandom': 2.4.34
       seedrandom: 3.0.5
+    optional: true
 
   '@tensorflow/tfjs-converter@4.22.0(@tensorflow/tfjs-core@4.22.0)':
     dependencies:
       '@tensorflow/tfjs-core': 4.22.0
+    optional: true
 
   '@tensorflow/tfjs-core@4.22.0':
     dependencies:
@@ -2862,6 +2877,7 @@ snapshots:
       seedrandom: 3.0.5
     transitivePeerDependencies:
       - encoding
+    optional: true
 
   '@tensorflow/tfjs-data@4.22.0(@tensorflow/tfjs-core@4.22.0)(seedrandom@3.0.5)':
     dependencies:
@@ -2872,10 +2888,12 @@ snapshots:
       string_decoder: 1.3.0
     transitivePeerDependencies:
       - encoding
+    optional: true
 
   '@tensorflow/tfjs-layers@4.22.0(@tensorflow/tfjs-core@4.22.0)':
     dependencies:
       '@tensorflow/tfjs-core': 4.22.0
+    optional: true
 
   '@tensorflow/tfjs@4.22.0(seedrandom@3.0.5)':
     dependencies:
@@ -2893,6 +2911,7 @@ snapshots:
     transitivePeerDependencies:
       - encoding
       - seedrandom
+    optional: true
 
   '@tpluscode/rdf-ns-builders@5.1.0':
     dependencies:
@@ -2914,7 +2933,8 @@ snapshots:
 
   '@types/deep-eql@4.0.2': {}
 
-  '@types/emscripten@0.0.34': {}
+  '@types/emscripten@0.0.34':
+    optional: true
 
   '@types/esrecurse@4.3.1': {}
 
@@ -2922,7 +2942,8 @@ snapshots:
 
   '@types/json-schema@7.0.15': {}
 
-  '@types/long@4.0.2': {}
+  '@types/long@4.0.2':
+    optional: true
 
   '@types/node-fetch@2.6.13':
     dependencies:
@@ -2937,15 +2958,18 @@ snapshots:
     dependencies:
       undici-types: 8.9.0
 
-  '@types/offscreencanvas@2019.3.0': {}
+  '@types/offscreencanvas@2019.3.0':
+    optional: true
 
-  '@types/offscreencanvas@2019.7.3': {}
+  '@types/offscreencanvas@2019.7.3':
+    optional: true
 
   '@types/rdfjs__namespace@2.0.10':
     dependencies:
       '@rdfjs/types': 2.0.1
 
-  '@types/seedrandom@2.4.34': {}
+  '@types/seedrandom@2.4.34':
+    optional: true
 
   '@types/yargs-parser@21.0.3': {}
 
@@ -3138,34 +3162,32 @@ snapshots:
 
   '@wazootech/worlds-client@0.8.5': {}
 
-  '@wazootech/worlds-cloudflare@0.15.21(@opentelemetry/api@1.9.1)(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.23.1)':
+  '@wazootech/worlds-cloudflare@0.15.21(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)':
     dependencies:
       '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.23.1)
       '@langchain/textsplitters': 1.0.1(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.23.1))
       '@rdfjs/types': 2.0.1
       '@wazootech/reasoner': 0.4.7
       '@wazootech/sparql-engine': 0.5.19
-      '@wazootech/worlds-sdk': 0.11.13(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)
-      '@wazootech/worlds-sqlite': 0.8.7(@opentelemetry/api@1.9.1)(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.23.1)
+      '@wazootech/worlds-sdk': 0.11.14(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)
+      '@wazootech/worlds-sqlite': 0.8.7(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)
       re2js: 2.10.0
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
       - '@opentelemetry/api'
       - '@opentelemetry/exporter-trace-otlp-proto'
       - '@opentelemetry/sdk-trace-base'
+      - '@tensorflow/tfjs'
+      - '@tensorflow/tfjs-backend-wasm'
+      - '@tensorflow/tfjs-core'
       - '@tpluscode/rdf-ns-builders'
-      - encoding
       - openai
-      - seedrandom
       - supports-color
       - ws
 
-  '@wazootech/worlds-sdk@0.11.13(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)':
+  '@wazootech/worlds-sdk@0.11.14(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)':
     dependencies:
       '@rdfjs/types': 2.0.1
-      '@tensorflow/tfjs': 4.22.0(seedrandom@3.0.5)
-      '@tensorflow/tfjs-backend-wasm': 4.22.0(@tensorflow/tfjs-core@4.22.0)
-      '@tensorflow/tfjs-core': 4.22.0
       '@wazootech/sparql-engine': 0.5.19
       '@wazootech/worlds-client': 0.8.5
       ai: 7.1.4(zod@4.6.7)
@@ -3174,33 +3196,37 @@ snapshots:
       rdf-validate-shacl: 0.7.0(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)
       re2js: 2.10.0
       zod: 4.6.7
+    optionalDependencies:
+      '@tensorflow/tfjs': 4.22.0(seedrandom@3.0.5)
+      '@tensorflow/tfjs-backend-wasm': 4.22.0(@tensorflow/tfjs-core@4.22.0)
+      '@tensorflow/tfjs-core': 4.22.0
     transitivePeerDependencies:
       - '@tpluscode/rdf-ns-builders'
-      - encoding
-      - seedrandom
       - supports-color
 
-  '@wazootech/worlds-sqlite@0.8.7(@opentelemetry/api@1.9.1)(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)(ws@8.23.1)':
+  '@wazootech/worlds-sqlite@0.8.7(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)':
     dependencies:
       '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.23.1)
       '@langchain/textsplitters': 1.0.1(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.23.1))
       '@rdfjs/types': 2.0.1
       '@wazootech/sparql-engine': 0.5.19
-      '@wazootech/worlds-sdk': 0.11.13(@tpluscode/rdf-ns-builders@5.1.0)(seedrandom@3.0.5)(supports-color@10.2.2)
+      '@wazootech/worlds-sdk': 0.11.14(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)
       sqlite-vec: 0.1.9
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
       - '@opentelemetry/api'
       - '@opentelemetry/exporter-trace-otlp-proto'
       - '@opentelemetry/sdk-trace-base'
+      - '@tensorflow/tfjs'
+      - '@tensorflow/tfjs-backend-wasm'
+      - '@tensorflow/tfjs-core'
       - '@tpluscode/rdf-ns-builders'
-      - encoding
       - openai
-      - seedrandom
       - supports-color
       - ws
 
-  '@webgpu/types@0.1.38': {}
+  '@webgpu/types@0.1.38':
+    optional: true
 
   '@workflow/serde@4.1.0': {}
 
@@ -3234,15 +3260,18 @@ snapshots:
       json-schema-traverse: 0.4.1
       uri-js: 4.4.1
 
-  ansi-regex@5.0.1: {}
+  ansi-regex@5.0.1:
+    optional: true
 
   ansi-styles@4.3.0:
     dependencies:
       color-convert: 2.0.1
+    optional: true
 
   argparse@1.0.10:
     dependencies:
       sprintf-js: 1.0.3
+    optional: true
 
   assertion-error@2.0.1: {}
 
@@ -3286,6 +3315,7 @@ snapshots:
     dependencies:
       ansi-styles: 4.3.0
       supports-color: 7.2.0
+    optional: true
 
   chalk@5.3.0: {}
 
@@ -3294,6 +3324,7 @@ snapshots:
       string-width: 4.2.3
       strip-ansi: 6.0.1
       wrap-ansi: 7.0.0
+    optional: true
 
   cloudflare@5.2.0:
     dependencies:
@@ -3316,8 +3347,10 @@ snapshots:
   color-convert@2.0.1:
     dependencies:
       color-name: 1.1.4
+    optional: true
 
-  color-name@1.1.4: {}
+  color-name@1.1.4:
+    optional: true
 
   combined-stream@1.0.8:
     dependencies:
@@ -3327,7 +3360,8 @@ snapshots:
 
   cookie@1.1.1: {}
 
-  core-js@3.29.1: {}
+  core-js@3.29.1:
+    optional: true
 
   cross-spawn@7.0.6:
     dependencies:
@@ -3357,7 +3391,8 @@ snapshots:
       es-errors: 1.3.0
       gopd: 1.2.0
 
-  emoji-regex@8.0.0: {}
+  emoji-regex@8.0.0:
+    optional: true
 
   error-stack-parser-es@1.0.5: {}
 
@@ -3407,7 +3442,8 @@ snapshots:
       '@esbuild/win32-ia32': 0.28.2
       '@esbuild/win32-x64': 0.28.2
 
-  escalade@3.2.0: {}
+  escalade@3.2.0:
+    optional: true
 
   escape-string-regexp@4.0.0: {}
 
@@ -3540,7 +3576,8 @@ snapshots:
 
   function-bind@1.1.2: {}
 
-  get-caller-file@2.0.5: {}
+  get-caller-file@2.0.5:
+    optional: true
 
   get-intrinsic@1.3.0:
     dependencies:
@@ -3606,7 +3643,8 @@ snapshots:
 
   is-extglob@2.1.1: {}
 
-  is-fullwidth-code-point@3.0.0: {}
+  is-fullwidth-code-point@3.0.0:
+    optional: true
 
   is-glob@4.0.3:
     dependencies:
@@ -3710,7 +3748,8 @@ snapshots:
     dependencies:
       p-locate: 5.0.0
 
-  long@4.0.0: {}
+  long@4.0.0:
+    optional: true
 
   magic-string@0.30.21:
     dependencies:
@@ -3893,9 +3932,11 @@ snapshots:
       process: 0.11.10
       string_decoder: 1.3.0
 
-  regenerator-runtime@0.13.11: {}
+  regenerator-runtime@0.13.11:
+    optional: true
 
-  require-directory@2.1.1: {}
+  require-directory@2.1.1:
+    optional: true
 
   rolldown@1.1.5:
     dependencies:
@@ -3920,7 +3961,8 @@ snapshots:
 
   safe-buffer@5.2.1: {}
 
-  seedrandom@3.0.5: {}
+  seedrandom@3.0.5:
+    optional: true
 
   semver@7.8.5: {}
 
@@ -3969,7 +4011,8 @@ snapshots:
 
   source-map-js@1.2.1: {}
 
-  sprintf-js@1.0.3: {}
+  sprintf-js@1.0.3:
+    optional: true
 
   sqlite-vec-darwin-arm64@0.1.9:
     optional: true
@@ -4003,6 +4046,7 @@ snapshots:
       emoji-regex: 8.0.0
       is-fullwidth-code-point: 3.0.0
       strip-ansi: 6.0.1
+    optional: true
 
   string_decoder@1.3.0:
     dependencies:
@@ -4011,6 +4055,7 @@ snapshots:
   strip-ansi@6.0.1:
     dependencies:
       ansi-regex: 5.0.1
+    optional: true
 
   supports-color@10.2.2: {}
 
@@ -4194,14 +4239,17 @@ snapshots:
       ansi-styles: 4.3.0
       string-width: 4.2.3
       strip-ansi: 6.0.1
+    optional: true
 
   ws@8.23.1: {}
 
-  y18n@5.0.8: {}
+  y18n@5.0.8:
+    optional: true
 
   yaml@2.9.0: {}
 
-  yargs-parser@20.2.9: {}
+  yargs-parser@20.2.9:
+    optional: true
 
   yargs@16.2.2:
     dependencies:
@@ -4212,6 +4260,7 @@ snapshots:
       string-width: 4.2.3
       y18n: 5.0.8
       yargs-parser: 20.2.9
+    optional: true
 
   yocto-queue@0.1.0: {}
 
