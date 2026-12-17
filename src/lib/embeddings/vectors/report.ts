@@ -1,4 +1,4 @@
-import { describeError } from "../errors";
+import { describeError } from "@/lib/embeddings/errors";
 import { MAX_ERRORS } from "./constants";
 
 export type VectorCleanupReport = {

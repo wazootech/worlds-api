@@ -1,15 +1,15 @@
-import { respondError } from "../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import {
   authorize,
   forbidden,
   SCOPE_DATA_READ,
   unauthorized,
-} from "../lib/auth";
-import { getDb } from "../lib/db";
-import { respond } from "../lib/respond";
-import { readUsage, usageWindow } from "../lib/world-usage";
+} from "@/lib/auth";
+import { getDb } from "@/lib/db";
+import { respond } from "@/lib/respond";
+import { readUsage, usageWindow } from "@/lib/world-usage";
 import { namespaceUsageRoute, worldUsageRoute } from "./usage/routes";
 import { requireWorldAccess, resolveWorldRow } from "./worlds/shared";
 

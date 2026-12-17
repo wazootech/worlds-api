@@ -1,4 +1,4 @@
-import { ErrorResponseSchema } from "../../lib/schemas";
+import { ErrorResponseSchema } from "@/lib/schemas";
 import { createRoute, z } from "@hono/zod-openapi";
 
 export const VectorCleanupSchema = z

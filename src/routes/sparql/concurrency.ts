@@ -1,4 +1,4 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { Context } from "hono";
 
 /**

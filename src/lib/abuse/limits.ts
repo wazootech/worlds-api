@@ -1,4 +1,4 @@
-import type { Env } from "../../env";
+import type { Env } from "@/env";
 
 // ---------------------------------------------------------------------------
 // Limits (env-configurable, sane defaults)

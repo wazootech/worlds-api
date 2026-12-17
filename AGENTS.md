@@ -8,6 +8,12 @@ This repository contains the Worlds API service.
 
 ## How to work here
 
+- In `src/`, use `@/` for imports that would traverse a parent directory.
+  Keep same-folder imports relative (`./`).
+- Wrangler bundles `src/index.ts` and resolves the aliases from `tsconfig.json`.
+  The `dist/` output from `pnpm run build` retains aliases and is unsuitable for
+  deployment or direct execution.
+
 - Use `package.json` scripts as the source of truth for dev, build, typecheck,
   health, test, and formatting commands.
 - Run `pnpm run typecheck` and `pnpm test` for service behavior changes when

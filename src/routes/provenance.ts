@@ -1,17 +1,17 @@
-import { respondError } from "../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { DataFactory } from "@wazootech/sparql-engine/data-model";
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import {
   authorize,
   requireAccess,
   SCOPE_DATA_READ,
   unauthorized,
-} from "../lib/auth";
-import { loadWriterNames, provenanceRows } from "../lib/provenance";
-import { respond } from "../lib/respond";
-import { getWorldSdk, resolveWorldDatabase } from "../lib/world-db";
-import { countWorldUsage } from "../lib/world-usage";
+} from "@/lib/auth";
+import { loadWriterNames, provenanceRows } from "@/lib/provenance";
+import { respond } from "@/lib/respond";
+import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
+import { countWorldUsage } from "@/lib/world-usage";
 import { provenanceRoute } from "./provenance/route";
 
 export function registerProvenanceRoutes(app: OpenAPIHono<{ Bindings: Env }>) {

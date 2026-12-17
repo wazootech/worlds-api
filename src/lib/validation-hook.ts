@@ -1,6 +1,6 @@
 import { respondError } from "./error-response";
 import type { Hook } from "@hono/zod-openapi";
-import type { Env } from "../env";
+import type { Env } from "@/env";
 
 /** One zod issue, reduced to the fields the error message needs. */
 interface ValidationIssue {

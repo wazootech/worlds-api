@@ -1,10 +1,10 @@
-import type { Env } from "../../env";
+import type { Env } from "@/env";
 import {
   cleanupOk,
   cleanupWorldVectors,
   markWorldStale,
   type VectorCleanupReport,
-} from "../../lib/embeddings/vectors";
+} from "@/lib/embeddings/vectors";
 
 /**
  * Post-update vector reconciliation. Never throws: the update is already

@@ -1,4 +1,4 @@
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import { execute, getDb, now, query, queryOne } from "./db";
 
 /**

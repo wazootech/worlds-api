@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { ErrorResponseSchema, worldIdParam } from "../../lib/schemas";
+import { ErrorResponseSchema, worldIdParam } from "@/lib/schemas";
 
 export const inferRoute = createRoute({
   method: "post",

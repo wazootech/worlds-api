@@ -1,27 +1,27 @@
 import type { Context } from "hono";
 import type { ReindexResponse } from "@wazootech/worlds-sdk/search-index";
-import type { Env } from "../../env";
+import type { Env } from "@/env";
 import {
   clearSdkCacheForWorld,
   getWorldSdk,
   type resolveWorldDatabase,
-} from "../../lib/world-db";
-import { respond } from "../../lib/respond";
+} from "@/lib/world-db";
+import { respond } from "@/lib/respond";
 import {
   getWorldState,
   setWorldState,
   type WorldEmbeddingStateValue,
-} from "../../lib/embeddings/store";
-import { canEmbedForReindex } from "../../lib/embeddings/service";
-import { planReindexWindow } from "../../lib/embeddings/reindex-window";
+} from "@/lib/embeddings/store";
+import { canEmbedForReindex } from "@/lib/embeddings/service";
+import { planReindexWindow } from "@/lib/embeddings/reindex-window";
 import {
   cleanupWorldVectors,
   type VectorCleanupReport,
-} from "../../lib/embeddings/vectors";
+} from "@/lib/embeddings/vectors";
 import {
   embeddingFailureOf,
   embeddingFailureResponse,
-} from "../../lib/embeddings/failure";
+} from "@/lib/embeddings/failure";
 import { stateAfterFailedReindex } from "./failure-state";
 import { readVectorSync, vectorSyncFailed, withCleanup } from "./vector-sync";
 

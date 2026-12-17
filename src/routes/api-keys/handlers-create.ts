@@ -1,11 +1,11 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../../env";
-import { execute, getDb, now, uid } from "../../lib/db";
-import { createToken, sha256Hex } from "../../lib/crypto";
-import { authorize, SCOPE_DATA_READ, SCOPE_DATA_WRITE } from "../../lib/auth";
-import { respond } from "../../lib/respond";
-import { MAX_API_KEY_TTL_SECONDS } from "../../lib/schemas";
+import type { Env } from "@/env";
+import { execute, getDb, now, uid } from "@/lib/db";
+import { createToken, sha256Hex } from "@/lib/crypto";
+import { authorize, SCOPE_DATA_READ, SCOPE_DATA_WRITE } from "@/lib/auth";
+import { respond } from "@/lib/respond";
+import { MAX_API_KEY_TTL_SECONDS } from "@/lib/schemas";
 import { createApiKeyRoute } from "./routes";
 
 const DEFAULT_API_KEY_SCOPES = [SCOPE_DATA_READ, SCOPE_DATA_WRITE] as const;

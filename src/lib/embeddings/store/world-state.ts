@@ -1,10 +1,10 @@
-import type { Env } from "../../../env";
-import { execute, getDb, now, queryOne } from "../../db";
+import type { Env } from "@/env";
+import { execute, getDb, now, queryOne } from "@/lib/db";
 import {
   isAllowlistedEmbeddingModel,
   type EmbeddingStatusReason,
-} from "../catalog";
-import { currentKek } from "../envelope";
+} from "@/lib/embeddings/catalog";
+import { currentKek } from "@/lib/embeddings/envelope";
 import type { CredentialStatus } from "./credential-types";
 
 export type WorldEmbeddingStateValue = "stale" | "partial" | "ready";

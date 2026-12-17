@@ -6,7 +6,7 @@ import type {
   MiddlewareHandler,
   NotFoundHandler,
 } from "hono";
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import { checkRateLimit, isOriginAllowed } from "./abuse";
 import {
   concurrentWriteResponse,

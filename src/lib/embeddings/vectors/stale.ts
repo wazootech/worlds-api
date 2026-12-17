@@ -1,6 +1,6 @@
-import type { Env } from "../../../env";
-import { execute, getDb, now } from "../../db";
-import { EMBEDDING_STATUS_REASONS } from "../catalog";
+import type { Env } from "@/env";
+import { execute, getDb, now } from "@/lib/db";
+import { EMBEDDING_STATUS_REASONS } from "@/lib/embeddings/catalog";
 
 /**
  * Marks a world stale after failed vector cleanup (keyword-only until reindex).

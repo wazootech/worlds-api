@@ -1,8 +1,5 @@
 import { z } from "@hono/zod-openapi";
-import {
-  cleanupOk,
-  type VectorCleanupReport,
-} from "../../lib/embeddings/vectors";
+import { cleanupOk, type VectorCleanupReport } from "@/lib/embeddings/vectors";
 
 /**
  * VectorSyncSchema mirrors @wazootech/worlds-cloudflare's VectorSyncReport: what the

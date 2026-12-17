@@ -1,18 +1,18 @@
-import { respondError } from "../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { backfillInference } from "@wazootech/worlds-cloudflare";
-import type { Env } from "../env";
-import { authorize, requireAccess, unauthorized } from "../lib/auth";
-import { SCOPE_DATA_WRITE } from "../lib/auth";
-import { withInferenceLimits } from "../lib/inference";
+import type { Env } from "@/env";
+import { authorize, requireAccess, unauthorized } from "@/lib/auth";
+import { SCOPE_DATA_WRITE } from "@/lib/auth";
+import { withInferenceLimits } from "@/lib/inference";
 import {
   inferenceFailureResponse,
   isInferenceSizeGuard,
-} from "../lib/inference-failure";
-import { resolveWorldDatabase } from "../lib/world-db";
-import { respond } from "../lib/respond";
-import { meterDatabase, writeBudgetRefusal } from "../lib/write-budget";
-import { countWorldUsage } from "../lib/world-usage";
+} from "@/lib/inference-failure";
+import { resolveWorldDatabase } from "@/lib/world-db";
+import { respond } from "@/lib/respond";
+import { meterDatabase, writeBudgetRefusal } from "@/lib/write-budget";
+import { countWorldUsage } from "@/lib/world-usage";
 import { inferRoute } from "./infer/route";
 
 export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {

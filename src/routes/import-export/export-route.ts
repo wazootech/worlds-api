@@ -4,7 +4,7 @@ import {
   ExportQuadsResponseSchema,
   exportQuery,
   worldIdParam,
-} from "../../lib/schemas";
+} from "@/lib/schemas";
 
 export const exportRoute = createRoute({
   method: "get",

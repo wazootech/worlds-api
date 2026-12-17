@@ -4,7 +4,7 @@ import {
   ProvenanceRequestSchema,
   ProvenanceResponseSchema,
   worldIdParam,
-} from "../../lib/schemas";
+} from "@/lib/schemas";
 
 const errorContent = { "application/json": { schema: ErrorResponseSchema } };
 

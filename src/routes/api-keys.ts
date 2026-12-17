@@ -1,5 +1,5 @@
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../env";
+import type { Env } from "@/env";
 import { registerCreateApiKey } from "./api-keys/handlers-create";
 import {
   registerDeleteApiKey,

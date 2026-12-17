@@ -1,7 +1,7 @@
 import type { z } from "@hono/zod-openapi";
 import { buildSearchResultId } from "@wazootech/worlds-sqlite/sql-core";
-import type { Env } from "../../env";
-import type { SearchRequestSchema } from "../../lib/schemas";
+import type { Env } from "@/env";
+import type { SearchRequestSchema } from "@/lib/schemas";
 
 type SearchBody = z.infer<typeof SearchRequestSchema>;
 

@@ -3,7 +3,7 @@ import {
   ErrorResponseSchema,
   worldIdParam,
   WorldResourceSchema,
-} from "../../lib/schemas";
+} from "@/lib/schemas";
 
 export const deleteRoute = createRoute({
   method: "delete",

@@ -4,7 +4,7 @@ import {
   SearchRequestSchema,
   SearchResponseSchema,
   worldIdParam,
-} from "../../lib/schemas";
+} from "@/lib/schemas";
 
 export const searchRoute = createRoute({
   method: "post",

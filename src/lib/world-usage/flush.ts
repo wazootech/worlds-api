@@ -1,6 +1,6 @@
 import type { Context } from "hono";
-import type { Env } from "../../env";
-import { getDb, now } from "../db";
+import type { Env } from "@/env";
+import { getDb, now } from "@/lib/db";
 import { addWorldUsage, takeWorldUsage, type UsageCounts } from "./state";
 
 /** How long an isolate collects counts before it stores them. */

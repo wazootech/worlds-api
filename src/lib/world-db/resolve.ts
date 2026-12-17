@@ -1,6 +1,6 @@
-import type { Env } from "../../env";
-import { queryOne } from "../db";
-import { clampInference, type InferenceSetting } from "../inference";
+import type { Env } from "@/env";
+import { queryOne } from "@/lib/db";
+import { clampInference, type InferenceSetting } from "@/lib/inference";
 
 /**
  * Per-world database reference. With the single-D1 model, there's no separate

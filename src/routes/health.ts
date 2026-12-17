@@ -1,12 +1,12 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../env";
-import { assertControlPlaneSchema } from "../lib/d1-schema";
-import { getDb } from "../lib/db";
-import { ERROR_CATALOG } from "../lib/error-catalog";
-import { probeError } from "../lib/error-response";
-import { ErrorRetryableSchema } from "../lib/schemas";
-import { respond } from "../lib/respond";
+import type { Env } from "@/env";
+import { assertControlPlaneSchema } from "@/lib/d1-schema";
+import { getDb } from "@/lib/db";
+import { ERROR_CATALOG } from "@/lib/error-catalog";
+import { probeError } from "@/lib/error-response";
+import { ErrorRetryableSchema } from "@/lib/schemas";
+import { respond } from "@/lib/respond";
 
 declare const BUILD_GIT_SHA: string;
 

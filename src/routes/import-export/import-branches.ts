@@ -1,13 +1,13 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { Context } from "hono";
 import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import { materializeImportQuads } from "@wazootech/worlds-sdk/quad-store";
-import type { getWorldSdk } from "../../lib/world-db";
-import { sha256Hex } from "../../lib/crypto";
-import { respond } from "../../lib/respond";
-import { warningFields } from "../../lib/shacl-warnings";
-import type { WriteProvenance } from "../../lib/provenance";
-import { countWorldUsage } from "../../lib/world-usage";
+import type { getWorldSdk } from "@/lib/world-db";
+import { sha256Hex } from "@/lib/crypto";
+import { respond } from "@/lib/respond";
+import { warningFields } from "@/lib/shacl-warnings";
+import type { WriteProvenance } from "@/lib/provenance";
+import { countWorldUsage } from "@/lib/world-usage";
 import { checkJsonRows, JsonRowsError, parseJsonRows } from "./json-rows";
 import { quadToNQuad } from "./nquads";
 

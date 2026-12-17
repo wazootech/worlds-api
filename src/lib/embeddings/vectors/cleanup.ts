@@ -1,6 +1,6 @@
 import { buildSearchResultId } from "@wazootech/worlds-cloudflare";
-import type { Env } from "../../../env";
-import { execute, getDb, query, queryOne } from "../../db";
+import type { Env } from "@/env";
+import { execute, getDb, query, queryOne } from "@/lib/db";
 import {
   DELETE_BATCH,
   isMissingTable,

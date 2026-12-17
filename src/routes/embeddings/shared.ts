@@ -5,13 +5,13 @@ import {
   requireAccess,
   SCOPE_EMBEDDINGS_ADMIN,
   unauthorized,
-} from "../../lib/auth";
-import { ErrorResponseSchema } from "../../lib/schemas";
+} from "@/lib/auth";
+import { ErrorResponseSchema } from "@/lib/schemas";
 import {
   EMBEDDING_PROVIDER_IDS,
   type EmbeddingProviderId,
-} from "../../lib/embeddings/catalog";
-import type { CredentialRow } from "../../lib/embeddings/store";
+} from "@/lib/embeddings/catalog";
+import type { CredentialRow } from "@/lib/embeddings/store";
 
 export const namespaceParam = z.object({
   namespace: z.string().openapi({

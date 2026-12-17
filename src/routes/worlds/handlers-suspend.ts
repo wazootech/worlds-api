@@ -1,10 +1,10 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../../env";
-import { execute, getDb, now, queryOne } from "../../lib/db";
-import { authorize, SCOPE_DATA_WRITE } from "../../lib/auth";
-import { clearSdkCacheForWorld } from "../../lib/world-db";
-import { respond } from "../../lib/respond";
+import type { Env } from "@/env";
+import { execute, getDb, now, queryOne } from "@/lib/db";
+import { authorize, SCOPE_DATA_WRITE } from "@/lib/auth";
+import { clearSdkCacheForWorld } from "@/lib/world-db";
+import { respond } from "@/lib/respond";
 import { resumeRoute, suspendRoute } from "./routes-suspend";
 import {
   loadWorldResource,

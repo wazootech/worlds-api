@@ -1,10 +1,10 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { Context } from "hono";
 import { parseTurtleQuads } from "@wazootech/sparql-engine";
 import { materializeImportQuads } from "@wazootech/worlds-sdk/quad-store";
-import type { WriteProvenance } from "../../lib/provenance";
-import { respond } from "../../lib/respond";
-import { warningFields } from "../../lib/shacl-warnings";
+import type { WriteProvenance } from "@/lib/provenance";
+import { respond } from "@/lib/respond";
+import { warningFields } from "@/lib/shacl-warnings";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
 import { countImported, type WorldSdk } from "./import-branches";
 

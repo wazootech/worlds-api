@@ -1,19 +1,16 @@
-import { respondError } from "../../lib/error-response";
+import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import type { Env } from "../../env";
+import type { Env } from "@/env";
 import {
   authorize,
   requireAccess,
   SCOPE_DATA_WRITE,
   unauthorized,
-} from "../../lib/auth";
-import { resolveWorldDatabase } from "../../lib/world-db";
-import { countWorldUsage } from "../../lib/world-usage";
-import { getEmbeddingModel } from "../../lib/embeddings/catalog";
-import {
-  getCredentialForModel,
-  remainingBudget,
-} from "../../lib/embeddings/store";
+} from "@/lib/auth";
+import { resolveWorldDatabase } from "@/lib/world-db";
+import { countWorldUsage } from "@/lib/world-usage";
+import { getEmbeddingModel } from "@/lib/embeddings/catalog";
+import { getCredentialForModel, remainingBudget } from "@/lib/embeddings/store";
 import { reindexRoute } from "./route";
 import { runReindex } from "./run";
 

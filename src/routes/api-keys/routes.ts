@@ -6,7 +6,7 @@ import {
   ApiKeyResourceSchema,
   apiKeysListQuery,
   keyIdParam,
-} from "../../lib/schemas";
+} from "@/lib/schemas";
 
 export const createApiKeyRoute = createRoute({
   method: "post",
