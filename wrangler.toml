@@ -21,14 +21,14 @@ database_id = "2690b35a-e44c-4055-9585-badb2a021c3e"
 # per environment (run by a human; a deploy never creates it), in this order:
 #   wrangler vectorize create worlds-api-v1-metadata --dimensions 1536 --metric cosine
 #   wrangler vectorize create-metadata-index worlds-api-v1-metadata --propertyName world_id --type string
-#   deno task vectorize:verify worlds-api-v1-metadata   # in wazootech/worlds-cloudflare
+#   bun run vectorize:verify worlds-api-v1-metadata   # in worlds-sdk-ts packages/cloudflare
 # `world_id` must be registered as a filterable string property BEFORE vectors
 # are written, and dimensions must equal the embedding model width (immutable).
 # The binding is live because both indexes exist (verified 2026-10-12, 1536
 # dimensions, cosine, world_id filterable). wrangler deploy fails on a binding
 # whose index is missing, so never bind an index before provisioning it.
 # Without a customer credential and a KEK (worlds-api#1) search stays keyword-only.
-# Tracking: wazootech/worlds-cloudflare#38.
+# Tracking: wazootech/worlds-sdk-ts#422.
 [[vectorize]]
 binding = "VECTORIZE_INDEX"
 index_name = "worlds-api-v1-metadata"
