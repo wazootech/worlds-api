@@ -10,7 +10,7 @@ columns were added to `worlds`, so no ALTER or reset is needed); imports degrade
 to keyword-only on budget exhaustion rather than failing with 429.**
 
 Facts below were read from `main` at `9e82799` (worlds-api),
-`wazootech/worlds-cloudflare`, and `wazootech/wazoo-api` on 2026-10-12. Anything
+`wazootech-archive/worlds-cloudflare`, and `wazootech/wazoo-api` on 2026-10-12. Anything
 not observed is marked **(unverified)**.
 
 ## 1. Where we are
