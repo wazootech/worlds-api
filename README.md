@@ -3,6 +3,29 @@
 Data-plane API for Wazoo worlds. This repo owns the `data.wazoo.dev`
 Cloudflare Worker.
 
+## Try Worlds locally without keys
+
+On a trusted single-user machine, run `pnpm install`, then `pnpm dev --local`.
+No Cloudflare account, admin key or environment file is required. In another
+terminal, create a world and list it:
+
+```sh
+curl -i http://127.0.0.1:8787/health
+curl http://127.0.0.1:8787/worlds -H 'Content-Type: application/json' -d '{"displayName":"My world"}'
+curl http://127.0.0.1:8787/worlds
+```
+
+Look for `X-Worlds-Auth: local` on the health response. Anyone who can reach
+this port can read and modify the `local` namespace. Never forward or proxy
+the port. Stop the server with Ctrl+C. The separate local D1 database persists
+across restarts. Search uses keywords without a remote Vectorize binding.
+
+The launcher accepts `--local` alone and binds to `127.0.0.1:8787`. Leave
+`WAZOO_ENV` unset. Cross-origin browser requests are rejected. Without an
+Authorization header, requests get only `data:read` and `data:write`.
+Keys in this database retain their own permissions. Invalid credentials
+are rejected. Run `pnpm dev` for normal authenticated development.
+
 ## Responsibility
 
 - World data metadata inside the data plane.

@@ -32,14 +32,35 @@ if (!existsSync(wranglerBin)) {
   process.exit(1);
 }
 
-const child = spawn(
-  process.execPath,
-  [wranglerBin, "dev", ...process.argv.slice(2)],
-  {
-    stdio: "inherit",
-    env: { ...process.env, CLOUDFLARE_INCLUDE_PROCESS_ENV: "true" },
-  },
-);
+const args = process.argv.slice(2);
+const local = args.includes("--local");
+if (local) {
+  // Never forward overrides such as --ip, --remote, --config or --tunnel.
+  if (args.length !== 1 || process.env.WAZOO_ENV) {
+    console.error(
+      "Use --local alone, without deployment settings (WAZOO_ENV).",
+    );
+    process.exit(1);
+  }
+  console.warn(
+    "WARNING: --local allows tokenless reads and writes to namespace local on 127.0.0.1:8787. Do not proxy or forward this port.",
+  );
+  args.push(
+    "--define",
+    "LOCAL_LAUNCH:true",
+    "--config",
+    "wrangler.local.toml",
+    "--ip",
+    "127.0.0.1",
+    "--port",
+    "8787",
+  );
+}
+
+const child = spawn(process.execPath, [wranglerBin, "dev", ...args], {
+  stdio: "inherit",
+  env: { ...process.env, CLOUDFLARE_INCLUDE_PROCESS_ENV: "true" },
+});
 
 child.on("exit", (code, signal) => {
   if (signal) {

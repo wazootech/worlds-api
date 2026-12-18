@@ -46,11 +46,22 @@ export function hasScope(auth: AuthResult, scope: string): boolean {
   return Boolean(auth.scopes?.includes(scope));
 }
 
+/** localAccess is a capability that cannot be supplied by a Worker binding. */
+export const localAccess = Symbol("local access");
+
 export async function authorize(
   request: Request,
-  env: Env,
+  env: Env & { [localAccess]?: true },
 ): Promise<AuthResult> {
   const header = request.headers.get("Authorization");
+
+  if (header === null && env[localAccess]) {
+    return {
+      admin: false,
+      namespace: "local",
+      scopes: [SCOPE_DATA_READ, SCOPE_DATA_WRITE],
+    };
+  }
 
   if (!header?.startsWith("Bearer ")) {
     return { admin: false };
