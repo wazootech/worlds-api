@@ -49,9 +49,12 @@ export function hasScope(auth: AuthResult, scope: string): boolean {
 /** localAccess is a capability that cannot be supplied by a Worker binding. */
 export const localAccess = Symbol("local access");
 
+/** AuthEnv carries the optional capability set by the local entry point. */
+export type AuthEnv = Env & { [localAccess]?: true };
+
 export async function authorize(
   request: Request,
-  env: Env & { [localAccess]?: true },
+  env: AuthEnv,
 ): Promise<AuthResult> {
   const header = request.headers.get("Authorization");
 

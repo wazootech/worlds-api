@@ -12,7 +12,7 @@ import {
 
 useCleanupHarness();
 beforeEach(() => {
-  vi.stubGlobal("LOCAL_LAUNCH", true);
+  vi.stubGlobal("LOCAL_ORIGIN", "http://127.0.0.1:8787");
 });
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -94,14 +94,35 @@ it("rejects foreign hosts and browser origins before writes", async () => {
   }
 });
 
-it("refuses launcher overrides", () => {
-  for (const option of ["--ip=0.0.0.0", "--remote", "--tunnel"]) {
+it.each(["127.0.0.1:9000", "127.0.0.2:9154", "[::1]:9000", "127.0.0.1:80"])(
+  "accepts only the configured endpoint %s",
+  async (host) => {
+    const url = new URL("http://" + host);
+    vi.stubGlobal("LOCAL_ORIGIN", url.origin);
+    const req = new Request(url.origin + "/worlds", { headers: { host } });
+    expect((await local.fetch(req, makeEnv(), executionCtx)).status).toBe(200);
+    expect((await local.fetch(request(), makeEnv(), executionCtx)).status).toBe(
+      403,
+    );
+  },
+);
+
+it("refuses non-loopback addresses, invalid ports and unsafe overrides", () => {
+  for (const option of [
+    "--ip=0.0.0.0",
+    "--ip=::",
+    "--ip=192.168.1.1",
+    "--ip=example.org",
+    "--port=65536",
+    "--port=0",
+    "--remote",
+    "--tunnel",
+  ]) {
     const result = spawnSync(
       process.execPath,
       ["scripts/dev.mjs", "--local", option],
       { encoding: "utf8", timeout: 3000 },
     );
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain("Use --local alone");
   }
 });

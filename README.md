@@ -20,7 +20,10 @@ this port can read and modify the `local` namespace. Never forward or proxy
 the port. Stop the server with Ctrl+C. The separate local D1 database persists
 across restarts. Search uses keywords without a remote Vectorize binding.
 
-The launcher accepts `--local` alone and binds to `127.0.0.1:8787`. Leave
+The default is `127.0.0.1:8787`. To change it, run
+`pnpm dev --local --ip 127.0.0.1 --port 9000` and adjust the URLs above.
+Only loopback addresses (`127.x.x.x`, `localhost`, or `::1`) and ports
+1–65535 are accepted. Leave
 `WAZOO_ENV` unset. Cross-origin browser requests are rejected. Without an
 Authorization header, requests get only `data:read` and `data:write`.
 Keys in this database retain their own permissions. Invalid credentials
