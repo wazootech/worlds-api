@@ -1,0 +1,12 @@
+# Only scripts/dev.mjs --local selects this entry point. No remote resources.
+name = "worlds-api-local"
+main = "src/local.ts"
+compatibility_date = "2026-07-18"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "worlds-api-local"
+database_id = "local-only"

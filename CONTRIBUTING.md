@@ -2,6 +2,9 @@
 
 ## Local development setup
 
+For a single-user session without keys, see [Try Worlds locally without keys](README.md#try-worlds-locally-without-keys).
+The following setup exercises authenticated requests instead.
+
 1. Install dependencies with [pnpm](https://pnpm.io) (version pinned by
    `packageManager`; install it with `npm install -g pnpm`, since Corepack
    cannot run pnpm 12 yet):
