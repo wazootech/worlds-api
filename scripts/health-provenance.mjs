@@ -64,12 +64,18 @@ await test("provenance records writes, corrections and overlapping imports", asy
     );
     for (const res of imports) await assertOk(res);
     const door = await recordsOf(path, key, "urn:door");
-    if (door.length !== 1) {
-      throw new Error(`Expected 1 record for one fact, got ${door.length}`);
+    const [row] = door;
+    if (door.length !== 1 || row.type !== "write" || row.writerKeyId !== uid) {
+      throw new Error(
+        `Expected one write by this key: ${JSON.stringify(door)}`,
+      );
     }
   } finally {
-    if (path) await assertStatus(await call("DELETE", path, key), 204);
-    const gone = await call("DELETE", `/api-keys/${uid}`, authHeaders());
-    await assertStatus(gone, 204);
+    try {
+      if (path) await assertStatus(await call("DELETE", path, key), 204);
+    } finally {
+      const gone = await call("DELETE", `/api-keys/${uid}`, authHeaders());
+      await assertStatus(gone, 204);
+    }
   }
 });
