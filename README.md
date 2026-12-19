@@ -176,6 +176,7 @@ compatibility checks. Database resets are separate rollout actions.
 ## Health checks
 
 - Local: `pnpm run health:local`
+- The preview: `pnpm run health:local https://preview.data.wazoo.dev`
 - A PR preview: `pnpm run health:local https://<alias>.preview.data.wazoo.dev`
 
 `/health` checks liveness and database connectivity. `/ready` checks that the

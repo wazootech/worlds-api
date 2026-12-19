@@ -89,6 +89,7 @@ await test("POST /worlds/sparql without world id returns 400", async () => {
 // ── Authenticated health flow ───
 
 await import("./health-flow.mjs");
+await import("./health-provenance.mjs");
 
 // ── Results ───
 

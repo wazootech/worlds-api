@@ -38,6 +38,7 @@
 ## Health checks
 
 - Local: `pnpm run health:local`
+- The preview: `pnpm run health:local https://preview.data.wazoo.dev`
 - A PR preview: `pnpm run health:local https://<alias>.preview.data.wazoo.dev`
 
 The script checks `/health` for liveness and `/ready` for the control-plane schema. Its authenticated checks require `WORLDS_API_ADMIN_KEY`.
