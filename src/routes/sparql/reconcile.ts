@@ -5,6 +5,7 @@ import {
   markWorldStale,
   type VectorCleanupReport,
 } from "@/lib/embeddings/vectors";
+import { clearSdkCacheForWorld } from "@/lib/world-db";
 
 /**
  * Post-update vector reconciliation. Never throws: the update is already
@@ -27,7 +28,7 @@ export async function reconcileAfterUpdate(
         incomplete: report.incomplete,
         errors: report.errors,
       });
-      await markWorldStale(env, worldId).catch(() => {});
+      await stopVectorSearch(env, worldId);
       return report;
     }
     return report.attempted > 0 || report.orphanChunkRows > 0
@@ -38,7 +39,7 @@ export async function reconcileAfterUpdate(
       worldId,
       reason: error instanceof Error ? error.name : "unknown",
     });
-    await markWorldStale(env, worldId).catch(() => {});
+    await stopVectorSearch(env, worldId);
     return {
       enabled: true,
       attempted: 0,
@@ -49,4 +50,13 @@ export async function reconcileAfterUpdate(
       errors: ["cleanup: failed"],
     };
   }
+}
+
+/**
+ * stopVectorSearch marks the world stale and drops its cached client, which
+ * would otherwise keep searching the vectors that could not be removed.
+ */
+async function stopVectorSearch(env: Env, worldId: string): Promise<void> {
+  await markWorldStale(env, worldId).catch(() => {});
+  clearSdkCacheForWorld(worldId);
 }
