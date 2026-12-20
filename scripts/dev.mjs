@@ -12,6 +12,7 @@
 // shell: on Windows the `wrangler` shim is a .cmd file, and Node cannot spawn a
 // .cmd without a shell, while passing arguments through a shell concatenates
 // them unescaped.
+import { localOptions } from "./local-options.mjs";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -32,14 +33,35 @@ if (!existsSync(wranglerBin)) {
   process.exit(1);
 }
 
-const child = spawn(
-  process.execPath,
-  [wranglerBin, "dev", ...process.argv.slice(2)],
-  {
-    stdio: "inherit",
-    env: { ...process.env, CLOUDFLARE_INCLUDE_PROCESS_ENV: "true" },
-  },
-);
+let args = process.argv.slice(2);
+if (args.includes("--local")) {
+  try {
+    if (process.env.WAZOO_ENV) throw new Error("Unset WAZOO_ENV for --local");
+    const { ip, port, url } = localOptions(args);
+    console.warn(
+      `WARNING: --local allows tokenless reads and writes to namespace local at ${url.origin}. Do not proxy or forward this port.`,
+    );
+    args = [
+      "--local",
+      "--config",
+      "wrangler.local.toml",
+      "--ip",
+      ip,
+      "--port",
+      port,
+      "--define",
+      `LOCAL_ORIGIN:${JSON.stringify(url.origin)}`,
+    ];
+  } catch (error) {
+    console.error(error.message);
+    process.exit(1);
+  }
+}
+
+const child = spawn(process.execPath, [wranglerBin, "dev", ...args], {
+  stdio: "inherit",
+  env: { ...process.env, CLOUDFLARE_INCLUDE_PROCESS_ENV: "true" },
+});
 
 child.on("exit", (code, signal) => {
   if (signal) {
