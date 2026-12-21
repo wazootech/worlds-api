@@ -1,7 +1,8 @@
 import { buildSearchResultId } from "@wazootech/worlds-cloudflare";
 import { describe, expect, it, vi } from "vitest";
 import { getWorldState, setWorldState } from "@/lib/embeddings/store";
-import { physicalVectorId } from "@/lib/embeddings/vectors";
+import { modelKey } from "@wazootech/worlds-sdk";
+import { modelVectorId } from "@/lib/embeddings/vectors";
 import {
   clearSdkCache,
   getWorldSdk,
@@ -34,6 +35,7 @@ useCleanupHarness();
 
 describe("physical vector ids", () => {
   it("match what the installed @wazootech/worlds-cloudflare writes and deletes", async () => {
+    // One model per world, in the per-model layout (worlds-sdk-ts#411).
     const env = makeEnv();
     await seedReadyWorld(env);
 
@@ -42,7 +44,9 @@ describe("physical vector ids", () => {
     const written = [...vectorize.store.entries()];
     expect(written).toHaveLength(2);
     for (const [id, { metadata }] of written) {
-      const { subject, predicate, graph, value, result_id } = metadata;
+      const { subject, predicate, graph, value, result_id, model_key } =
+        metadata;
+      expect(model_key).toBe(modelKey(MODEL));
       expect(
         await buildSearchResultId({
           subject: subject!,
@@ -51,8 +55,8 @@ describe("physical vector ids", () => {
           text: value!,
         }),
       ).toBe(result_id);
-      expect(id).toBe(await physicalVectorId(WORLD_A, result_id!));
-      expect(id).toMatch(/^v\.[A-Za-z0-9_-]{43}$/);
+      expect(id).toBe(await modelVectorId(WORLD_A, result_id!, MODEL));
+      expect(id).toMatch(/^v\.[A-Za-z0-9_-]{43}\.m[0-9a-z]{13}$/);
     }
 
     // Deleted by the package: a reindex removes only the vector it does not

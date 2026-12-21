@@ -107,9 +107,17 @@ export async function getWorldSdk(
     ...(windowed && { include: { subjects: options.includeSubjects } }),
     ...(candidateCount !== undefined && { candidateCount }),
     ...(env.VECTORIZE_INDEX && { vectorize: env.VECTORIZE_INDEX }),
+    // The world's one model, in the per-model vector layout (worlds-sdk-ts#411):
+    // its vectors carry a model_key and a per-model id, so a model change
+    // never collides with the vectors of the model before.
     ...(embeddingService && {
-      embeddingService,
-      vectorDimensions: EMBEDDING_DIMENSIONS,
+      embeddingModels: [
+        {
+          id: ref.embeddingModel,
+          dimensions: EMBEDDING_DIMENSIONS,
+          service: embeddingService,
+        },
+      ],
     }),
   });
 

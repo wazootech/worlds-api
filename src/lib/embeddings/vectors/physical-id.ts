@@ -1,3 +1,6 @@
+import { modelKey } from "@wazootech/worlds-sdk";
+import { EMBEDDING_MODEL_IDS } from "@/lib/embeddings/catalog";
+
 /**
  * Physical Vectorize id of a chunk vector.
  *
@@ -25,4 +28,34 @@ export async function physicalVectorId(
     .replace(/\//g, "_")
     .replace(/=+$/, "");
   return `v.${base64Url}`;
+}
+
+/**
+ * Physical Vectorize id of a chunk vector for one embedding model. Since
+ * `@wazootech/worlds-cloudflare` 0.16.8, a world built with `embeddingModels`
+ * suffixes the per-world id with `.` and the model's key, so several models
+ * can share the index (worlds-sdk-ts#411).
+ */
+export async function modelVectorId(
+  worldId: string,
+  resultId: string,
+  modelId: string,
+): Promise<string> {
+  return `${await physicalVectorId(worldId, resultId)}.${modelKey(modelId)}`;
+}
+
+/**
+ * Every id a chunk vector of this world can have: the id from before
+ * per-model ids, and one per allowlisted model. Deleting all of them also
+ * removes vectors a world wrote under a model it no longer uses.
+ */
+export async function worldVectorIds(
+  worldId: string,
+  resultId: string,
+): Promise<string[]> {
+  const legacy = await physicalVectorId(worldId, resultId);
+  return [
+    legacy,
+    ...EMBEDDING_MODEL_IDS.map((modelId) => `${legacy}.${modelKey(modelId)}`),
+  ];
 }

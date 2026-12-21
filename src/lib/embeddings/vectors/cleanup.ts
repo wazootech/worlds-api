@@ -9,7 +9,7 @@ import {
   PAGE_SIZE,
   type ChunkRow,
 } from "./constants";
-import { physicalVectorId } from "./physical-id";
+import { worldVectorIds } from "./physical-id";
 import {
   emptyCleanupReport,
   recordError,
@@ -94,31 +94,35 @@ export async function cleanupWorldVectors(
     if (rows.length === 0) break;
     after = rows[rows.length - 1]!.chunk_id;
 
-    const ids = await Promise.all(
-      rows.map(async (row) =>
-        physicalVectorId(
-          worldId,
-          await buildSearchResultId({
-            subject: row.subject,
-            predicate: row.predicate,
-            graph: row.graph,
-            text: row.value,
-          }),
+    // Each chunk's vector may sit under its old id or a per-model id; delete
+    // every one it can have (worlds-sdk-ts#411). Counts stay per chunk.
+    const ids = (
+      await Promise.all(
+        rows.map(async (row) =>
+          worldVectorIds(
+            worldId,
+            await buildSearchResultId({
+              subject: row.subject,
+              predicate: row.predicate,
+              graph: row.graph,
+              text: row.value,
+            }),
+          ),
         ),
-      ),
-    );
-    report.attempted += ids.length;
+      )
+    ).flat();
+    report.attempted += rows.length;
     try {
       for (let i = 0; i < ids.length; i += DELETE_BATCH) {
         await index.deleteByIds(ids.slice(i, i + DELETE_BATCH));
       }
     } catch (error) {
       // Keep the D1 rows: they are the only way to find these ids again.
-      report.failed += ids.length;
+      report.failed += rows.length;
       recordError(report, "delete", error);
       return report;
     }
-    report.deleted += ids.length;
+    report.deleted += rows.length;
 
     const placeholders = rows.map(() => "?").join(",");
     const chunkIds = rows.map((row) => row.chunk_id);

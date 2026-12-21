@@ -338,21 +338,24 @@ describe("getWorldSdk wiring", () => {
     minScore: 0,
   };
 
-  it("threads the embeddingService with pinned dimensions when ready", async () => {
+  it("threads the world's model with pinned dimensions when ready", async () => {
     const env = makeEnv();
     await setCredential(env, "ns", "openai", SECRET_KEY);
     await setWorldState(env, WORLD_A, "ready", MODEL);
     await getWorldSdk(env, ref, 10);
     const options = createSdkMock.mock.calls[0][0];
-    expect(options.embeddingService).toBeDefined();
-    expect(options.vectorDimensions).toBe(1536);
+    // One model in the per-model vector layout (worlds-sdk-ts#411).
+    expect(options.embeddingService).toBeUndefined();
+    expect(options.embeddingModels).toEqual([
+      { id: MODEL, dimensions: 1536, service: expect.anything() },
+    ]);
   });
 
   it("omits it (keyword-only, no throw) when stale or credential is absent", async () => {
     const env = makeEnv();
     await getWorldSdk(env, ref, 10);
-    expect(createSdkMock.mock.calls[0][0]).not.toHaveProperty(
-      "embeddingService",
-    );
+    const options = createSdkMock.mock.calls[0][0];
+    expect(options).not.toHaveProperty("embeddingService");
+    expect(options).not.toHaveProperty("embeddingModels");
   });
 });

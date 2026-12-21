@@ -98,6 +98,11 @@ describe("computeEmbeddingStatus", () => {
   });
 });
 
+/** embedderOf returns the world's one embedding model's service, as world-db passes it. */
+const embedderOf = (options: any) =>
+  options.embeddingModels?.[0]?.service as
+    { embed(texts: string[]): Promise<number[][]> } | undefined;
+
 describe("reindex end to end with a fake provider", () => {
   beforeEach(async () => {
     await addApiKey("w-token", "ns-1", ["data:read", "data:write"]);
@@ -114,7 +119,7 @@ describe("reindex end to end with a fake provider", () => {
           processedQuadCount: texts.length,
           chunkRowCount: texts.length,
           vectorSync: {
-            enabled: Boolean(options.embeddingService),
+            enabled: Boolean(embedderOf(options)),
             attempted: 0,
             upserted: 0,
             failedUpserts: 0,
@@ -123,9 +128,10 @@ describe("reindex end to end with a fake provider", () => {
             errors: [] as string[],
           },
         };
-        if (options.embeddingService) {
+        const embedder = embedderOf(options);
+        if (embedder) {
           try {
-            const vectors = await options.embeddingService.embed(texts);
+            const vectors = await embedder.embed(texts);
             report.vectorSync.attempted = vectors.length;
             report.vectorSync.upserted = vectors.length;
           } catch (error) {
@@ -240,7 +246,7 @@ describe("reindex end to end with a fake provider", () => {
           processedQuadCount: count,
           chunkRowCount: count,
           vectorSync: {
-            enabled: Boolean(options.embeddingService),
+            enabled: Boolean(embedderOf(options)),
             attempted: count,
             upserted: count,
             failedUpserts: 0,
