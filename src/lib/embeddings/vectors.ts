@@ -1,4 +1,8 @@
-export { physicalVectorId } from "./vectors/physical-id";
+export {
+  modelVectorId,
+  physicalVectorId,
+  worldVectorIds,
+} from "./vectors/physical-id";
 export {
   cleanupOk,
   emptyCleanupReport,
