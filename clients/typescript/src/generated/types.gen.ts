@@ -659,6 +659,17 @@ export type SetNamespaceWriteBudgetRequest = {
     dailyRows: number;
 };
 
+export type DatabaseSize = {
+    /**
+     * Size of the database that all worlds share.
+     */
+    bytes: number;
+    /**
+     * The most it can hold.
+     */
+    maxBytes: number;
+};
+
 export type WorldUsage = {
     worldId: string;
     /**
@@ -1668,6 +1679,31 @@ export type SetNamespaceWriteBudgetResponses = {
 };
 
 export type SetNamespaceWriteBudgetResponse = SetNamespaceWriteBudgetResponses[keyof SetNamespaceWriteBudgetResponses];
+
+export type GetDatabaseSizeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/database-size';
+};
+
+export type GetDatabaseSizeErrors = {
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+};
+
+export type GetDatabaseSizeError = GetDatabaseSizeErrors[keyof GetDatabaseSizeErrors];
+
+export type GetDatabaseSizeResponses = {
+    /**
+     * The size and its limit
+     */
+    200: DatabaseSize;
+};
+
+export type GetDatabaseSizeResponse = GetDatabaseSizeResponses[keyof GetDatabaseSizeResponses];
 
 export type GetWorldUsageData = {
     body?: never;
