@@ -1,5 +1,6 @@
 import { ERROR_CATALOG } from "./error-catalog";
 import { probeError, respondError } from "./error-response";
+import { HTTPException } from "hono/http-exception";
 import type {
   Context,
   ErrorHandler,
@@ -74,6 +75,13 @@ export const onAppError: ErrorHandler<AppEnv> = (err, c) => {
   if (refused) return shaclFailureResponse(c, err);
   if (isConcurrentWriteError(err)) return concurrentWriteResponse(c);
   if (tooLarge) return inferenceFailureResponse(c, err);
+  // The validator's answer to a body that isn't sent as application/json.
+  if (err instanceof HTTPException && err.status === 415) {
+    return respondError(c, {
+      code: "UNSUPPORTED_CONTENT_TYPE",
+      message: "Send the request body with Content-Type: application/json.",
+    });
+  }
   const message = err instanceof Error ? err.message : String(err);
   if (
     err instanceof SyntaxError ||
