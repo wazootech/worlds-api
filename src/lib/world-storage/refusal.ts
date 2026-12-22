@@ -4,29 +4,33 @@ import { storageLimitError } from "./failure";
 import { NAMESPACE_WORLDS, USAGE, worldStorageLimit } from "./limits";
 import { afterMeasuring, type StorageOwner } from "./measure";
 
-/** Returns true when there is room, or null when a limit seems reached. */
-async function hasRoom(env: Env, owner: StorageOwner): Promise<true | null> {
+/** Whether there is room; null while a size it needs is unknown. */
+async function hasRoom(env: Env, owner: StorageOwner): Promise<boolean | null> {
   const row = await queryOne<{ room: number | null }>(
     getDb(env),
     `SELECT own < allowed AND total < ${NAMESPACE_WORLDS} * allowed AS room FROM (${USAGE})`,
     [owner.worldId, owner.namespace, worldStorageLimit(env)],
   );
-  return Number(row?.room) === 1 ? true : null;
+  return row?.room == null ? null : Number(row.room) === 1;
 }
 
 /**
  * storageRefusal returns the error for a world that is already full, or null.
  * Use it before work that is wasted on a full world, or that clears rows before
  * it writes them again. It is not the limit itself: limitedDatabase is, so a
- * failed lookup lets the write go on to it.
+ * failed lookup or an unknown size lets the write go on to it.
  */
 export async function storageRefusal(
   env: Env,
   owner: StorageOwner,
 ): Promise<typeof storageLimitError | null> {
   try {
-    const room = await afterMeasuring(env, owner, () => hasRoom(env, owner));
-    return room ? null : storageLimitError;
+    let room: boolean | null = null;
+    await afterMeasuring(env, owner, async () => {
+      room = await hasRoom(env, owner);
+      return room || null;
+    });
+    return room === false ? storageLimitError : null;
   } catch (error) {
     console.warn("storage lookup failed; the write itself is still limited", {
       error,
