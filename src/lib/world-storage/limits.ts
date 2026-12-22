@@ -26,10 +26,12 @@ export function worldStorageLimit(env: Env): number {
     : DEFAULT_WORLD_BYTES;
 }
 
-/** What the worlds of a namespace (?2) store together, by their counts. */
-export const NAMESPACE_BYTES = `SELECT COALESCE(SUM(s.bytes), 0) FROM worlds w
+/** What the worlds of a namespace store together, by their counts. */
+export const namespaceBytes = (
+  namespace: string,
+) => `SELECT COALESCE(SUM(s.bytes), 0) FROM worlds w
       JOIN world_storage s ON s.world_id = w.world_id
-      WHERE w.namespace = ?2 AND w.purge_status != 'purged'`;
+      WHERE w.namespace = ${namespace} AND w.purge_status != 'purged'`;
 
 /**
  * USAGE reads what the world ?1 and its namespace ?2 store, with the limit of
@@ -43,7 +45,7 @@ export const USAGE = `SELECT
     CASE WHEN NOT EXISTS (
       SELECT 1 FROM worlds w WHERE w.namespace = ?2 AND w.purge_status != 'purged'
         AND NOT EXISTS (SELECT 1 FROM world_storage s WHERE s.world_id = w.world_id)
-    ) THEN (${NAMESPACE_BYTES}) END AS total`;
+    ) THEN (${namespaceBytes("?2")}) END AS total`;
 
 /**
  * CHARGE adds bytes (?4) to what a world (?1) stores. Over a limit, or while

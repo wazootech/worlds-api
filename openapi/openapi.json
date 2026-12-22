@@ -1192,6 +1192,63 @@
           "dailyRows"
         ]
       },
+      "NamespaceStorageLimit": {
+        "type": "object",
+        "properties": {
+          "namespace": {
+            "type": "string"
+          },
+          "worldBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "description": "Bytes each world may store, set for this namespace. Null when it uses the default."
+          },
+          "defaultWorldBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The deployment's default for each world."
+          },
+          "effectiveWorldBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Bytes each world may store now: the namespace's own limit, else the default."
+          },
+          "namespaceBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Bytes all worlds of the namespace may store together, deleted ones included until they are purged."
+          },
+          "storedBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Estimated bytes its worlds store now, index entries included. Deletes and repeated imports show once a limit is reached, so it can be too high. Worlds not written since the limit exists are left out."
+          }
+        },
+        "required": [
+          "namespace",
+          "worldBytes",
+          "defaultWorldBytes",
+          "effectiveWorldBytes",
+          "namespaceBytes",
+          "storedBytes"
+        ]
+      },
+      "SetNamespaceStorageLimitRequest": {
+        "type": "object",
+        "properties": {
+          "worldBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 10000000000,
+            "description": "Bytes each world may store. Null goes back to the default. A short fact takes about 2,400 bytes."
+          }
+        },
+        "required": [
+          "worldBytes"
+        ]
+      },
       "DatabaseSize": {
         "type": "object",
         "properties": {
@@ -3343,6 +3400,132 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NamespaceWriteBudget"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/namespaces/{namespace}/storage-limit": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "getNamespaceStorageLimit",
+        "summary": "Get a namespace's storage limit",
+        "description": "Admin-only. Returns how many bytes the namespace's worlds may store and store now.",
+        "x-mint": {
+          "metadata": {
+            "title": "Get namespace storage limit"
+          }
+        },
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "required": true,
+            "name": "namespace",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The namespace's limit and what it stores",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamespaceStorageLimit"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "setNamespaceStorageLimit",
+        "summary": "Set a namespace's storage limit",
+        "description": "Admin-only. Sets how many bytes each world of the namespace may store, for a plan with another limit than the default. Applies to the next write. Writes over it are refused with 413 and reason STORAGE_LIMIT_EXCEEDED; reads, exports and deletes are not.",
+        "x-mint": {
+          "metadata": {
+            "title": "Set namespace storage limit"
+          }
+        },
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "required": true,
+            "name": "namespace",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetNamespaceStorageLimitRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The namespace's limit and what it stores",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamespaceStorageLimit"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "worldBytes is missing or not in range.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
