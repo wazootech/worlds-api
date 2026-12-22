@@ -178,7 +178,7 @@ describe("serialized RDF import (worlds-api#25)", () => {
 
   it("rejects JSON-LD, which is not parsed, naming the supported types", async () => {
     const res = await post({ contentType: "application/ld+json", data: "{}" });
-    expect(res.status).toBe(400);
+    expect(res.status).toBe(415);
     const body = (await res.json()) as {
       error?: { code?: string; message?: string };
     };

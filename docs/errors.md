@@ -37,8 +37,8 @@ resending it, or replay only when the operation is safe to repeat.
 | `SHACL_VIOLATION` | 422 | false | Correct the data to satisfy the world's shapes. |
 | `STORAGE_LIMIT_EXCEEDED` | 422 | false | Delete data, or ask for a higher limit. Reads, exports and deletes still work. A deleted world counts until it is purged, 30 days later or more. |
 | `UNAUTHORIZED` | 401 | false | Supply a valid bearer token. |
-| `UNSUPPORTED_CONTENT_TYPE` | 400 | false | Use a supported import content type. |
-| `UNSUPPORTED_FORMAT` | 400 | false | Choose a supported export format. |
+| `UNSUPPORTED_CONTENT_TYPE` | 415 | false | Send the request body as application/json. For an import, use a supported `contentType` in it. |
+| `UNSUPPORTED_FORMAT` | 400 | false | Choose a supported export format. N-Triples can't hold named graphs: use N-Quads or TriG. |
 | `UNSUPPORTED_QUERY_KIND` | 400 | false | Use SELECT, ASK, or SPARQL UPDATE. |
 | `WORLD_RESTORE_BLOCKED` | 409 | false | Check the world's deletion state. A world whose purge has started cannot be restored. |
 | `WRITE_BUDGET_EXCEEDED` | 429 | false | Wait for the database write budget to reset at 00:00 UTC or ask for a higher budget. |

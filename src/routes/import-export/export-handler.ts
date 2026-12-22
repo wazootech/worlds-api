@@ -15,7 +15,7 @@ import {
   type ExportFormat,
 } from "./constants";
 import { streamedBody, wholeBody } from "./export-body";
-import { readExportPage } from "./export-page";
+import { namedGraphIn, readExportPage } from "./export-page";
 import { exportRoute } from "./export-route";
 
 export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
@@ -84,6 +84,16 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
       offset,
       limit,
     });
+    if (fmt === "application/n-triples") {
+      // Leaving out the graph names would merge the graphs without a word.
+      const graph = await namedGraphIn(env.DB, page);
+      if (graph !== undefined) {
+        return respondError(c, {
+          code: "UNSUPPORTED_FORMAT",
+          message: `N-Triples can't hold named graphs, and this export has facts in one (${graph}). Imported text is always in one. Use 'application/n-quads' or 'application/trig' instead.`,
+        });
+      }
+    }
     const count = (quads: number) =>
       countWorldUsage(c, worldId, { quadsExported: quads });
     if (!page.rest) count(page.first.length);

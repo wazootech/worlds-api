@@ -1140,6 +1140,10 @@ export type ImportWorldErrors = {
      */
     409: ErrorResponse;
     /**
+     * The request body isn't application/json, or its contentType isn't supported (UNSUPPORTED_CONTENT_TYPE). Nothing was written.
+     */
+    415: ErrorResponse;
+    /**
      * The write was refused. Nothing was written, unless noted. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. A 422 STORAGE_LIMIT_EXCEEDED means the write would pass a storage limit: delete data or ask for a higher limit. Of a large write, a part can be stored.
      */
     422: ShaclFailureResponse;

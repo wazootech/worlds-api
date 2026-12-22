@@ -48,6 +48,13 @@ export const importRoute = createRoute({
         },
       },
     },
+    415: {
+      description:
+        "The request body isn't application/json, or its contentType isn't supported (UNSUPPORTED_CONTENT_TYPE). Nothing was written.",
+      content: {
+        "application/json": { schema: ErrorResponseSchema },
+      },
+    },
     ...concurrentWriteResponses,
     ...shaclFailureResponses,
     429: {

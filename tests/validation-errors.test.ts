@@ -40,6 +40,19 @@ describe("validation failures use ErrorResponse", () => {
     expect(() => JSON.parse(error.message as string)).toThrow();
   });
 
+  it("answers 415 to a body that isn't sent as JSON", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const res = await request(FULL_TOKEN, `/worlds/${WORLD}/import`, {
+      method: "POST",
+      headers: { "Content-Type": "text/turtle" },
+      body: "<urn:s> <urn:p> <urn:o> .",
+    });
+    expect(res.status).toBe(415);
+    expect(await res.json()).toMatchObject({
+      error: { code: "UNSUPPORTED_CONTENT_TYPE", retryable: false },
+    });
+  });
+
   it("puts one problem per line", async () => {
     const res = await request(FULL_TOKEN, `/worlds/${WORLD}/search`, {
       method: "POST",
