@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.ts';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.ts';
-import type { BackfillWorldInferenceData, BackfillWorldInferenceErrors, BackfillWorldInferenceResponses, ClearNamespaceWriteBudgetData, ClearNamespaceWriteBudgetErrors, ClearNamespaceWriteBudgetResponses, CreateApiKeyData, CreateApiKeyErrors, CreateApiKeyResponses, CreateWorldData, CreateWorldErrors, CreateWorldResponses, DeleteApiKeyData, DeleteApiKeyErrors, DeleteApiKeyResponses, DeleteEmbeddingProviderCredentialData, DeleteEmbeddingProviderCredentialErrors, DeleteEmbeddingProviderCredentialResponses, DeleteNamespaceWorldsData, DeleteNamespaceWorldsErrors, DeleteNamespaceWorldsResponses, DeleteWorldData, DeleteWorldErrors, DeleteWorldResponses, ExportWorldData, ExportWorldErrors, ExportWorldResponses, GetEmbeddingProviderCredentialData, GetEmbeddingProviderCredentialErrors, GetEmbeddingProviderCredentialResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetNamespaceUsageData, GetNamespaceUsageErrors, GetNamespaceUsageResponses, GetNamespaceWriteBudgetData, GetNamespaceWriteBudgetErrors, GetNamespaceWriteBudgetResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetWorldData, GetWorldErrors, GetWorldResponses, GetWorldUsageData, GetWorldUsageErrors, GetWorldUsageResponses, ImportWorldData, ImportWorldErrors, ImportWorldResponses, ListApiKeysData, ListApiKeysErrors, ListApiKeysResponses, ListEmbeddingProvidersData, ListEmbeddingProvidersErrors, ListEmbeddingProvidersResponses, ListWorldsData, ListWorldsResponses, PurgeWorldsData, PurgeWorldsErrors, PurgeWorldsResponses, QueryWorldProvenanceData, QueryWorldProvenanceErrors, QueryWorldProvenanceResponses, ReindexWorldData, ReindexWorldErrors, ReindexWorldResponses, ResumeWorldData, ResumeWorldErrors, ResumeWorldResponses, SearchWorldData, SearchWorldErrors, SearchWorldResponses, SetEmbeddingProviderCredentialData, SetEmbeddingProviderCredentialErrors, SetEmbeddingProviderCredentialResponses, SetNamespaceWriteBudgetData, SetNamespaceWriteBudgetErrors, SetNamespaceWriteBudgetResponses, SparqlNoWorldData, SparqlNoWorldErrors, SparqlWorldData, SparqlWorldErrors, SparqlWorldResponses, SuspendWorldData, SuspendWorldErrors, SuspendWorldResponses, UndeleteWorldData, UndeleteWorldErrors, UndeleteWorldResponses, UpdateWorldData, UpdateWorldErrors, UpdateWorldResponses } from './types.gen.ts';
+import type { BackfillWorldInferenceData, BackfillWorldInferenceErrors, BackfillWorldInferenceResponses, ClearNamespaceWriteBudgetData, ClearNamespaceWriteBudgetErrors, ClearNamespaceWriteBudgetResponses, CreateApiKeyData, CreateApiKeyErrors, CreateApiKeyResponses, CreateWorldData, CreateWorldErrors, CreateWorldResponses, DeleteApiKeyData, DeleteApiKeyErrors, DeleteApiKeyResponses, DeleteEmbeddingProviderCredentialData, DeleteEmbeddingProviderCredentialErrors, DeleteEmbeddingProviderCredentialResponses, DeleteNamespaceWorldsData, DeleteNamespaceWorldsErrors, DeleteNamespaceWorldsResponses, DeleteWorldData, DeleteWorldErrors, DeleteWorldResponses, ExportWorldData, ExportWorldErrors, ExportWorldResponses, GetEmbeddingProviderCredentialData, GetEmbeddingProviderCredentialErrors, GetEmbeddingProviderCredentialResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetNamespaceStorageLimitData, GetNamespaceStorageLimitErrors, GetNamespaceStorageLimitResponses, GetNamespaceUsageData, GetNamespaceUsageErrors, GetNamespaceUsageResponses, GetNamespaceWriteBudgetData, GetNamespaceWriteBudgetErrors, GetNamespaceWriteBudgetResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetWorldData, GetWorldErrors, GetWorldResponses, GetWorldUsageData, GetWorldUsageErrors, GetWorldUsageResponses, ImportWorldData, ImportWorldErrors, ImportWorldResponses, ListApiKeysData, ListApiKeysErrors, ListApiKeysResponses, ListEmbeddingProvidersData, ListEmbeddingProvidersErrors, ListEmbeddingProvidersResponses, ListWorldsData, ListWorldsResponses, PurgeWorldsData, PurgeWorldsErrors, PurgeWorldsResponses, QueryWorldProvenanceData, QueryWorldProvenanceErrors, QueryWorldProvenanceResponses, ReindexWorldData, ReindexWorldErrors, ReindexWorldResponses, ResumeWorldData, ResumeWorldErrors, ResumeWorldResponses, SearchWorldData, SearchWorldErrors, SearchWorldResponses, SetEmbeddingProviderCredentialData, SetEmbeddingProviderCredentialErrors, SetEmbeddingProviderCredentialResponses, SetNamespaceStorageLimitData, SetNamespaceStorageLimitErrors, SetNamespaceStorageLimitResponses, SetNamespaceWriteBudgetData, SetNamespaceWriteBudgetErrors, SetNamespaceWriteBudgetResponses, SparqlNoWorldData, SparqlNoWorldErrors, SparqlWorldData, SparqlWorldErrors, SparqlWorldResponses, SuspendWorldData, SuspendWorldErrors, SuspendWorldResponses, UndeleteWorldData, UndeleteWorldErrors, UndeleteWorldResponses, UpdateWorldData, UpdateWorldErrors, UpdateWorldResponses } from './types.gen.ts';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -321,6 +321,32 @@ export const getNamespaceWriteBudget = <ThrowOnError extends boolean = false>(op
 export const setNamespaceWriteBudget = <ThrowOnError extends boolean = false>(options: Options<SetNamespaceWriteBudgetData, ThrowOnError>): RequestResult<SetNamespaceWriteBudgetResponses, SetNamespaceWriteBudgetErrors, ThrowOnError> => (options.client ?? client).put<SetNamespaceWriteBudgetResponses, SetNamespaceWriteBudgetErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/admin/namespaces/{namespace}/write-budget',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get a namespace's storage limit
+ *
+ * Admin-only. Returns how many bytes the namespace's worlds may store and store now.
+ */
+export const getNamespaceStorageLimit = <ThrowOnError extends boolean = false>(options: Options<GetNamespaceStorageLimitData, ThrowOnError>): RequestResult<GetNamespaceStorageLimitResponses, GetNamespaceStorageLimitErrors, ThrowOnError> => (options.client ?? client).get<GetNamespaceStorageLimitResponses, GetNamespaceStorageLimitErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/namespaces/{namespace}/storage-limit',
+    ...options
+});
+
+/**
+ * Set a namespace's storage limit
+ *
+ * Admin-only. Sets how many bytes each world of the namespace may store, for a plan with another limit than the default. Applies to the next write. Writes over it are refused with 422 STORAGE_LIMIT_EXCEEDED; reads, exports and deletes are not.
+ */
+export const setNamespaceStorageLimit = <ThrowOnError extends boolean = false>(options: Options<SetNamespaceStorageLimitData, ThrowOnError>): RequestResult<SetNamespaceStorageLimitResponses, SetNamespaceStorageLimitErrors, ThrowOnError> => (options.client ?? client).put<SetNamespaceStorageLimitResponses, SetNamespaceStorageLimitErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/namespaces/{namespace}/storage-limit',
     ...options,
     headers: {
         'Content-Type': 'application/json',

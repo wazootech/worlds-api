@@ -1,0 +1,81 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import {
+  forbiddenResponse,
+  namespaceParam,
+} from "@/routes/namespace-budget/shared";
+
+const bytes = (description: string) =>
+  z.number().int().nonnegative().openapi({ description });
+
+const NamespaceStorageLimitSchema = z
+  .object({
+    namespace: z.string(),
+    worldBytes: bytes(
+      "Bytes each world may store, set for this namespace. Null when it uses the default.",
+    ).nullable(),
+    defaultWorldBytes: bytes("The deployment's default for each world."),
+    effectiveWorldBytes: bytes(
+      "Bytes each world may store now: the namespace's own limit, else the default.",
+    ),
+    namespaceBytes: bytes(
+      "Bytes all worlds of the namespace may store together, deleted ones included until they are purged.",
+    ),
+    storedBytes: bytes(
+      "Estimated bytes its worlds store now, index entries included. Deletes and repeated imports show once a limit is reached, so it can be too high. Worlds not written since the limit exists are left out.",
+    ),
+  })
+  .openapi("NamespaceStorageLimit");
+
+const SetNamespaceStorageLimitSchema = z
+  .object({
+    worldBytes: z.number().int().min(1).max(10_000_000_000).nullable().openapi({
+      description:
+        "Bytes each world may store. Null goes back to the default. A short fact takes about 2,400 bytes.",
+    }),
+  })
+  .openapi("SetNamespaceStorageLimitRequest");
+
+const path = "/admin/namespaces/{namespace}/storage-limit";
+const limitResponses = {
+  200: {
+    description: "The namespace's limit and what it stores",
+    content: { "application/json": { schema: NamespaceStorageLimitSchema } },
+  },
+  403: forbiddenResponse,
+};
+
+export const getStorageLimitRoute = createRoute({
+  method: "get",
+  path,
+  tags: ["Admin"],
+  operationId: "getNamespaceStorageLimit",
+  summary: "Get a namespace's storage limit",
+  description:
+    "Admin-only. Returns how many bytes the namespace's worlds may store and store now.",
+  "x-mint": { metadata: { title: "Get namespace storage limit" } },
+  security: [{ bearerWorldsToken: [] }],
+  request: { params: namespaceParam },
+  responses: limitResponses,
+});
+
+export const setStorageLimitRoute = createRoute({
+  method: "put",
+  path,
+  tags: ["Admin"],
+  operationId: "setNamespaceStorageLimit",
+  summary: "Set a namespace's storage limit",
+  description:
+    "Admin-only. Sets how many bytes each world of the namespace may store, for a plan with another limit than the default. Applies to the next write. Writes over it are refused with 422 STORAGE_LIMIT_EXCEEDED; reads, exports and deletes are not.",
+  "x-mint": { metadata: { title: "Set namespace storage limit" } },
+  security: [{ bearerWorldsToken: [] }],
+  request: {
+    params: namespaceParam,
+    body: {
+      required: true,
+      content: {
+        "application/json": { schema: SetNamespaceStorageLimitSchema },
+      },
+    },
+  },
+  responses: limitResponses,
+});

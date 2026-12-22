@@ -644,6 +644,37 @@ export type SetNamespaceWriteBudgetRequest = {
     dailyRows: number;
 };
 
+export type NamespaceStorageLimit = {
+    namespace: string;
+    /**
+     * Bytes each world may store, set for this namespace. Null when it uses the default.
+     */
+    worldBytes: number | null;
+    /**
+     * The deployment's default for each world.
+     */
+    defaultWorldBytes: number;
+    /**
+     * Bytes each world may store now: the namespace's own limit, else the default.
+     */
+    effectiveWorldBytes: number;
+    /**
+     * Bytes all worlds of the namespace may store together, deleted ones included until they are purged.
+     */
+    namespaceBytes: number;
+    /**
+     * Estimated bytes its worlds store now, index entries included. Deletes and repeated imports show once a limit is reached, so it can be too high. Worlds not written since the limit exists are left out.
+     */
+    storedBytes: number;
+};
+
+export type SetNamespaceStorageLimitRequest = {
+    /**
+     * Bytes each world may store. Null goes back to the default. A short fact takes about 2,400 bytes.
+     */
+    worldBytes: number | null;
+};
+
 export type WorldUsage = {
     worldId: string;
     /**
@@ -1637,6 +1668,60 @@ export type SetNamespaceWriteBudgetResponses = {
 };
 
 export type SetNamespaceWriteBudgetResponse = SetNamespaceWriteBudgetResponses[keyof SetNamespaceWriteBudgetResponses];
+
+export type GetNamespaceStorageLimitData = {
+    body?: never;
+    path: {
+        namespace: string;
+    };
+    query?: never;
+    url: '/admin/namespaces/{namespace}/storage-limit';
+};
+
+export type GetNamespaceStorageLimitErrors = {
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+};
+
+export type GetNamespaceStorageLimitError = GetNamespaceStorageLimitErrors[keyof GetNamespaceStorageLimitErrors];
+
+export type GetNamespaceStorageLimitResponses = {
+    /**
+     * The namespace's limit and what it stores
+     */
+    200: NamespaceStorageLimit;
+};
+
+export type GetNamespaceStorageLimitResponse = GetNamespaceStorageLimitResponses[keyof GetNamespaceStorageLimitResponses];
+
+export type SetNamespaceStorageLimitData = {
+    body: SetNamespaceStorageLimitRequest;
+    path: {
+        namespace: string;
+    };
+    query?: never;
+    url: '/admin/namespaces/{namespace}/storage-limit';
+};
+
+export type SetNamespaceStorageLimitErrors = {
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+};
+
+export type SetNamespaceStorageLimitError = SetNamespaceStorageLimitErrors[keyof SetNamespaceStorageLimitErrors];
+
+export type SetNamespaceStorageLimitResponses = {
+    /**
+     * The namespace's limit and what it stores
+     */
+    200: NamespaceStorageLimit;
+};
+
+export type SetNamespaceStorageLimitResponse = SetNamespaceStorageLimitResponses[keyof SetNamespaceStorageLimitResponses];
 
 export type GetWorldUsageData = {
     body?: never;
