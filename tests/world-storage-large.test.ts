@@ -24,12 +24,11 @@ beforeEach(() => {
   db.raw.exec("DROP TABLE IF EXISTS provenance");
 });
 
-async function call(limit: number, path: string, body: unknown) {
+async function call(limit: number | undefined, path: string, body: unknown) {
   clearSdkCache();
   const env = {
     ...makeEnv(),
-    WORLD_STORAGE_LIMIT_BYTES: String(limit),
-    MAX_IMPORT_QUADS: "50000",
+    ...(limit !== undefined && { WORLD_STORAGE_LIMIT_BYTES: String(limit) }),
   };
   const res = await http(env, "w-token", `/worlds/${WORLD_A}/${path}`, {
     method: "POST",
@@ -134,6 +133,18 @@ describe("a write over the limit changes nothing", () => {
     // Inferring the same facts again only replaces them.
     expect(await call(100, "infer", {})).toBe(200);
     expect(inferred()).toEqual({ n });
+  });
+});
+
+it("the largest import fits in a new world by default", async () => {
+  const data = Array.from(
+    { length: 10_000 },
+    (_, i) =>
+      `<http://example.com/person/${i}> <http://xmlns.com/foaf/0.1/name> "Person number ${i}" .`,
+  ).join("\n");
+  expect(await call(undefined, "import", { data })).toBe(200);
+  expect(db.raw.prepare("SELECT COUNT(*) AS n FROM quads").get()).toEqual({
+    n: 10_000,
   });
 });
 

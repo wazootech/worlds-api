@@ -2,14 +2,15 @@ import type { Env } from "@/env";
 
 /**
  * Bytes one world may store when the platform set no limit for its namespace:
- * about 4,000 short facts, index entries included.
+ * about 10,000 short facts, index entries included, so that the largest
+ * import of them fits in a new world without provenance.
  *
  * All worlds share one D1 database of at most 10 GB, which Cloudflare can't
- * raise. A namespace may store as much as its 10 worlds can: 10 x 10 MB is
- * 100 MB, a hundredth of the database. Deleted worlds stay for 30 days and
+ * raise. A namespace may store as much as its 10 worlds can: 10 x 25 MB is
+ * 250 MB, a fortieth of the database. Deleted worlds stay for 30 days and
  * count until they are purged, so replacing worlds doesn't go past it.
  */
-export const DEFAULT_WORLD_BYTES = 10_000_000;
+export const DEFAULT_WORLD_BYTES = 25_000_000;
 
 /** Worlds of a full size that a namespace may store, deleted ones included. */
 export const NAMESPACE_WORLDS = 10;
