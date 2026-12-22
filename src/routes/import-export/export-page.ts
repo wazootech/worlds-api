@@ -1,6 +1,5 @@
 import type { Quad } from "@rdfjs/types";
 import type { ExportFormat } from "./constants";
-import { serializeRdf } from "./export-formats";
 import {
   findNamedGraphQuad,
   findRangeEnd,
@@ -63,15 +62,19 @@ export async function readExportPage(
     rest.through = end?.through;
     if (end?.more) Object.assign(page, { nextOffset: offset + limit });
   }
-  if (format === "application/n-triples") await refuseNamedGraphs(db, rest);
   return { ...page, rest };
 }
 
 /**
- * refuseNamedGraphs throws what the serializer throws for a quad in a named
- * graph, which N-Triples can't hold, before any of the body is sent.
+ * namedGraphIn returns the name of a named graph that the page has a quad in,
+ * if any. N-Triples can't hold one, which must be known before the body starts.
  */
-async function refuseNamedGraphs(db: D1Database, rest: QuadRange) {
-  const named = await findNamedGraphQuad(db, rest);
-  if (named) serializeRdf("application/n-triples", [named]);
+export async function namedGraphIn(
+  db: D1Database,
+  { first, rest }: ExportPage,
+): Promise<string | undefined> {
+  const named =
+    first.find(({ graph }) => graph.termType !== "DefaultGraph") ??
+    (rest && (await findNamedGraphQuad(db, rest)));
+  return named?.graph.value;
 }
