@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { deleteWorldData } from "@/lib/purge-data";
+import { deleteWorldData, indexChunksByWorld } from "@/lib/purge-data";
 import { runPurgeSweep } from "@/lib/purge";
 import {
   addWorld,
@@ -244,4 +244,19 @@ describe("purge sweep deletes the purged world's data", () => {
     expect(await deleteWorldData(env.DB, WORLD_A, budgetOf(10))).toBe(true);
     expect(rows("quads", WORLD_B)).toBe(1);
   });
+});
+
+it("the index for the purge still finds a fact's chunks by the fact", async () => {
+  await seedTwoWorlds();
+  await indexChunksByWorld(makeEnv().DB);
+  const search = (sql: string) =>
+    (db.raw.prepare(`EXPLAIN QUERY PLAN ${sql}`).get() as { detail: string })
+      .detail;
+  // The engine's own statement before it writes a fact's chunks.
+  expect(
+    search("DELETE FROM chunks WHERE quad_id IN (?, ?) AND world_id = ?"),
+  ).toMatch(/^SEARCH chunks USING .*quad_id=\?/);
+  expect(
+    search("SELECT chunk_id FROM chunks WHERE world_id = ? LIMIT ?"),
+  ).toMatch(/^SEARCH chunks USING .*idx_chunks_world_quad \(world_id=\?\)/);
 });

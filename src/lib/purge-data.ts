@@ -33,13 +33,15 @@ async function pace(budget: PurgeBudget, elapsed: number): Promise<void> {
 
 /**
  * indexChunksByWorld lets a round find the chunks of a world without reading
- * those of all others. Quads and provenance have such an index already.
+ * those of all others. Quads and provenance have such an index already. It has
+ * quad_id too, because SQLite prefers it to the index on quad_id alone when the
+ * engine looks for a fact's chunks, and would read the whole world's.
  */
 export async function indexChunksByWorld(db: D1Database): Promise<void> {
   try {
     await db
       .prepare(
-        "CREATE INDEX IF NOT EXISTS idx_chunks_world ON chunks(world_id)",
+        "CREATE INDEX IF NOT EXISTS idx_chunks_world_quad ON chunks(world_id, quad_id)",
       )
       .run();
   } catch (error) {
