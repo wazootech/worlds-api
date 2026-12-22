@@ -1,14 +1,15 @@
 import type { Env } from "@/env";
 
 /**
- * Bytes one world may store when the platform set no limit for its namespace.
+ * Bytes one world may store when the platform set no limit for its namespace:
+ * about 4,000 short facts, index entries included.
  *
  * All worlds share one D1 database of at most 10 GB, which Cloudflare can't
- * raise. A namespace may store as much as its 10 worlds can: 10 x 100 MB is
- * 1 GB, a tenth of the database. Deleted worlds stay for 30 days and count
- * until they are purged, so replacing worlds doesn't go past it.
+ * raise. A namespace may store as much as its 10 worlds can: 10 x 10 MB is
+ * 100 MB, a hundredth of the database. Deleted worlds stay for 30 days and
+ * count until they are purged, so replacing worlds doesn't go past it.
  */
-export const DEFAULT_WORLD_BYTES = 100_000_000;
+export const DEFAULT_WORLD_BYTES = 10_000_000;
 
 /** Worlds of a full size that a namespace may store, deleted ones included. */
 export const NAMESPACE_WORLDS = 10;
@@ -24,10 +25,16 @@ export function worldStorageLimit(env: Env): number {
     : DEFAULT_WORLD_BYTES;
 }
 
+/** What the worlds of a namespace (?2) store together, by their counts. */
+export const NAMESPACE_BYTES = `SELECT COALESCE(SUM(s.bytes), 0) FROM worlds w
+      JOIN world_storage s ON s.world_id = w.world_id
+      WHERE w.namespace = ?2 AND w.purge_status != 'purged'`;
+
 /**
  * USAGE reads what the world ?1 and its namespace ?2 store, with the limit of
  * each world: the namespace's own, else the deployment's (?3). `total` is NULL
- * while a world of the namespace was never measured, and `own` when it is ?1.
+ * while a world of the namespace has no count, and `own` when it is ?1. Only
+ * worlds that still have data are added up, whatever rows are left over.
  */
 export const USAGE = `SELECT
     COALESCE((SELECT world_bytes FROM namespace_storage_limit WHERE namespace = ?2), ?3) AS allowed,
@@ -35,7 +42,7 @@ export const USAGE = `SELECT
     CASE WHEN NOT EXISTS (
       SELECT 1 FROM worlds w WHERE w.namespace = ?2 AND w.purge_status != 'purged'
         AND NOT EXISTS (SELECT 1 FROM world_storage s WHERE s.world_id = w.world_id)
-    ) THEN (SELECT COALESCE(SUM(bytes), 0) FROM world_storage WHERE namespace = ?2) END AS total`;
+    ) THEN (${NAMESPACE_BYTES}) END AS total`;
 
 /**
  * CHARGE adds bytes (?4) to what a world (?1) stores. Over a limit, or while

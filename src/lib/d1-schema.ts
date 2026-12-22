@@ -130,9 +130,9 @@ export const CONTROL_PLANE_DDL = [
     world_id TEXT NOT NULL PRIMARY KEY,
     namespace TEXT NOT NULL,
     bytes INTEGER NOT NULL,
-    exact INTEGER NOT NULL DEFAULT 0
+    exact INTEGER NOT NULL DEFAULT 0,
+    count_time TEXT NOT NULL DEFAULT ''
   )`,
-  `CREATE INDEX IF NOT EXISTS idx_world_storage_namespace ON world_storage(namespace)`,
   // Per-namespace bytes that each world may store, for a plan with more than
   // the deployment's default. Absent means the default.
   `CREATE TABLE IF NOT EXISTS namespace_storage_limit (

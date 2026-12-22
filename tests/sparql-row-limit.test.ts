@@ -42,7 +42,9 @@ async function expectRowLimit(res: Response, limit: number) {
 }
 
 async function load(facts: string[]) {
-  const res = await http(makeEnv(), "w-token", `/worlds/${WORLD_A}/import`, {
+  // More than a world may store by default.
+  const env = makeEnv({ WORLD_STORAGE_LIMIT_BYTES: "1000000000" });
+  const res = await http(env, "w-token", `/worlds/${WORLD_A}/import`, {
     method: "POST",
     body: JSON.stringify({ data: facts.join(" ") }),
   });

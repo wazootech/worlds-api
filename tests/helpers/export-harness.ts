@@ -25,7 +25,9 @@ export async function importData(
   contentType = "application/n-quads",
 ) {
   const body = { data, contentType };
-  const res = await call(`/worlds/${WORLD}/import`, "ns-key", body);
+  // Some tests store more than a world may by default.
+  const env = envOf({ WORLD_STORAGE_LIMIT_BYTES: "1000000000" });
+  const res = await call(`/worlds/${WORLD}/import`, "ns-key", body, env);
   expect(res.status).toBe(200);
 }
 

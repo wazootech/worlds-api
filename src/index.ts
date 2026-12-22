@@ -2,6 +2,7 @@ import app from "./app";
 import { fromBindings } from "./env";
 import { runPurgeSweep } from "./lib/purge";
 import { ensureControlPlaneSchema } from "./lib/d1-schema";
+import { forgetOldCounts } from "./lib/world-storage";
 import { pruneWorldUsage } from "./lib/world-usage";
 
 export default {
@@ -15,6 +16,7 @@ export default {
     ctx.waitUntil(
       ensureControlPlaneSchema(bindings.DB)
         .then(() => pruneWorldUsage(bindings))
+        .then(() => forgetOldCounts(bindings))
         .then(() => runPurgeSweep(bindings)),
     );
   },

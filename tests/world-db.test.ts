@@ -28,6 +28,9 @@ const meteredDb = expect.objectContaining({
   batch: expect.any(Function),
 });
 
+/** The engine hands over each write whole, so that its size is known first. */
+const whole = { maxWriteBatchSize: Infinity, maxBatchWeight: Infinity };
+
 const worldRef = {
   worldId: "w_00000000000000000000000001",
   namespace: "ns",
@@ -48,6 +51,7 @@ describe("getWorldSdk", () => {
     await getWorldSdk(env, worldRef, 40);
 
     expect(createSdkMock).toHaveBeenCalledWith({
+      ...whole,
       database: meteredDb,
       worldId: "w_00000000000000000000000001",
       candidateCount: 40,
@@ -89,6 +93,7 @@ describe("getWorldSdk", () => {
     await getWorldSdk(noVectorEnv, worldRef);
 
     expect(createSdkMock).toHaveBeenCalledWith({
+      ...whole,
       database: meteredDb,
       worldId: "w_00000000000000000000000001",
     });
@@ -98,6 +103,7 @@ describe("getWorldSdk", () => {
     await getWorldSdk(env, worldRef);
 
     expect(createSdkMock).toHaveBeenCalledWith({
+      ...whole,
       database: meteredDb,
       worldId: "w_00000000000000000000000001",
       vectorize: env.VECTORIZE_INDEX,

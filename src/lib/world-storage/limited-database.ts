@@ -1,76 +1,102 @@
+import {
+  d1StatementWeight,
+  DEFAULT_D1_MAX_BATCH_WEIGHT,
+  DEFAULT_D1_MAX_WRITE_BATCH_SIZE,
+} from "@wazootech/worlds-cloudflare";
 import type { Env } from "@/env";
-import { StorageLimitError } from "./failure";
+import { PlannedWrite, StorageLimitError } from "./failure";
 import { CHARGE, isRefusedCharge, RECORD, worldStorageLimit } from "./limits";
 import { afterMeasuring, type StorageOwner } from "./measure";
-import { insertedBytes } from "./size";
+import { observeDatabase, type Known, type Statement } from "./observe";
+import { roomFor } from "./room";
+import { addUp, type Added } from "./size";
 
-type D1Database = Env["DB"];
-type Statement = ReturnType<D1Database["prepare"]>;
+/** Runs a batch that also charges the world, and fails as a whole over a limit. */
+async function runCharged(
+  env: Env,
+  owner: StorageOwner,
+  statements: Statement[],
+  { bytes, limited }: Added,
+): Promise<unknown[]> {
+  const charge = limited
+    ? env.DB.prepare(CHARGE).bind(
+        owner.worldId,
+        owner.namespace,
+        worldStorageLimit(env),
+        bytes,
+      )
+    : env.DB.prepare(RECORD).bind(owner.worldId, bytes);
+  const results = await afterMeasuring(env, owner, async () => {
+    try {
+      return await env.DB.batch([...statements, charge]);
+    } catch (error) {
+      if (isRefusedCharge(error)) return null;
+      throw error;
+    }
+  });
+  if (results === null) throw new StorageLimitError();
+  return results.slice(0, -1);
+}
+
+/** Whether D1 takes these statements in one batch, by the engine's own limits. */
+function fitsOneBatch(known: Known[]): boolean {
+  if (known.length > DEFAULT_D1_MAX_WRITE_BATCH_SIZE) return false;
+  const weight = known.reduce(
+    (total, { sql, args }) => total + d1StatementWeight({ sql, args } as never),
+    0,
+  );
+  return weight <= DEFAULT_D1_MAX_BATCH_WEIGHT;
+}
 
 /**
- * limitedDatabase wraps the D1 binding that the data plane writes a world with,
- * so that every batch is charged to the world's storage, whichever route it
- * comes from. A batch over a limit fails as a whole with StorageLimitError.
- * Deletes always pass. The engine writes quads and chunks in batches only.
+ * limitedDatabase is for an engine that hands over each write as one batch,
+ * however large. A write that D1 takes at once is written and charged. For a
+ * larger one it throws StorageLimitError or, when there is room, PlannedWrite.
+ * Nothing is written then; write it again with reservedDatabase.
  */
-export function limitedDatabase(env: Env, owner: StorageOwner): D1Database {
-  const db = env.DB;
-  const known = new WeakMap<
-    object,
-    { statement: Statement; sql: string; args: unknown[] }
-  >();
-  const wrap = (statement: Statement, sql: string, args: unknown[]) => {
-    const wrapped = {
-      bind: (...values: unknown[]) =>
-        wrap(statement.bind(...values), sql, values),
-      all: () => statement.all(),
-      run: () => statement.run(),
-      first: (...names: unknown[]) =>
-        (statement.first as (...a: unknown[]) => unknown)(...names),
-      raw: (...options: unknown[]) =>
-        (statement.raw as (...a: unknown[]) => unknown)(...options),
-    } as unknown as Statement;
-    known.set(wrapped, { statement, sql, args });
-    return wrapped;
-  };
-
-  const chargeFor = (statements: Statement[]): Statement => {
-    let bytes = 0;
-    let limited = false;
-    for (const statement of statements) {
-      const { sql, args } = known.get(statement) ?? { sql: "", args: [] };
-      const added = insertedBytes(sql, args);
-      bytes += added.bytes;
-      limited ||= added.limited;
+export function limitedDatabase(env: Env, owner: StorageOwner): Env["DB"] {
+  return observeDatabase(env.DB, async (statements, known) => {
+    const added = addUp(known);
+    if (fitsOneBatch(known)) return runCharged(env, owner, statements, added);
+    if (added.limited && (await roomFor(env, owner, added.bytes)) === false) {
+      throw new StorageLimitError();
     }
-    return limited
-      ? db
-          .prepare(CHARGE)
-          .bind(owner.worldId, owner.namespace, worldStorageLimit(env), bytes)
-      : db.prepare(RECORD).bind(owner.worldId, bytes);
-  };
+    throw new PlannedWrite(added);
+  });
+}
 
-  const batch = async (statements: Statement[]) => {
-    const charged = [
-      ...statements.map((s) => known.get(s)?.statement ?? s),
-      chargeFor(statements),
-    ];
-    const results = await afterMeasuring(env, owner, async () => {
-      try {
-        return await db.batch(charged);
-      } catch (error) {
-        if (isRefusedCharge(error)) return null;
-        throw error;
-      }
-    });
-    if (results === null) throw new StorageLimitError();
-    return results.slice(0, -1);
-  };
+/**
+ * reservedDatabase is for a write of known size that takes several batches. It
+ * charges all of it with the first, so that only the first can be refused.
+ */
+export function reservedDatabase(
+  env: Env,
+  owner: StorageOwner,
+  plan: Added,
+): Env["DB"] {
+  let reserved = false;
+  return observeDatabase(env.DB, async (statements) => {
+    if (reserved) return env.DB.batch(statements);
+    const results = await runCharged(env, owner, statements, plan);
+    reserved = true;
+    return results;
+  });
+}
 
-  return {
-    prepare: (sql: string) => wrap(db.prepare(sql), sql, []),
-    batch,
-    exec: (sql: string) => db.exec(sql),
-    dump: () => db.dump(),
-  } as unknown as D1Database;
+/**
+ * dryDatabase writes nothing. It keeps the batches it gets and throws their size
+ * as a PlannedWrite at the next read, which needs them to be written.
+ */
+export function dryDatabase(env: Env): Env["DB"] {
+  const planned: Known[] = [];
+  return observeDatabase(
+    env.DB,
+    async (_statements, known) => {
+      planned.push(...known);
+      return known.map(() => ({ results: [], meta: {} }));
+    },
+    async () => {
+      if (planned.length > 0) throw new PlannedWrite(addUp(planned));
+    },
+  );
 }

@@ -1155,7 +1155,7 @@ export type ImportWorldErrors = {
      */
     409: ErrorResponse;
     /**
-     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED): delete data or ask for a higher limit. Reads, exports and deletes still work. Of a write over the limit, a part can be stored when it is large.
+     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.
      */
     413: TooLargeResponse;
     /**
@@ -1298,7 +1298,7 @@ export type SparqlWorldErrors = {
      */
     409: ErrorResponse;
     /**
-     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED): delete data or ask for a higher limit. Reads, exports and deletes still work. Of a write over the limit, a part can be stored when it is large.
+     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.
      */
     413: TooLargeResponse;
     /**
@@ -1445,7 +1445,7 @@ export type ReindexWorldErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED): delete data or ask for a higher limit. Reads, exports and deletes still work. Of a write over the limit, a part can be stored when it is large.
+     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.
      */
     413: TooLargeResponse;
     /**
@@ -1504,7 +1504,7 @@ export type BackfillWorldInferenceErrors = {
      */
     409: ErrorResponse;
     /**
-     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED): delete data or ask for a higher limit. Reads, exports and deletes still work. Of a write over the limit, a part can be stored when it is large.
+     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.
      */
     413: TooLargeResponse;
     /**

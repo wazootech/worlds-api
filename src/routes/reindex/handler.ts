@@ -8,9 +8,10 @@ import {
   unauthorized,
 } from "@/lib/auth";
 import { resolveWorldDatabase } from "@/lib/world-db";
-import { storageRefusal } from "@/lib/world-storage";
+import { planReindex, storageLimitError } from "@/lib/world-storage";
 import { countWorldUsage } from "@/lib/world-usage";
 import { getEmbeddingModel } from "@/lib/embeddings/catalog";
+import { canEmbedForReindex } from "@/lib/embeddings/service";
 import { getCredentialForModel, remainingBudget } from "@/lib/embeddings/store";
 import { reindexRoute } from "./route";
 import { runReindex } from "./run";
@@ -60,9 +61,11 @@ export function registerReindex(app: OpenAPIHono<{ Bindings: Env }>) {
         message: "The daily embedding budget for this namespace is used up",
       });
     }
-    // Before the run, which clears the search index and writes it again.
-    const full = await storageRefusal(env, ref);
-    if (full) return respondError(c, full);
-    return runReindex(c, env, ref, worldId);
+    // Before the run, which clears the search index first. The whole world, so
+    // that a pass in windows doesn't stop halfway.
+    const embeds = await canEmbedForReindex(env, ref);
+    const plan = await planReindex(env, ref, embeds);
+    if (!plan) return respondError(c, storageLimitError);
+    return runReindex(c, env, ref, worldId, plan);
   });
 }
