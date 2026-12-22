@@ -1,16 +1,53 @@
 import type { D1Database } from "@cloudflare/workers-types";
 
-/** Rows removed per DELETE statement; keeps each D1 statement small. */
-export const PURGE_ROW_BATCH = 500;
 /**
- * Delete rounds one sweep may spend across all worlds (bounds subrequests).
- * Kept small on purpose: quads and chunks have no world_id index, so each
- * round may scan the shared table and counts as D1 rows read. Raise it once
- * those tables are indexed by world_id.
+ * PurgeBudget is what is left for one sweep. `batches` counts D1 queries: a
+ * Worker may send 1,000 per run, and the sweep needs some for other work.
+ * `rows` is the size of the next DELETE, and `until` when to stop, in ms.
  */
-export const PURGE_BATCHES_PER_SWEEP = 10;
+export type PurgeBudget = { batches: number; rows: number; until: number };
 
-export type PurgeBudget = { batches: number };
+/** Most rows of one DELETE; Cloudflare advises about 1,000. */
+const MAX_ROWS = 1000;
+/** D1 runs one query at a time, so a longer DELETE makes live requests wait. */
+const TARGET_MS = 100;
+
+/**
+ * purgeBudget is enough for a world of 100 MB: about 60,000 facts, deleted a
+ * few hundred at a time. It stops well before the 15 minutes a cron run has.
+ */
+export function purgeBudget(): PurgeBudget {
+  return { batches: 800, rows: 50, until: Date.now() + 10 * 60_000 };
+}
+
+/** Sizes the next DELETE by the last one, and lets live requests go first. */
+async function pace(budget: PurgeBudget, elapsed: number): Promise<void> {
+  const fit = (budget.rows * TARGET_MS) / Math.max(elapsed, 1);
+  // At most doubled, because the first rounds find the pages in the cache.
+  budget.rows = Math.max(
+    1,
+    Math.min(MAX_ROWS, budget.rows * 2, Math.floor(fit)),
+  );
+  await new Promise((resolve) => setTimeout(resolve, elapsed));
+}
+
+/**
+ * indexChunksByWorld lets a round find the chunks of a world without reading
+ * those of all others. Quads and provenance have such an index already. It has
+ * quad_id too, because SQLite prefers it to the index on quad_id alone when the
+ * engine looks for a fact's chunks, and would read the whole world's.
+ */
+export async function indexChunksByWorld(db: D1Database): Promise<void> {
+  try {
+    await db
+      .prepare(
+        "CREATE INDEX IF NOT EXISTS idx_chunks_world_quad ON chunks(world_id, quad_id)",
+      )
+      .run();
+  } catch (error) {
+    if (!missingTable(error)) throw error;
+  }
+}
 
 const DELETE_PROVENANCE =
   "DELETE FROM provenance WHERE rowid IN (SELECT rowid FROM provenance WHERE world_id = ? LIMIT ?)";
@@ -43,11 +80,13 @@ export async function deleteWorldData(
 ): Promise<boolean> {
   for (const sql of BATCHED_DELETES) {
     for (;;) {
-      if (budget.batches <= 0) return false;
+      if (budget.batches <= 0 || Date.now() >= budget.until) return false;
       budget.batches--;
+      const { rows } = budget;
+      const start = Date.now();
       let changes: number;
       try {
-        const res = await db.prepare(sql).bind(worldId, PURGE_ROW_BATCH).run();
+        const res = await db.prepare(sql).bind(worldId, rows).run();
         changes = res.meta?.changes ?? 0;
       } catch (error) {
         // A deployment that never created the data plane has nothing to erase.
@@ -59,7 +98,8 @@ export async function deleteWorldData(
         }
         throw error;
       }
-      if (changes < PURGE_ROW_BATCH) break;
+      if (changes < rows) break;
+      await pace(budget, Date.now() - start);
     }
   }
   for (const table of [
