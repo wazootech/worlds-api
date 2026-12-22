@@ -99,7 +99,7 @@ describe("POST /worlds/:worldId/reindex endpoint", () => {
       error: {
         code: "INTERNAL",
         retryable: false,
-        message: "Configured Worlds SDK does not support reindexing",
+        message: "Internal server error",
       },
     });
     expect(mocks.reindex).not.toHaveBeenCalled();
@@ -124,7 +124,7 @@ describe("POST /worlds/:worldId/reindex endpoint", () => {
       error: {
         code: "INTERNAL",
         retryable: false,
-        message: "index build failed",
+        message: "Internal server error",
       },
     });
     expect(mocks.reindex).toHaveBeenCalledOnce();

@@ -103,7 +103,7 @@ export const onAppError: ErrorHandler<AppEnv> = (err, c) => {
   if (embedding) return embeddingFailureResponse(c, embedding);
   return respondError(c, {
     code: "INTERNAL",
-    message: err instanceof Error ? err.message : "Internal server error",
+    message: "Internal server error",
   });
 };
 
@@ -136,7 +136,6 @@ export const schemaInitMiddleware: MiddlewareHandler<AppEnv> = async (
             {
               status: "not_ready",
               ...probeError,
-              error: error instanceof Error ? error.message : String(error),
             },
             ERROR_CATALOG.SERVICE_UNAVAILABLE.status,
           );

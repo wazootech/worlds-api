@@ -32,8 +32,10 @@ export function errorResponse(error: ApiError): Response {
   });
 }
 
-// The probes keep their existing top-level diagnostic string.
+// The probes keep their top-level string. Anyone can read them, so it says
+// nothing about the cause, which is logged instead.
 export const probeError = {
+  error: "The service is unavailable",
   code: "SERVICE_UNAVAILABLE",
   retryable: ERROR_CATALOG.SERVICE_UNAVAILABLE.retryable,
 } as const;

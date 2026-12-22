@@ -114,6 +114,7 @@ async function requestHealth(db: D1Database) {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 const gitSha = "0123456789abcdef0123456789abcdef01234567";
@@ -135,6 +136,7 @@ describe("GET /ready", () => {
 
   it("reports the deployed Git SHA when liveness is degraded", async () => {
     vi.stubGlobal("BUILD_GIT_SHA", gitSha);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const db = makeDb(schema);
     vi.spyOn(db, "prepare").mockImplementation(() => {
       throw new Error("D1 unavailable");
@@ -147,8 +149,9 @@ describe("GET /ready", () => {
       code: "SERVICE_UNAVAILABLE",
       retryable: true,
       gitSha,
-      error: "D1 unavailable",
+      error: "The service is unavailable",
     });
+    expect(String(log.mock.lastCall)).toContain("D1 unavailable");
   });
 
   it("returns ready only when the control-plane schema matches", async () => {
@@ -158,6 +161,7 @@ describe("GET /ready", () => {
   });
 
   it("rejects a nullable world_id primary key", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const nullable = {
       ...schema,
       worlds: schema.worlds.map((column) =>
@@ -171,11 +175,13 @@ describe("GET /ready", () => {
       status: "not_ready",
       code: "SERVICE_UNAVAILABLE",
       retryable: true,
-      error: expect.stringMatching(/world_id must be NOT NULL/),
+      error: "The service is unavailable",
     });
+    expect(String(log.mock.lastCall)).toContain("world_id must be NOT NULL");
   });
 
   it("rejects the legacy worlds.uid schema", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const legacy = {
       ...schema,
       worlds: schema.worlds.map((column) =>
@@ -188,8 +194,9 @@ describe("GET /ready", () => {
       status: "not_ready",
       code: "SERVICE_UNAVAILABLE",
       retryable: true,
-      error: expect.stringMatching(/missing columns: world_id/),
+      error: "The service is unavailable",
     });
+    expect(String(log.mock.lastCall)).toContain("missing columns: world_id");
   });
 
   it("reports DDL failures as not ready", async () => {
@@ -203,7 +210,7 @@ describe("GET /ready", () => {
       status: "not_ready",
       code: "SERVICE_UNAVAILABLE",
       retryable: true,
-      error: "schema DDL rejected",
+      error: "The service is unavailable",
     });
     expect(log).toHaveBeenCalledOnce();
   });

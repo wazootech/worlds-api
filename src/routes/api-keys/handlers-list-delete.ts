@@ -2,7 +2,7 @@ import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "@/env";
 import { execute, getDb, now, query } from "@/lib/db";
-import { authorize } from "@/lib/auth";
+import { authorize, storedScopes } from "@/lib/auth";
 import { respond } from "@/lib/respond";
 import { deleteApiKeyRoute, listApiKeysRoute } from "./routes";
 
@@ -50,7 +50,7 @@ export function registerListApiKeys(app: OpenAPIHono<{ Bindings: Env }>) {
         name: r.name,
         namespace: r.namespace,
         worldId: r.world_id ?? undefined,
-        scopes: JSON.parse(r.scopes),
+        scopes: storedScopes(r.scopes),
         createTime: r.create_time,
         expiresAt: r.expires_at,
       })),
