@@ -266,7 +266,6 @@
                   "SERVICE_UNAVAILABLE",
                   "SHACL_LIMIT_EXCEEDED",
                   "SHACL_VIOLATION",
-                  "STORAGE_LIMIT_EXCEEDED",
                   "UNAUTHORIZED",
                   "UNSUPPORTED_CONTENT_TYPE",
                   "UNSUPPORTED_FORMAT",
@@ -485,6 +484,43 @@
         },
         "required": [
           "imported"
+        ]
+      },
+      "TooLargeResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "PAYLOAD_TOO_LARGE"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "STORAGE_LIMIT_EXCEEDED"
+                ],
+                "description": "Set when the world or the account has no room for the write, rather than the request itself being too large."
+              },
+              "message": {
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean",
+                "description": "Whether resending this request with bounded backoff may succeed. Honor Retry-After when present."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
         ]
       },
       "ShaclFailureResponse": {
@@ -2183,6 +2219,16 @@
               }
             }
           },
+          "413": {
+            "description": "The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED): delete data or ask for a higher limit. Reads, exports and deletes still work. Of a write over the limit, a part can be stored when it is large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooLargeResponse"
+                }
+              }
+            }
+          },
           "415": {
             "description": "The request body isn't application/json, or its contentType isn't supported (UNSUPPORTED_CONTENT_TYPE). Nothing was written.",
             "content": {
@@ -2194,7 +2240,7 @@
             }
           },
           "422": {
-            "description": "The write was refused. Nothing was written, unless noted. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. A 422 STORAGE_LIMIT_EXCEEDED means the write would pass a storage limit: delete data or ask for a higher limit. Of a large write, a part can be stored.",
+            "description": "The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2511,8 +2557,18 @@
               }
             }
           },
+          "413": {
+            "description": "The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED): delete data or ask for a higher limit. Reads, exports and deletes still work. Of a write over the limit, a part can be stored when it is large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooLargeResponse"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The write was refused. Nothing was written, unless noted. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. A 422 STORAGE_LIMIT_EXCEEDED means the write would pass a storage limit: delete data or ask for a higher limit. Of a large write, a part can be stored.",
+            "description": "The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2849,12 +2905,12 @@
               }
             }
           },
-          "422": {
-            "description": "The world is at its storage limit (STORAGE_LIMIT_EXCEEDED). Its search index stays as it is.",
+          "413": {
+            "description": "The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED): delete data or ask for a higher limit. Reads, exports and deletes still work. Of a write over the limit, a part can be stored when it is large.",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ErrorResponse"
+                  "$ref": "#/components/schemas/TooLargeResponse"
                 }
               }
             }
@@ -2989,8 +3045,18 @@
               }
             }
           },
+          "413": {
+            "description": "The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED): delete data or ask for a higher limit. Reads, exports and deletes still work. Of a write over the limit, a part can be stored when it is large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooLargeResponse"
+                }
+              }
+            }
+          },
           "422": {
-            "description": "The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. STORAGE_LIMIT_EXCEEDED means the inferred quads would pass a storage limit; only a part of them can be stored then.",
+            "description": "The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
             "content": {
               "application/json": {
                 "schema": {

@@ -1,3 +1,4 @@
+import { storageLimitResponses } from "@/lib/world-storage/failure";
 import { createRoute } from "@hono/zod-openapi";
 import {
   ErrorResponseSchema,
@@ -56,6 +57,7 @@ export const importRoute = createRoute({
       },
     },
     ...concurrentWriteResponses,
+    ...storageLimitResponses,
     ...shaclFailureResponses,
     429: {
       description:

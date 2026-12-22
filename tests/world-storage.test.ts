@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { measureStale } from "@/lib/world-storage/measure";
+import { afterMeasuring } from "@/lib/world-storage/measure";
 import { clearSdkCache } from "@/lib/world-db";
 import {
   addWorld,
@@ -41,7 +41,8 @@ async function call(
   });
   return {
     status: res.status,
-    code: ((await readJson(res)) as { error?: { code: string } }).error?.code,
+    reason: ((await readJson(res)) as { error?: { reason: string } }).error
+      ?.reason,
   };
 }
 const fact = (id: string, text = "x".repeat(300)) =>
@@ -57,8 +58,14 @@ const stored = (world = WORLD_A) =>
     `SELECT bytes, exact FROM world_storage WHERE world_id = '${world}'`,
   );
 const quads = () => one<{ n: number }>("SELECT COUNT(*) AS n FROM quads").n;
-const FULL = { status: 422, code: "STORAGE_LIMIT_EXCEEDED" };
-const OK = { status: 200, code: undefined };
+const FULL = { status: 413, reason: "STORAGE_LIMIT_EXCEEDED" };
+const OK = { status: 200, reason: undefined };
+const count = () =>
+  afterMeasuring(
+    env(),
+    { worldId: WORLD_A, namespace: "ns-1" },
+    async () => null,
+  );
 
 describe("a world's storage", () => {
   it("is charged on every write, by about what a count finds", async () => {
@@ -68,7 +75,7 @@ describe("a world's storage", () => {
     await update(`INSERT DATA { ${fact("b")} }`);
     const charged = stored();
     expect(charged).toMatchObject({ exact: 0 });
-    await measureStale(env(), { worldId: WORLD_A, namespace: "ns-1" });
+    await count();
     expect(stored()).toEqual({ bytes: charged.bytes, exact: 1 });
     expect(charged.bytes).toBeGreaterThan(first * 1.9);
   });
@@ -99,6 +106,25 @@ describe("a world's storage", () => {
     expect(await add("c", limit)).toEqual(OK);
   });
 
+  it("counts the chunks of deleted facts until it removes them", async () => {
+    const chunks = () =>
+      one<{ n: number }>("SELECT COUNT(*) AS n FROM chunks").n;
+    await add("a");
+    const { bytes } = stored();
+    await update("DELETE WHERE { ?s ?p ?o }");
+    expect(chunks()).toBe(1);
+    // One with a vector stays, and counts, until its vector is removed.
+    db.raw.exec("UPDATE chunks SET vector = x'00000000'");
+    await count();
+    expect(chunks()).toBe(1);
+    expect(stored().bytes).toBeGreaterThan(0);
+    db.raw.exec("UPDATE chunks SET vector = NULL");
+    await update("INSERT DATA { <urn:n> <urn:p> 1 }");
+    await count();
+    expect(chunks()).toBeLessThanOrEqual(1);
+    expect(stored().bytes).toBeLessThan(bytes);
+  });
+
   it("covers a world from before the limit, which stays readable", async () => {
     await add("a");
     db.raw.exec("DELETE FROM world_storage");
@@ -118,7 +144,7 @@ describe("a world's storage", () => {
     const written = quads();
     expect(written).toBeGreaterThan(2);
     const charged = stored().bytes;
-    await measureStale(env(), { worldId: WORLD_A, namespace: "ns-1" });
+    await count();
     expect(charged / stored().bytes).toBeCloseTo(1, 0);
     expect(await call(100, "infer", {})).toEqual(FULL);
     expect(quads()).toBe(written);
@@ -168,5 +194,25 @@ describe("a namespace's storage", () => {
     db.raw.exec("UPDATE world_storage SET exact = 0");
     expect(await add("b", size * 2)).toEqual(OK);
     expect(stored(WORLD_B)).toEqual({ bytes: size, exact: 1 });
+  });
+
+  it("counts worlds from before the limit before it takes a write", async () => {
+    await addWorld(WORLD_B, "ns-1");
+    await call(
+      undefined,
+      "import",
+      { data: fact("a", "x".repeat(9000)) },
+      WORLD_B,
+    );
+    db.raw.exec(
+      "UPDATE worlds SET state = 'deleted' WHERE display_name = 'w' AND world_id != '" +
+        WORLD_A +
+        "'",
+    );
+    db.raw.exec("DELETE FROM world_storage");
+    // Room in the world itself, but the deleted one fills the namespace.
+    expect(await add("b", 5_000)).toEqual(FULL);
+    expect(stored(WORLD_B).bytes).toBeGreaterThan(50_000);
+    expect(await add("b", 50_000)).toEqual(OK);
   });
 });
