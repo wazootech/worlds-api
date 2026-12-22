@@ -136,17 +136,21 @@ describe("a write over the limit changes nothing", () => {
   });
 });
 
-it("the largest import fits in a new world by default", async () => {
-  const data = Array.from(
-    { length: 10_000 },
-    (_, i) =>
-      `<http://example.com/person/${i}> <http://xmlns.com/foaf/0.1/name> "Person number ${i}" .`,
-  ).join("\n");
-  expect(await call(undefined, "import", { data })).toBe(200);
-  expect(db.raw.prepare("SELECT COUNT(*) AS n FROM quads").get()).toEqual({
-    n: 10_000,
-  });
-});
+it.each([false, true])(
+  "the largest import fits in a new world by default, with provenance: %s",
+  async (provenance) => {
+    if (provenance) enable("world_provenance");
+    const data = Array.from(
+      { length: 10_000 },
+      (_, i) =>
+        `<http://example.com/person/${i}> <http://xmlns.com/foaf/0.1/name> "Person number ${i}" .`,
+    ).join("\n");
+    expect(await call(undefined, "import", { data })).toBe(200);
+    expect(db.raw.prepare("SELECT COUNT(*) AS n FROM quads").get()).toEqual({
+      n: 10_000,
+    });
+  },
+);
 
 it("charges the facts of a write, not the IDs it lists", async () => {
   enable("world_provenance");
