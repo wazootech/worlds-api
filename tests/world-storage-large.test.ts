@@ -91,6 +91,17 @@ describe("a write over the limit changes nothing", () => {
     expect(row).toEqual({ n, changed: n });
   });
 
+  it.each([10, 3_000])("several operations on %i facts", async (n) => {
+    await call(ROOM, "import", { data: facts(n, "old") });
+    const before = contents();
+    const text = "x".repeat(9_000);
+    const query = `DELETE WHERE { ?s <urn:p> ?o } ; INSERT DATA { <urn:n> <urn:p> "${text}" }`;
+    expect(await call(used() + 1_000, "sparql", { query })).toBe(
+      "STORAGE_LIMIT_EXCEEDED",
+    );
+    expect(contents()).toEqual(before);
+  });
+
   it("importing 3,000 facts next to others", async () => {
     await call(ROOM, "import", { data: facts(5, "old") });
     const before = contents();
