@@ -1155,6 +1155,26 @@
           "dailyRows"
         ]
       },
+      "DatabaseSize": {
+        "type": "object",
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Size of the database that all worlds share."
+          },
+          "maxBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "description": "The most it can hold."
+          }
+        },
+        "required": [
+          "bytes",
+          "maxBytes"
+        ]
+      },
       "WorldUsage": {
         "type": "object",
         "properties": {
@@ -3246,6 +3266,48 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/NamespaceWriteBudget"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/database-size": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "getDatabaseSize",
+        "summary": "Get the size of the shared database",
+        "description": "Admin-only. Returns how large the database that all worlds share is, and how large it can get.",
+        "x-mint": {
+          "metadata": {
+            "title": "Get database size"
+          }
+        },
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The size and its limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatabaseSize"
                 }
               }
             }
