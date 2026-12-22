@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { deleteWorldData } from "@/lib/purge-data";
+import { deleteWorldData, purgeBudget } from "@/lib/purge-data";
 import { afterMeasuring, forgetOldCounts } from "@/lib/world-storage/measure";
 import { clearSdkCache } from "@/lib/world-db";
 import {
@@ -267,7 +267,7 @@ describe("a namespace's storage", () => {
       );
     fill();
     expect(await add("b", size * 3)).toEqual(FULL);
-    const budget = { batches: 0 };
+    const budget = { ...purgeBudget(), batches: 0 };
     expect(await deleteWorldData(env().DB, WORLD_B, budget)).toBe(false);
     expect(await add("b", size * 3)).toEqual(OK);
     // Purged by a release that didn't know the count.
