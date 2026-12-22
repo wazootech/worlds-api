@@ -24,21 +24,28 @@ export function worldStorageLimit(env: Env): number {
     : DEFAULT_WORLD_BYTES;
 }
 
-/** The limit of a namespace (?2): its own, else the deployment's (?4). */
-const LIMIT =
-  "COALESCE((SELECT world_bytes FROM namespace_storage_limit WHERE namespace = ?2), ?4)";
+/**
+ * USAGE reads what the world ?1 and its namespace ?2 store, with the limit of
+ * each world: the namespace's own, else the deployment's (?3). `total` is NULL
+ * while a world of the namespace was never measured, and `own` when it is ?1.
+ */
+export const USAGE = `SELECT
+    COALESCE((SELECT world_bytes FROM namespace_storage_limit WHERE namespace = ?2), ?3) AS allowed,
+    (SELECT bytes FROM world_storage WHERE world_id = ?1) AS own,
+    CASE WHEN NOT EXISTS (
+      SELECT 1 FROM worlds w WHERE w.namespace = ?2 AND w.purge_status != 'purged'
+        AND NOT EXISTS (SELECT 1 FROM world_storage s WHERE s.world_id = w.world_id)
+    ) THEN (SELECT COALESCE(SUM(bytes), 0) FROM world_storage WHERE namespace = ?2) END AS total`;
 
 /**
- * CHARGE adds bytes (?3) to what a world (?1) stores. Over a limit, or for a
- * world that was never measured, the new count is NULL, which the table
+ * CHARGE adds bytes (?4) to what a world (?1) stores. Over a limit, or while
+ * a world was never measured, the new count is NULL, which the table
  * refuses, and the rest of the batch fails with it. So the check and the write
  * are one step and concurrent writes can't pass the limit together.
  */
 export const CHARGE = `INSERT INTO world_storage (world_id, namespace, bytes, exact)
-  SELECT ?1, ?2, CASE WHEN own + ?3 <= allowed AND total + ?3 <= ${NAMESPACE_WORLDS} * allowed THEN own + ?3 END, 0
-  FROM (SELECT ${LIMIT} AS allowed,
-    (SELECT bytes FROM world_storage WHERE world_id = ?1) AS own,
-    (SELECT COALESCE(SUM(bytes), 0) FROM world_storage WHERE namespace = ?2) AS total)
+  SELECT ?1, ?2, CASE WHEN own + ?4 <= allowed AND total + ?4 <= ${NAMESPACE_WORLDS} * allowed THEN own + ?4 END, 0
+  FROM (${USAGE})
   WHERE true
   ON CONFLICT (world_id) DO UPDATE SET bytes = excluded.bytes, exact = 0`;
 

@@ -26,7 +26,7 @@ resending it, or replay only when the operation is safe to repeat.
 | `INVALID_ARGUMENT` | 400 | false | Correct the request using the error message. |
 | `INVALID_SHAPES` | 422 | false | Fix the world's SHACL shapes before resubmitting the write. |
 | `NOT_FOUND` | 404 | false | Check the route or resource identifier and the resource's lifecycle state. |
-| `PAYLOAD_TOO_LARGE` | 413 | false | Send a smaller payload or split the import. |
+| `PAYLOAD_TOO_LARGE` | 413 | false | Send a smaller payload or split the import. When `reason` is `STORAGE_LIMIT_EXCEEDED`, the world or the account has no room for the write: delete data or ask for a higher limit. Reads, exports and deletes still work. A deleted world counts until it is purged, after 30 days or more. |
 | `PROVENANCE_NOT_ENABLED` | 409 | false | Enable provenance on the world before reading it. |
 | `QUERY_TIMEOUT` | 504 | false | Reduce the query's work. Check state before replaying an update. |
 | `QUERY_TOO_LARGE` | 400 | false | Reduce the query size, intermediate work, or result size. |
@@ -35,7 +35,6 @@ resending it, or replay only when the operation is safe to repeat.
 | `SERVICE_UNAVAILABLE` | 503 | true | Retry the health or readiness probe with backoff. |
 | `SHACL_LIMIT_EXCEEDED` | 422 | false | Split the write into smaller requests. |
 | `SHACL_VIOLATION` | 422 | false | Correct the data to satisfy the world's shapes. |
-| `STORAGE_LIMIT_EXCEEDED` | 422 | false | Delete data, or ask for a higher limit. Reads, exports and deletes still work. A deleted world counts until it is purged, 30 days later or more. |
 | `UNAUTHORIZED` | 401 | false | Supply a valid bearer token. |
 | `UNSUPPORTED_CONTENT_TYPE` | 415 | false | Send the request body as application/json. For an import, use a supported `contentType` in it. |
 | `UNSUPPORTED_FORMAT` | 400 | false | Choose a supported export format. N-Triples can't hold named graphs: use N-Quads or TriG. |

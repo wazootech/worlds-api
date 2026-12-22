@@ -1,19 +1,17 @@
 import type { Env } from "@/env";
 import { getDb, queryOne } from "@/lib/db";
 import { storageLimitError } from "./failure";
-import { NAMESPACE_WORLDS, worldStorageLimit } from "./limits";
-import { measureStale, type StorageOwner } from "./measure";
+import { NAMESPACE_WORLDS, USAGE, worldStorageLimit } from "./limits";
+import { afterMeasuring, type StorageOwner } from "./measure";
 
-async function isFull(env: Env, owner: StorageOwner): Promise<boolean> {
-  const row = await queryOne<{ is_full: number }>(
+/** Returns true when there is room, or null when a limit seems reached. */
+async function hasRoom(env: Env, owner: StorageOwner): Promise<true | null> {
+  const row = await queryOne<{ room: number | null }>(
     getDb(env),
-    `SELECT own >= allowed OR total >= ${NAMESPACE_WORLDS} * allowed AS is_full
-     FROM (SELECT COALESCE((SELECT world_bytes FROM namespace_storage_limit WHERE namespace = ?2), ?3) AS allowed,
-       (SELECT COALESCE(SUM(bytes), 0) FROM world_storage WHERE world_id = ?1) AS own,
-       (SELECT COALESCE(SUM(bytes), 0) FROM world_storage WHERE namespace = ?2) AS total)`,
+    `SELECT own < allowed AND total < ${NAMESPACE_WORLDS} * allowed AS room FROM (${USAGE})`,
     [owner.worldId, owner.namespace, worldStorageLimit(env)],
   );
-  return Number(row?.is_full ?? 0) === 1;
+  return Number(row?.room) === 1 ? true : null;
 }
 
 /**
@@ -27,11 +25,8 @@ export async function storageRefusal(
   owner: StorageOwner,
 ): Promise<typeof storageLimitError | null> {
   try {
-    for (const others of [false, true]) {
-      if (!(await isFull(env, owner))) return null;
-      await measureStale(env, owner, others);
-    }
-    return (await isFull(env, owner)) ? storageLimitError : null;
+    const room = await afterMeasuring(env, owner, () => hasRoom(env, owner));
+    return room ? null : storageLimitError;
   } catch (error) {
     console.warn("storage lookup failed; the write itself is still limited", {
       error,

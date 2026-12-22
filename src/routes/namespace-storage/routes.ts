@@ -1,4 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { ErrorResponseSchema } from "@/lib/schemas";
 import {
   forbiddenResponse,
   namespaceParam,
@@ -65,7 +66,7 @@ export const setStorageLimitRoute = createRoute({
   operationId: "setNamespaceStorageLimit",
   summary: "Set a namespace's storage limit",
   description:
-    "Admin-only. Sets how many bytes each world of the namespace may store, for a plan with another limit than the default. Applies to the next write. Writes over it are refused with 422 STORAGE_LIMIT_EXCEEDED; reads, exports and deletes are not.",
+    "Admin-only. Sets how many bytes each world of the namespace may store, for a plan with another limit than the default. Applies to the next write. Writes over it are refused with 413 and reason STORAGE_LIMIT_EXCEEDED; reads, exports and deletes are not.",
   "x-mint": { metadata: { title: "Set namespace storage limit" } },
   security: [{ bearerWorldsToken: [] }],
   request: {
@@ -77,5 +78,11 @@ export const setStorageLimitRoute = createRoute({
       },
     },
   },
-  responses: limitResponses,
+  responses: {
+    ...limitResponses,
+    400: {
+      description: "worldBytes is missing or not in range.",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
+  },
 });

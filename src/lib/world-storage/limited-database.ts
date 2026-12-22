@@ -1,7 +1,7 @@
 import type { Env } from "@/env";
 import { StorageLimitError } from "./failure";
 import { CHARGE, isRefusedCharge, RECORD, worldStorageLimit } from "./limits";
-import { measureStale, type StorageOwner } from "./measure";
+import { afterMeasuring, type StorageOwner } from "./measure";
 import { insertedBytes } from "./size";
 
 type D1Database = Env["DB"];
@@ -46,7 +46,7 @@ export function limitedDatabase(env: Env, owner: StorageOwner): D1Database {
     return limited
       ? db
           .prepare(CHARGE)
-          .bind(owner.worldId, owner.namespace, bytes, worldStorageLimit(env))
+          .bind(owner.worldId, owner.namespace, worldStorageLimit(env), bytes)
       : db.prepare(RECORD).bind(owner.worldId, bytes);
   };
 
@@ -55,17 +55,16 @@ export function limitedDatabase(env: Env, owner: StorageOwner): D1Database {
       ...statements.map((s) => known.get(s)?.statement ?? s),
       chargeFor(statements),
     ];
-    // What is stored may be less than what was charged, so count before
-    // refusing: first this world, then the namespace's other worlds.
-    for (const others of [false, true, undefined]) {
+    const results = await afterMeasuring(env, owner, async () => {
       try {
-        return (await db.batch(charged)).slice(0, -1);
+        return await db.batch(charged);
       } catch (error) {
-        if (!isRefusedCharge(error)) throw error;
-        if (others !== undefined) await measureStale(env, owner, others);
+        if (isRefusedCharge(error)) return null;
+        throw error;
       }
-    }
-    throw new StorageLimitError();
+    });
+    if (results === null) throw new StorageLimitError();
+    return results.slice(0, -1);
   };
 
   return {

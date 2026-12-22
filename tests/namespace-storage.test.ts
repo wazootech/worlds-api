@@ -45,7 +45,7 @@ it("sets, applies and clears a namespace's limit", async () => {
     effectiveWorldBytes: 50,
     namespaceBytes: 500,
   });
-  expect((await importTurtle(makeEnv(), WORLD_A, "two")).status).toBe(422);
+  expect((await importTurtle(makeEnv(), WORLD_A, "two")).status).toBe(413);
 
   expect((await limit("admin-key", null)).body).toEqual(before.body);
   expect((await importTurtle(makeEnv(), WORLD_A, "two")).status).toBe(200);
