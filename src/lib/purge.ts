@@ -1,7 +1,11 @@
 import type { Env } from "@/env";
 import { execute, getDb, now, query } from "./db";
-import { deleteWorldData, PURGE_BATCHES_PER_SWEEP } from "./purge-data";
+import { deleteWorldData, indexChunksByWorld, purgeBudget } from "./purge-data";
 import { cleanupOk, cleanupWorldVectors } from "./embeddings/vectors";
+import { PAGE_SIZE } from "./embeddings/vectors/constants";
+
+/** Queries a world takes besides its vectors and rows. */
+const QUERIES_PER_WORLD = 10;
 
 /**
  * Sweeps soft-deleted worlds whose 30-day grace period has elapsed and marks
@@ -26,14 +30,17 @@ export async function runPurgeSweep(
 
   let purged = 0;
   let failed = 0;
-  const budget = { batches: PURGE_BATCHES_PER_SWEEP };
+  const budget = purgeBudget();
+  if (rows.length > 0) await indexChunksByWorld(db);
   for (const row of rows) {
-    if (budget.batches <= 0) break; // the rest wait for the next sweep
+    if (budget.batches <= 0 || Date.now() >= budget.until) break; // the rest wait for the next sweep
     try {
       // Remove the world's vectors (their metadata holds chunk text) before
       // marking it purged. A failed or incomplete cleanup leaves the world
       // pending so the next sweep retries it, and counts as failed.
       const cleanup = await cleanupWorldVectors(env, row.world_id, "all");
+      budget.batches -=
+        QUERIES_PER_WORLD + 2 * Math.ceil(cleanup.attempted / PAGE_SIZE);
       if (!cleanupOk(cleanup)) {
         failed++;
         console.error(

@@ -24,6 +24,11 @@ const rows = (table: string, worldId: string) =>
   count(`SELECT COUNT(*) AS n FROM ${table} WHERE world_id = ?`, worldId);
 const ftsHits = () =>
   count("SELECT COUNT(*) AS n FROM chunks_fts WHERE chunks_fts MATCH 'quokka'");
+const budgetOf = (batches: number, rows = 500) => ({
+  batches,
+  rows,
+  until: Infinity,
+});
 const status = (worldId: string) =>
   (
     db.raw
@@ -107,10 +112,8 @@ describe("purge sweep deletes the purged world's data", () => {
     addProvenance(WORLD_A, 1200);
     addProvenance(WORLD_B, 1);
     try {
-      expect(await deleteWorldData(env.DB, WORLD_A, { batches: 2 })).toBe(
-        false,
-      );
-      expect(rows("provenance", WORLD_A)).toBe(200);
+      expect(await deleteWorldData(env.DB, WORLD_A, budgetOf(1))).toBe(false);
+      expect(rows("provenance", WORLD_A)).toBe(700);
       await expire(WORLD_A);
       expect(await runPurgeSweep(env)).toEqual({ purged: 1, failed: 0 });
       expect(rows("provenance", WORLD_A)).toBe(0);
@@ -124,13 +127,13 @@ describe("purge sweep deletes the purged world's data", () => {
   it("doesn't need the table that counts writes", async () => {
     const env = await seedTwoWorlds();
     db.raw.exec("DROP TABLE world_versions");
-    expect(await deleteWorldData(env.DB, WORLD_A, { batches: 9 })).toBe(true);
+    expect(await deleteWorldData(env.DB, WORLD_A, budgetOf(9))).toBe(true);
     expect(rows("quads", WORLD_A)).toBe(0);
   });
 
   it("spends no round on provenance when no world has opted in", async () => {
     const env = await seedTwoWorlds();
-    const budget = { batches: 2 };
+    const budget = budgetOf(2);
     expect(await deleteWorldData(env.DB, WORLD_A, budget)).toBe(true);
     expect(budget.batches).toBe(0);
     expect(rows("quads", WORLD_A)).toBe(0);
@@ -169,6 +172,59 @@ describe("purge sweep deletes the purged world's data", () => {
     expect(rows("quads", WORLD_A)).toBe(0);
   });
 
+  it("erases more than 5,000 facts in one sweep, next to live ones", async () => {
+    const env = await seedTwoWorlds();
+    db.raw
+      .exec(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 6000)
+      INSERT INTO quads (quad_id, s, s_type, p, o, o_type, g, g_type, derived, world_id)
+      SELECT 'bulk-' || i, 's' || i, 'n', 'p', 'o' || i, 'n', 'g', 'n', 0, '${WORLD_A}' FROM n`);
+    await expire(WORLD_A);
+    let queries = 0;
+    let most = 0;
+    const real = env.DB;
+    const measured = (statement: object): object =>
+      new Proxy(statement, {
+        get: (target, key) => {
+          const value = Reflect.get(target, key);
+          if (key === "bind") {
+            return (...args: unknown[]) => {
+              if (typeof args[1] === "number") most = Math.max(most, args[1]);
+              return measured(value(...args));
+            };
+          }
+          if (key !== "run" && key !== "all" && key !== "first") return value;
+          return () => (queries++, value());
+        },
+      });
+    env.DB = new Proxy(real, {
+      get: (target, key) =>
+        key === "prepare"
+          ? (sql: string) => measured(target.prepare(sql))
+          : (target as never)[key],
+    });
+
+    expect(await runPurgeSweep(env)).toEqual({ purged: 1, failed: 0 });
+    expect(rows("quads", WORLD_A)).toBe(0);
+    expect(rows("quads", WORLD_B)).toBe(1);
+    expect(queries).toBeLessThan(1000);
+    expect(most).toBeLessThanOrEqual(1000);
+  });
+
+  it("deletes fewer rows at a time when D1 is slow, and stops in time", async () => {
+    const env = await seedTwoWorlds();
+    addProvenance(WORLD_A, 300);
+    try {
+      let now = 0;
+      vi.spyOn(Date, "now").mockImplementation(() => (now += 200));
+      const budget = { batches: 99, rows: 100, until: 1_500 };
+      expect(await deleteWorldData(env.DB, WORLD_A, budget)).toBe(false);
+      expect(budget.rows).toBeLessThan(100);
+      expect(rows("provenance", WORLD_A)).toBeGreaterThan(0);
+    } finally {
+      db.raw.exec("DROP TABLE provenance");
+    }
+  });
+
   it("is bounded per run and resumes where it stopped", async () => {
     const env = await seedTwoWorlds();
     for (let i = 0; i < 1200; i++) {
@@ -178,14 +234,14 @@ describe("purge sweep deletes the purged world's data", () => {
         )
         .run(`bulk-${i}`, WORLD_A);
     }
-    const budget = { batches: 2 };
+    const budget = budgetOf(2);
     expect(await deleteWorldData(env.DB, WORLD_A, budget)).toBe(false);
     expect(budget.batches).toBe(0);
     expect(rows("quads", WORLD_A)).toBeGreaterThan(0);
 
-    expect(await deleteWorldData(env.DB, WORLD_A, { batches: 10 })).toBe(true);
+    expect(await deleteWorldData(env.DB, WORLD_A, budgetOf(10))).toBe(true);
     expect(rows("quads", WORLD_A)).toBe(0);
-    expect(await deleteWorldData(env.DB, WORLD_A, { batches: 10 })).toBe(true);
+    expect(await deleteWorldData(env.DB, WORLD_A, budgetOf(10))).toBe(true);
     expect(rows("quads", WORLD_B)).toBe(1);
   });
 });
