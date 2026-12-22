@@ -29,6 +29,8 @@ export interface QuadRange {
   /** Only quads up to this ID, which is included. */
   through?: string;
   predicate?: string;
+  /** Narrow bounded reads to the terms needed for an MCP preview. */
+  terms?: { column: "s" | "g" | "o"; values: string[] };
   graphs?: "default" | "named";
 }
 
@@ -147,6 +149,11 @@ function conditions(range: QuadRange): { where: string; args: unknown[] } {
   if (range.predicate !== undefined) {
     where.push("+p = ?");
     args.push(range.predicate);
+  }
+  if (range.terms) {
+    const { column, values } = range.terms;
+    where.push(`+${column} IN (SELECT value FROM json_each(?))`);
+    args.push(JSON.stringify(values));
   }
   if (range.graphs) {
     where.push(

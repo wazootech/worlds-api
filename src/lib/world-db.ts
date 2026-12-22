@@ -48,6 +48,8 @@ export async function getWorldSdk(
   ref: WorldDatabaseRef,
   candidateCount?: number,
   options: {
+    /** One-shot precondition for a previewed commit. Never cache this SDK. */
+    guard?: ReturnType<Env["DB"]["prepare"]>;
     forReindex?: boolean;
     /**
      * Restricts the SDK to these subjects (windowed reindex). A windowed SDK
@@ -68,7 +70,7 @@ export async function getWorldSdk(
     sdkCacheKey(ref.worldId, candidateCount, options.forReindex) +
     (ref.provenance ? ":provenance" : "") +
     (ref.shacl === false ? ":unchecked" : "");
-  if (!windowed) {
+  if (!windowed && !options.guard) {
     const cached = sdkCache.get(key);
     if (
       cached &&
@@ -93,7 +95,7 @@ export async function getWorldSdk(
   const sdk = await createCloudflareWorldsSdk({
     // Always wrapped: whether a write is counted is decided when it runs, so a
     // budget set after this SDK was cached still applies.
-    database: meterDatabase(env.DB, ref.namespace),
+    database: meterDatabase(env.DB, ref.namespace, options.guard),
     worldId: ref.worldId,
     // Off unless the world opted in. The data plane additionally needs the
     // quads.derived column (a commit fails without it).
@@ -125,7 +127,7 @@ export async function getWorldSdk(
   // its absence), so its cache lifetime is bounded to keep revocation,
   // staleness, and newly-ready worlds effective across isolates (design 2.2:
   // <= 60 s).
-  if (windowed) return sdk;
+  if (windowed || options.guard) return sdk;
   sdkCache.set(key, {
     sdk,
     expires: Date.now() + KEY_CACHE_TTL_MS,

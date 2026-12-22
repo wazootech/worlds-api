@@ -53,12 +53,14 @@ const FOREIGN_KEYS: Record<string, KeyRow> = {
 const BODIES: Record<string, unknown> = {
   "PATCH /worlds/:worldId": { displayName: "renamed" },
   "POST /worlds/:worldId/import": { data: "<urn:a> <urn:b> <urn:c> ." },
+  "POST /worlds/:worldId/mcp": { change: { kind: "drop" } },
   "POST /worlds/:worldId/search": { query: "anything" },
   "POST /worlds/:worldId/sparql": { query: "ASK { ?s ?p ?o }" },
   "POST /worlds/:worldId/provenance": { subject: "urn:a" },
 };
 
 const worldRow = {
+  stamp: "preview-version",
   world_id: worldRef.worldId,
   namespace: worldRef.namespace,
   state: "active",

@@ -18,6 +18,7 @@ function rowsWritten(result: unknown): number {
 export function meterDatabase(
   db: D1Database,
   namespace: string,
+  guard?: Statement,
 ): D1DatabaseLike {
   const add = (rows: number) => {
     if (rows > 0 && budgetActive.get(namespace) !== false) {
@@ -49,9 +50,10 @@ export function meterDatabase(
   return {
     prepare: (sql: string) => wrap(db.prepare(sql)),
     batch: async (statements: Statement[]) => {
-      const results = await db.batch(
-        statements.map((s) => real.get(s as object) ?? s),
-      );
+      const batch = statements.map((s) => real.get(s as object) ?? s);
+      if (guard) batch.unshift(guard);
+      const results = await db.batch(batch);
+      if (guard) results.shift();
       for (const result of results) add(rowsWritten(result));
       return results;
     },

@@ -1,3 +1,4 @@
+import { registerMcpChanges } from "./routes/mcp/handler";
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { cors } from "hono/cors";
 import type { Env } from "./env";
@@ -66,6 +67,7 @@ registerWorldsRoutes(app);
 registerImportExportRoutes(app);
 registerSearchRoutes(app);
 registerSparqlRoutes(app);
+registerMcpChanges(app);
 registerApiKeysRoutes(app);
 registerReindexRoutes(app);
 registerInferRoutes(app);
