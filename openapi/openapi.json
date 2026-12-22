@@ -266,6 +266,7 @@
                   "SERVICE_UNAVAILABLE",
                   "SHACL_LIMIT_EXCEEDED",
                   "SHACL_VIOLATION",
+                  "STORAGE_LIMIT_EXCEEDED",
                   "UNAUTHORIZED",
                   "UNSUPPORTED_CONTENT_TYPE",
                   "UNSUPPORTED_FORMAT",
@@ -2183,7 +2184,7 @@
             }
           },
           "422": {
-            "description": "The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
+            "description": "The write was refused. Nothing was written, unless noted. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. A 422 STORAGE_LIMIT_EXCEEDED means the write would pass a storage limit: delete data or ask for a higher limit. Of a large write, a part can be stored.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2501,7 +2502,7 @@
             }
           },
           "422": {
-            "description": "The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
+            "description": "The write was refused. Nothing was written, unless noted. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. A 422 STORAGE_LIMIT_EXCEEDED means the write would pass a storage limit: delete data or ask for a higher limit. Of a large write, a part can be stored.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2838,6 +2839,16 @@
               }
             }
           },
+          "422": {
+            "description": "The world is at its storage limit (STORAGE_LIMIT_EXCEEDED). Its search index stays as it is.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "429": {
             "description": "The namespace's daily embedding budget is exhausted (EMBEDDING_BUDGET_EXCEEDED), before or during the run. The world is not marked ready and a windowed pass keeps its cursor.",
             "content": {
@@ -2969,7 +2980,7 @@
             }
           },
           "422": {
-            "description": "The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
+            "description": "The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. STORAGE_LIMIT_EXCEEDED means the inferred quads would pass a storage limit; only a part of them can be stored then.",
             "content": {
               "application/json": {
                 "schema": {

@@ -35,6 +35,7 @@ resending it, or replay only when the operation is safe to repeat.
 | `SERVICE_UNAVAILABLE` | 503 | true | Retry the health or readiness probe with backoff. |
 | `SHACL_LIMIT_EXCEEDED` | 422 | false | Split the write into smaller requests. |
 | `SHACL_VIOLATION` | 422 | false | Correct the data to satisfy the world's shapes. |
+| `STORAGE_LIMIT_EXCEEDED` | 422 | false | Delete data, or ask for a higher limit. Reads, exports and deletes still work. A deleted world counts until it is purged, 30 days later or more. |
 | `UNAUTHORIZED` | 401 | false | Supply a valid bearer token. |
 | `UNSUPPORTED_CONTENT_TYPE` | 400 | false | Use a supported import content type. |
 | `UNSUPPORTED_FORMAT` | 400 | false | Choose a supported export format. |

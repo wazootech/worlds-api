@@ -32,6 +32,12 @@ export type Env = {
    */
   NAMESPACE_DAILY_ROW_WRITE_BUDGET?: string;
   /**
+   * Max bytes one world may store (default 100000000), unless the platform set
+   * another limit for its namespace. Anything but a positive number keeps the
+   * default. See src/lib/world-storage/limits.ts.
+   */
+  WORLD_STORAGE_LIMIT_BYTES?: string;
+  /**
    * Query pool: max search-time query embeds per namespace per UTC day
    * (default 5000). Separate from the write pool so search traffic cannot
    * starve import and reindex; exhaustion degrades search to keyword.

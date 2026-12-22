@@ -11,6 +11,7 @@ import { maxImportQuads, maxImportBytes } from "@/lib/abuse";
 import { restartWindowedPass } from "@/lib/embeddings/store";
 import { writeProvenance } from "@/lib/provenance";
 import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
+import { storageRefusal } from "@/lib/world-storage";
 import { countWorldUsage } from "@/lib/world-usage";
 import { writeBudgetRefusal } from "@/lib/write-budget";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
@@ -65,6 +66,8 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
     if (refusal) {
       return respondError(c, refusal.error);
     }
+    const full = await storageRefusal(env, ref);
+    if (full) return respondError(c, full);
 
     // Chunks this import cannot embed must not be hidden by a running
     // windowed reindex that would later record `ready` (worlds-api#127).

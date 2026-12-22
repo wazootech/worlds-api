@@ -6,6 +6,7 @@ import { EMBEDDING_DIMENSIONS } from "./embeddings/catalog";
 import { withInferenceLimits } from "./inference";
 import { resolveEmbeddingService } from "./embeddings/service";
 import { KEY_CACHE_TTL_MS } from "./embeddings/store";
+import { limitedDatabase } from "./world-storage";
 import type { WorldDatabaseRef } from "./world-db/resolve";
 
 export { resolveWorldDatabase } from "./world-db/resolve";
@@ -95,7 +96,11 @@ export async function getWorldSdk(
   const sdk = await createCloudflareWorldsSdk({
     // Always wrapped: whether a write is counted is decided when it runs, so a
     // budget set after this SDK was cached still applies.
-    database: meterDatabase(env.DB, ref.namespace, options.guard),
+    database: meterDatabase(
+      limitedDatabase(env, ref),
+      ref.namespace,
+      options.guard,
+    ),
     worldId: ref.worldId,
     // Off unless the world opted in. The data plane additionally needs the
     // quads.derived column (a commit fails without it).

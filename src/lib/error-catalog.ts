@@ -31,6 +31,7 @@ export const ERROR_CATALOG = {
   SERVICE_UNAVAILABLE: { status: 503, retryable: true },
   SHACL_LIMIT_EXCEEDED: { status: 422, retryable: false },
   SHACL_VIOLATION: { status: 422, retryable: false },
+  STORAGE_LIMIT_EXCEEDED: { status: 422, retryable: false },
   UNAUTHORIZED: { status: 401, retryable: false },
   UNSUPPORTED_CONTENT_TYPE: { status: 400, retryable: false },
   UNSUPPORTED_FORMAT: { status: 400, retryable: false },

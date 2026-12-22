@@ -141,7 +141,7 @@ export type ErrorResponse = {
         /**
          * Machine-readable error code.
          */
-        code: 'CONCURRENT_WRITES' | 'EMBEDDING_BUDGET_EXCEEDED' | 'EMBEDDING_CREDENTIAL_REQUIRED' | 'EMBEDDING_FAILED' | 'EMBEDDINGS_NOT_CONFIGURED' | 'FORBIDDEN' | 'INFERENCE_NOT_ENABLED' | 'INFERENCE_SIZE_GUARD' | 'INFERENCE_UNAVAILABLE' | 'INTERNAL' | 'INVALID_ARGUMENT' | 'INVALID_SHAPES' | 'NOT_FOUND' | 'PAYLOAD_TOO_LARGE' | 'PROVENANCE_NOT_ENABLED' | 'QUERY_TIMEOUT' | 'QUERY_TOO_LARGE' | 'RATE_LIMITED' | 'SERVER_BUSY' | 'SERVICE_UNAVAILABLE' | 'SHACL_LIMIT_EXCEEDED' | 'SHACL_VIOLATION' | 'UNAUTHORIZED' | 'UNSUPPORTED_CONTENT_TYPE' | 'UNSUPPORTED_FORMAT' | 'UNSUPPORTED_QUERY_KIND' | 'WORLD_RESTORE_BLOCKED' | 'WRITE_BUDGET_EXCEEDED';
+        code: 'CONCURRENT_WRITES' | 'EMBEDDING_BUDGET_EXCEEDED' | 'EMBEDDING_CREDENTIAL_REQUIRED' | 'EMBEDDING_FAILED' | 'EMBEDDINGS_NOT_CONFIGURED' | 'FORBIDDEN' | 'INFERENCE_NOT_ENABLED' | 'INFERENCE_SIZE_GUARD' | 'INFERENCE_UNAVAILABLE' | 'INTERNAL' | 'INVALID_ARGUMENT' | 'INVALID_SHAPES' | 'NOT_FOUND' | 'PAYLOAD_TOO_LARGE' | 'PROVENANCE_NOT_ENABLED' | 'QUERY_TIMEOUT' | 'QUERY_TOO_LARGE' | 'RATE_LIMITED' | 'SERVER_BUSY' | 'SERVICE_UNAVAILABLE' | 'SHACL_LIMIT_EXCEEDED' | 'SHACL_VIOLATION' | 'STORAGE_LIMIT_EXCEEDED' | 'UNAUTHORIZED' | 'UNSUPPORTED_CONTENT_TYPE' | 'UNSUPPORTED_FORMAT' | 'UNSUPPORTED_QUERY_KIND' | 'WORLD_RESTORE_BLOCKED' | 'WRITE_BUDGET_EXCEEDED';
         /**
          * Human-readable error message describing what went wrong.
          */
@@ -1140,7 +1140,7 @@ export type ImportWorldErrors = {
      */
     409: ErrorResponse;
     /**
-     * The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
+     * The write was refused. Nothing was written, unless noted. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. A 422 STORAGE_LIMIT_EXCEEDED means the write would pass a storage limit: delete data or ask for a higher limit. Of a large write, a part can be stored.
      */
     422: ShaclFailureResponse;
     /**
@@ -1275,7 +1275,7 @@ export type SparqlWorldErrors = {
      */
     409: ErrorResponse;
     /**
-     * The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
+     * The write was refused. Nothing was written, unless noted. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. A 422 STORAGE_LIMIT_EXCEEDED means the write would pass a storage limit: delete data or ask for a higher limit. Of a large write, a part can be stored.
      */
     422: ShaclFailureResponse;
     /**
@@ -1418,6 +1418,10 @@ export type ReindexWorldErrors = {
      */
     404: ErrorResponse;
     /**
+     * The world is at its storage limit (STORAGE_LIMIT_EXCEEDED). Its search index stays as it is.
+     */
+    422: ErrorResponse;
+    /**
      * The namespace's daily embedding budget is exhausted (EMBEDDING_BUDGET_EXCEEDED), before or during the run. The world is not marked ready and a windowed pass keeps its cursor.
      */
     429: ErrorResponse;
@@ -1473,7 +1477,7 @@ export type BackfillWorldInferenceErrors = {
      */
     409: ErrorResponse;
     /**
-     * The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
+     * The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. STORAGE_LIMIT_EXCEEDED means the inferred quads would pass a storage limit; only a part of them can be stored then.
      */
     422: ErrorResponse;
     /**

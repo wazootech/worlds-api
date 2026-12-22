@@ -49,7 +49,7 @@ export const inferRoute = createRoute({
     },
     422: {
       description:
-        "The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",
+        "The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer. STORAGE_LIMIT_EXCEEDED means the inferred quads would pass a storage limit; only a part of them can be stored then.",
       content: { "application/json": { schema: ErrorResponseSchema } },
     },
     429: {

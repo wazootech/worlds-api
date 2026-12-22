@@ -8,6 +8,7 @@ import {
   unauthorized,
 } from "@/lib/auth";
 import { resolveWorldDatabase } from "@/lib/world-db";
+import { storageRefusal } from "@/lib/world-storage";
 import { countWorldUsage } from "@/lib/world-usage";
 import { getEmbeddingModel } from "@/lib/embeddings/catalog";
 import { getCredentialForModel, remainingBudget } from "@/lib/embeddings/store";
@@ -59,6 +60,9 @@ export function registerReindex(app: OpenAPIHono<{ Bindings: Env }>) {
         message: "The daily embedding budget for this namespace is used up",
       });
     }
+    // Before the run, which clears the search index and writes it again.
+    const full = await storageRefusal(env, ref);
+    if (full) return respondError(c, full);
     return runReindex(c, env, ref, worldId);
   });
 }

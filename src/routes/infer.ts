@@ -12,6 +12,12 @@ import {
 import { resolveWorldDatabase } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
 import { meterDatabase, writeBudgetRefusal } from "@/lib/write-budget";
+import {
+  isStorageLimitError,
+  limitedDatabase,
+  storageLimitResponse,
+  storageRefusal,
+} from "@/lib/world-storage";
 import { countWorldUsage } from "@/lib/world-usage";
 import { inferRoute } from "./infer/route";
 
@@ -50,11 +56,13 @@ export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
     if (refusal) {
       return respondError(c, refusal.error);
     }
+    const full = await storageRefusal(env, ref);
+    if (full) return respondError(c, full);
 
     try {
       const report = await backfillInference({
         // Metered so back-fill rows count toward the namespace write budget.
-        database: meterDatabase(env.DB, ref.namespace),
+        database: meterDatabase(limitedDatabase(env, ref), ref.namespace),
         worldId,
         inference: withInferenceLimits(ref.inference),
       });
@@ -66,6 +74,7 @@ export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
         inconsistencyCount: report.inconsistencies.length,
       });
     } catch (error) {
+      if (isStorageLimitError(error)) return storageLimitResponse(c);
       const message = error instanceof Error ? error.message : String(error);
       if (isInferenceSizeGuard(error)) {
         return inferenceFailureResponse(c, error);

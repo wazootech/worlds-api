@@ -25,6 +25,7 @@ import type { WriteProvenance } from "@/lib/provenance";
 import type { getWorldSdk } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
 import { isShaclError, shaclFailureResponse } from "@/lib/shacl-failure";
+import { isStorageLimitError, storageLimitResponse } from "@/lib/world-storage";
 import { warningFields } from "@/lib/shacl-warnings";
 import {
   materializeBindings,
@@ -138,6 +139,7 @@ async function runSparql(
     const embedding = embeddingFailureOf(error);
     if (embedding) return embeddingFailureResponse(c, embedding);
     if (isShaclError(error)) return shaclFailureResponse(c, error);
+    if (isStorageLimitError(error)) return storageLimitResponse(c);
     if (isConcurrentWriteError(error)) return concurrentWriteResponse(c);
     if (isInferenceSizeGuard(error)) return inferenceFailureResponse(c, error);
     return respondError(c, {
