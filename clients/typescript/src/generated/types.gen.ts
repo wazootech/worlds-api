@@ -690,6 +690,17 @@ export type SetNamespaceStorageLimitRequest = {
     worldBytes: number | null;
 };
 
+export type DatabaseSize = {
+    /**
+     * Size of the database that all worlds share.
+     */
+    bytes: number;
+    /**
+     * The most it can hold.
+     */
+    maxBytes: number;
+};
+
 export type WorldUsage = {
     worldId: string;
     /**
@@ -1186,7 +1197,7 @@ export type ImportWorldErrors = {
      */
     409: ErrorResponse;
     /**
-     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED): delete data or ask for a higher limit. Reads, exports and deletes still work. Of a write over the limit, a part can be stored when it is large.
+     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.
      */
     413: TooLargeResponse;
     /**
@@ -1329,7 +1340,7 @@ export type SparqlWorldErrors = {
      */
     409: ErrorResponse;
     /**
-     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED): delete data or ask for a higher limit. Reads, exports and deletes still work. Of a write over the limit, a part can be stored when it is large.
+     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.
      */
     413: TooLargeResponse;
     /**
@@ -1476,7 +1487,7 @@ export type ReindexWorldErrors = {
      */
     404: ErrorResponse;
     /**
-     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED): delete data or ask for a higher limit. Reads, exports and deletes still work. Of a write over the limit, a part can be stored when it is large.
+     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.
      */
     413: TooLargeResponse;
     /**
@@ -1535,7 +1546,7 @@ export type BackfillWorldInferenceErrors = {
      */
     409: ErrorResponse;
     /**
-     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED): delete data or ask for a higher limit. Reads, exports and deletes still work. Of a write over the limit, a part can be stored when it is large.
+     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.
      */
     413: TooLargeResponse;
     /**
@@ -1757,6 +1768,31 @@ export type SetNamespaceStorageLimitResponses = {
 };
 
 export type SetNamespaceStorageLimitResponse = SetNamespaceStorageLimitResponses[keyof SetNamespaceStorageLimitResponses];
+
+export type GetDatabaseSizeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/admin/database-size';
+};
+
+export type GetDatabaseSizeErrors = {
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+};
+
+export type GetDatabaseSizeError = GetDatabaseSizeErrors[keyof GetDatabaseSizeErrors];
+
+export type GetDatabaseSizeResponses = {
+    /**
+     * The size and its limit
+     */
+    200: DatabaseSize;
+};
+
+export type GetDatabaseSizeResponse = GetDatabaseSizeResponses[keyof GetDatabaseSizeResponses];
 
 export type GetWorldUsageData = {
     body?: never;

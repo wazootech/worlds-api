@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { afterMeasuring } from "@/lib/world-storage/measure";
+import { deleteWorldData } from "@/lib/purge-data";
+import { afterMeasuring, forgetOldCounts } from "@/lib/world-storage/measure";
 import { clearSdkCache } from "@/lib/world-db";
 import {
   addWorld,
@@ -145,18 +146,50 @@ describe("a world's storage", () => {
     expect(written).toBeGreaterThan(2);
     const charged = stored().bytes;
     await count();
-    expect(charged / stored().bytes).toBeCloseTo(1, 0);
-    expect(await call(100, "infer", {})).toEqual(FULL);
+    expect(charged / stored().bytes).toBeGreaterThan(0.9);
+    expect(charged / stored().bytes).toBeLessThan(1.1);
+    // Inferring the same facts again needs no room, even in a full world.
+    expect(await call(100, "infer", {})).toEqual(OK);
     expect(quads()).toBe(written);
     expect(await update(`DELETE DATA { ${data} }`, 100)).toEqual(OK);
     expect(quads()).toBeLessThan(written);
     db.raw.exec("DELETE FROM world_provenance; DELETE FROM world_inference");
   });
 
-  it("refuses a reindex of a full world before it clears the index", async () => {
+  it("refuses a reindex that needs room, before it clears the index", async () => {
+    const chunks = () => one("SELECT COUNT(*) AS n FROM chunks");
     await add("a");
+    await add("b");
+    // Writing the same index again needs none, even in a full world.
+    expect(await call(100, "reindex", {})).toEqual(OK);
+    expect(chunks()).toEqual({ n: 2 });
+    db.raw.exec(
+      "DELETE FROM chunks WHERE chunk_id = (SELECT MIN(chunk_id) FROM chunks)",
+    );
     expect(await call(100, "reindex", {})).toEqual(FULL);
-    expect(one("SELECT COUNT(*) AS n FROM chunks")).toEqual({ n: 1 });
+    expect(chunks()).toEqual({ n: 1 });
+  });
+
+  it("doesn't count what an emptied world keeps in its records", async () => {
+    db.raw.exec(`INSERT INTO world_provenance VALUES ('${WORLD_A}', 1, '')`);
+    const records = () =>
+      one<{ n: number }>("SELECT COUNT(*) AS n FROM provenance").n;
+    try {
+      await add("a");
+      await count();
+      const limit = stored().bytes;
+      for (let i = 0; i < 20; i++) {
+        await update("DELETE WHERE { ?s ?p ?o }", limit);
+        expect(await add("a", limit)).toEqual(OK);
+      }
+      expect(records()).toBeGreaterThanOrEqual(41);
+      await update("DELETE WHERE { ?s ?p ?o }", limit);
+      await count();
+      expect(stored().bytes).toBe(0);
+    } finally {
+      db.raw.exec("DELETE FROM world_provenance");
+      db.raw.exec("DROP TABLE provenance");
+    }
   });
 
   it("counts a full world once, not at each refused write", async () => {
@@ -214,5 +247,48 @@ describe("a namespace's storage", () => {
     expect(await add("b", 5_000)).toEqual(FULL);
     expect(stored(WORLD_B).bytes).toBeGreaterThan(50_000);
     expect(await add("b", 50_000)).toEqual(OK);
+  });
+
+  it("counts more than 100 worlds before it takes a write", async () => {
+    for (let i = 0; i < 250; i++) {
+      await addWorld(`w_1${String(i).padStart(25, "0")}`, "ns-1");
+    }
+    expect(await add("a")).toEqual(OK);
+    expect(one("SELECT COUNT(*) AS n FROM world_storage")).toEqual({ n: 251 });
+  });
+
+  it("repairs the count of a world that is purged, or half purged", async () => {
+    await addWorld(WORLD_B, "ns-1");
+    await add("a");
+    const size = stored().bytes;
+    const fill = () =>
+      db.raw.exec(
+        `INSERT OR REPLACE INTO world_storage VALUES ('${WORLD_B}', 'ns-1', ${size * 40}, 1, '2999')`,
+      );
+    fill();
+    expect(await add("b", size * 3)).toEqual(FULL);
+    const budget = { batches: 0 };
+    expect(await deleteWorldData(env().DB, WORLD_B, budget)).toBe(false);
+    expect(await add("b", size * 3)).toEqual(OK);
+    // Purged by a release that didn't know the count.
+    fill();
+    db.raw.exec(
+      `UPDATE worlds SET purge_status = 'purged' WHERE world_id = '${WORLD_B}'`,
+    );
+    expect(await add("b", size * 3)).toEqual(OK);
+  });
+
+  it("counts again after a week, whatever is wrong", async () => {
+    await add("a");
+    const right = stored().bytes;
+    db.raw.exec("UPDATE world_storage SET bytes = 1, exact = 1");
+    await forgetOldCounts(env());
+    expect(stored().bytes).toBe(1);
+    db.raw.exec("UPDATE world_storage SET count_time = '2026-01-01'");
+    await forgetOldCounts(env());
+    expect(stored()).toBeUndefined();
+    await add("b");
+    await count();
+    expect(stored().bytes).toBe(2 * right);
   });
 });

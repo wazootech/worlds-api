@@ -23,6 +23,7 @@ import { registerInferRoutes } from "./routes/infer";
 import { registerProvenanceRoutes } from "./routes/provenance";
 import { registerNamespaceBudgetRoutes } from "./routes/namespace-budget";
 import { registerNamespaceStorageRoutes } from "./routes/namespace-storage";
+import { registerDatabaseSizeRoute } from "./routes/database-size";
 import { registerUsageRoutes } from "./routes/usage";
 import { SparqlUpdateResponseSchema } from "./lib/shacl-warnings";
 
@@ -75,6 +76,7 @@ registerInferRoutes(app);
 registerProvenanceRoutes(app);
 registerNamespaceBudgetRoutes(app);
 registerNamespaceStorageRoutes(app);
+registerDatabaseSizeRoute(app);
 registerUsageRoutes(app);
 registerEmbeddingRoutes(app);
 

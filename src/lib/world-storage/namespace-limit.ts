@@ -1,6 +1,6 @@
 import type { Env } from "@/env";
 import { execute, getDb, now, queryOne } from "@/lib/db";
-import { NAMESPACE_WORLDS, worldStorageLimit } from "./limits";
+import { namespaceBytes, NAMESPACE_WORLDS, worldStorageLimit } from "./limits";
 
 /** Stores, or with null clears, the bytes each world of a namespace may store. */
 export async function setNamespaceStorageLimit(
@@ -31,7 +31,7 @@ export async function describeStorageLimit(env: Env, namespace: string) {
   const row = await queryOne<{ own: number | null; stored: number }>(
     getDb(env),
     `SELECT (SELECT world_bytes FROM namespace_storage_limit WHERE namespace = ?1) AS own,
-            (SELECT COALESCE(SUM(bytes), 0) FROM world_storage WHERE namespace = ?1) AS stored`,
+            (${namespaceBytes("?1")}) AS stored`,
     [namespace],
   );
   const own = row?.own == null ? null : Number(row.own);

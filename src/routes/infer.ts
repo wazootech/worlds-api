@@ -1,24 +1,18 @@
 import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
-import { backfillInference } from "@wazootech/worlds-cloudflare";
 import type { Env } from "@/env";
 import { authorize, requireAccess, unauthorized } from "@/lib/auth";
 import { SCOPE_DATA_WRITE } from "@/lib/auth";
-import { withInferenceLimits } from "@/lib/inference";
 import {
   inferenceFailureResponse,
   isInferenceSizeGuard,
 } from "@/lib/inference-failure";
 import { resolveWorldDatabase } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
-import { meterDatabase, writeBudgetRefusal } from "@/lib/write-budget";
-import {
-  isStorageLimitError,
-  limitedDatabase,
-  storageLimitResponse,
-  storageRefusal,
-} from "@/lib/world-storage";
+import { writeBudgetRefusal } from "@/lib/write-budget";
+import { isStorageLimitError, storageLimitResponse } from "@/lib/world-storage";
 import { countWorldUsage } from "@/lib/world-usage";
+import { runBackfill } from "./infer/backfill";
 import { inferRoute } from "./infer/route";
 
 export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
@@ -56,16 +50,9 @@ export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
     if (refusal) {
       return respondError(c, refusal.error);
     }
-    const full = await storageRefusal(env, ref);
-    if (full) return respondError(c, full);
 
     try {
-      const report = await backfillInference({
-        // Metered so back-fill rows count toward the namespace write budget.
-        database: meterDatabase(limitedDatabase(env, ref), ref.namespace),
-        worldId,
-        inference: withInferenceLimits(ref.inference),
-      });
+      const report = await runBackfill(env, ref);
       return respond(c, {
         ok: true as const,
         assertedQuads: report.assertedQuads,

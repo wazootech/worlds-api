@@ -32,7 +32,7 @@ export type Env = {
    */
   NAMESPACE_DAILY_ROW_WRITE_BUDGET?: string;
   /**
-   * Max bytes one world may store (default 100000000), unless the platform set
+   * Max bytes one world may store (default 10000000), unless the platform set
    * another limit for its namespace. Anything but a positive number keeps the
    * default. See src/lib/world-storage/limits.ts.
    */

@@ -11,41 +11,87 @@ export const QUAD_COPIES = 8;
 export const LONG_QUAD_BYTES = 1200;
 /** What those pages add for a long quad: 7 indexes of 4 KiB. */
 export const LONG_QUAD_PAGES = 7 * 4096;
-/** A chunk's text is in its row and in the full-text index. */
+/** A chunk's text is in its row and in the full-text index; a vector is not. */
 export const CHUNK_COPIES = 2;
-/** A provenance record without its writer, source and commit, indexes included. */
+/** A provenance record with its indexes, without its writer, source and commit. */
 export const RECORD_BYTES = 400;
 
-const INSERT_INTO = /^\s*INSERT\b[^(]*?\bINTO\s+(quads|chunks|provenance)\b/i;
+const INSERT_INTO =
+  /\bINSERT\s+(OR\s+IGNORE\s+)?[^(]*?\bINTO\s+(quads|chunks|provenance)\b/i;
+/** The engine's record of a removed fact, which stops counting with the fact. */
+const REMOVE_RECORD = /'remove', MAX\(/;
+/** What a statement of write records binds last: time, writer, source, commit and world twice. */
+const RECORD_ARGS = 6;
+
+/** What a statement or a write adds, and whether a full world refuses it. */
+export type Added = {
+  bytes: number;
+  limited: boolean;
+  /** The IDs of the facts it writes. */
+  quads?: string[];
+};
 
 function byteSize(value: unknown): number {
   if (typeof value === "string") return Buffer.byteLength(value);
   if (value instanceof ArrayBuffer || ArrayBuffer.isView(value)) {
     return value.byteLength;
   }
-  return 0;
+  return Array.isArray(value) ? value.length : 0;
+}
+
+const sum = (sizes: number[]) => sizes.reduce((total, size) => total + size, 0);
+
+/** The added facts are bound as JSON lists of [id, subject, predicate, graph]. */
+function recordBytes(args: readonly unknown[]): number {
+  const records = args
+    .slice(0, -RECORD_ARGS)
+    .filter((arg) => typeof arg === "string" && arg.startsWith("[["))
+    .map((list) => (JSON.parse(list as string) as unknown[]).length);
+  const stamp = sum(args.slice(-RECORD_ARGS + 1, -2).map(byteSize));
+  return sum(records) * (RECORD_BYTES + stamp);
 }
 
 /**
- * insertedBytes is what a statement can add to a world. `limited` is false for
- * one that a full world still accepts: deletes, and the records of deletes.
+ * addedBytes is what a statement can add to a world. A full world still takes
+ * the ones that a delete can need: records, and facts that stay true by
+ * inference, which the engine inserts with OR IGNORE.
  */
-export function insertedBytes(
-  sql: string,
-  args: readonly unknown[],
-): { bytes: number; limited: boolean } {
-  const table = INSERT_INTO.exec(sql)?.[1]?.toLowerCase();
-  if (!table) return { bytes: 0, limited: false };
-  const sizes = args.map(byteSize);
-  const total = sizes.reduce((sum, size) => sum + size, 0);
-  if (table === "quads") {
-    const pages = total > LONG_QUAD_BYTES ? LONG_QUAD_PAGES : 0;
-    return { bytes: QUAD_COPIES * total + pages, limited: true };
+export function addedBytes(sql: string, args: readonly unknown[]): Added {
+  const [, inferred, name] = INSERT_INTO.exec(sql) ?? [];
+  if (name?.toLowerCase() === "quads") {
+    const text = sum(args.map(byteSize));
+    const pages = text > LONG_QUAD_BYTES ? LONG_QUAD_PAGES : 0;
+    const quads = [String(args[0])];
+    return { bytes: QUAD_COPIES * text + pages, limited: !inferred, quads };
   }
-  if (table === "chunks") return { bytes: CHUNK_COPIES * total, limited: true };
-  // One statement writes many records: its longest value lists their quads, by
-  // hashes of 64 characters, and the other values are repeated in each record.
-  const list = Math.max(0, ...sizes);
-  const records = Math.max(1, Math.ceil(list / 64));
-  return { bytes: records * (RECORD_BYTES + total - list), limited: false };
+  if (name?.toLowerCase() === "chunks") {
+    const text = sum(args.filter((a) => typeof a === "string").map(byteSize));
+    const all = sum(args.map(byteSize));
+    return { bytes: CHUNK_COPIES * text + all - text, limited: true };
+  }
+  if (name && !REMOVE_RECORD.test(sql)) {
+    return { bytes: recordBytes(args), limited: false };
+  }
+  return { bytes: 0, limited: false };
+}
+
+/**
+ * addUp returns what a list of statements adds together. The engine inserts a
+ * fact twice when inference yields it too, and only one of them is kept.
+ */
+export function addUp(
+  statements: { sql: string; args: readonly unknown[] }[],
+): Required<Added> {
+  const seen = new Set<string>();
+  let bytes = 0;
+  let limited = false;
+  for (const { sql, args } of statements) {
+    const added = addedBytes(sql, args);
+    limited ||= added.limited;
+    const quad = added.quads?.[0];
+    if (quad && seen.has(quad)) continue;
+    if (quad) seen.add(quad);
+    bytes += added.bytes;
+  }
+  return { bytes, limited, quads: [...seen] };
 }

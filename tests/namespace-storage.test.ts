@@ -34,9 +34,9 @@ it("sets, applies and clears a namespace's limit", async () => {
   const before = await limit("admin-key");
   expect(before.body).toMatchObject({
     worldBytes: null,
-    defaultWorldBytes: 100_000_000,
-    effectiveWorldBytes: 100_000_000,
-    namespaceBytes: 1_000_000_000,
+    defaultWorldBytes: 10_000_000,
+    effectiveWorldBytes: 10_000_000,
+    namespaceBytes: 100_000_000,
   });
   expect(before.body.storedBytes).toBeGreaterThan(0);
 

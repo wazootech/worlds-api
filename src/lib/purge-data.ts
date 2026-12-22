@@ -41,6 +41,11 @@ export async function deleteWorldData(
   worldId: string,
   budget: PurgeBudget,
 ): Promise<boolean> {
+  // The next write that needs room counts what is left by then.
+  await db
+    .prepare("UPDATE world_storage SET exact = 0 WHERE world_id = ?")
+    .bind(worldId)
+    .run();
   for (const sql of BATCHED_DELETES) {
     for (;;) {
       if (budget.batches <= 0) return false;
