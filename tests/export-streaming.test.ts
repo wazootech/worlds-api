@@ -102,13 +102,23 @@ describe("an export of long values", () => {
     // The highest ID, so that only the last part holds the named graph.
     db.raw.exec(`UPDATE quads SET g = 'urn:g', g_type = 'NamedNode'
       WHERE quad_id = (SELECT max(quad_id) FROM quads)`);
-    vi.spyOn(console, "error").mockImplementation(() => {});
     const whole = await exportWorld("application/n-triples");
-    expect(whole.status).toBe(500);
-    expect(await whole.text()).toContain("named graph (<urn:g>)");
+    expect(whole.status).toBe(400);
+    const { error } = (await whole.json()) as { error: Record<string, string> };
+    expect(error.code).toBe("UNSUPPORTED_FORMAT");
+    expect(error.message).toContain("(urn:g)");
     const page = await exportWorld("application/n-triples", "limit=23");
     expect(numbers(await page.text())).toHaveLength(23);
   });
+});
+
+it("names N-Quads when a world with imported text is exported as N-Triples", async () => {
+  await importData("Basalt columns", "text/plain");
+  const refused = await exportWorld("application/n-triples");
+  expect(refused.status).toBe(400);
+  expect(await refused.text()).toContain("Use 'application/n-quads'");
+  const quads = await exportWorld("application/n-quads");
+  expect(await quads.text()).toContain("Basalt columns");
 });
 
 describe("a part of an export", () => {

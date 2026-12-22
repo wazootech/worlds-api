@@ -33,7 +33,7 @@ export const ERROR_CATALOG = {
   SHACL_VIOLATION: { status: 422, retryable: false },
   STORAGE_LIMIT_EXCEEDED: { status: 422, retryable: false },
   UNAUTHORIZED: { status: 401, retryable: false },
-  UNSUPPORTED_CONTENT_TYPE: { status: 400, retryable: false },
+  UNSUPPORTED_CONTENT_TYPE: { status: 415, retryable: false },
   UNSUPPORTED_FORMAT: { status: 400, retryable: false },
   UNSUPPORTED_QUERY_KIND: { status: 400, retryable: false },
   WORLD_RESTORE_BLOCKED: { status: 409, retryable: false },
