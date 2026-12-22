@@ -35,6 +35,9 @@ index_name = "worlds-api-v1-metadata"
 
 [vars]
 WAZOO_ENV = "prod"
+# D1 rows a namespace may write per UTC day when the platform set no budget for
+# it. The free plan's number in wazoo-api (src/lib/plans.ts).
+NAMESPACE_DAILY_ROW_WRITE_BUDGET = "50000"
 
 [observability]
 enabled = true

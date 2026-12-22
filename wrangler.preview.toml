@@ -43,6 +43,9 @@ index_name = "worlds-api-preview-v1-metadata"
 
 [vars]
 WAZOO_ENV = "preview"
+# D1 rows a namespace may write per UTC day when the platform set no budget for
+# it. The free plan's number in wazoo-api (src/lib/plans.ts).
+NAMESPACE_DAILY_ROW_WRITE_BUDGET = "50000"
 
 [observability]
 enabled = true
@@ -54,6 +57,9 @@ head_sampling_rate = 1
 # Preview base config (`wrangler preview base-config secret put`), not the sync.
 [previews.vars]
 WAZOO_ENV = "preview"
+# D1 rows a namespace may write per UTC day when the platform set no budget for
+# it. The free plan's number in wazoo-api (src/lib/plans.ts).
+NAMESPACE_DAILY_ROW_WRITE_BUDGET = "50000"
 
 [[previews.d1_databases]]
 binding = "DB"

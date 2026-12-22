@@ -26,7 +26,8 @@ export type Env = {
   EMBEDDING_DAILY_BUDGET?: string;
   /**
    * Max D1 rows one namespace's data plane may write per UTC day, index
-   * entries included. Opt-in: unset disables it. Soft limit: a write is
+   * entries included. Unset disables it, which
+   * only local development does. Soft limit: a write is
    * refused with 429 WRITE_BUDGET_EXCEEDED once the budget is already used.
    * Protects the shared database (and the account's D1 quota) from one tenant.
    */

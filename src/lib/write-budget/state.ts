@@ -8,7 +8,8 @@ import type { Env } from "@/env";
  * quota for all of them. Inference multiplies a write: each inferred quad is a
  * row plus an entry in every index.
  *
- * The budget is opt-in: `NAMESPACE_DAILY_ROW_WRITE_BUDGET` unset (or not a
+ * Deployments set a default in their Wrangler file, for namespaces that the
+ * platform sent no budget for. `NAMESPACE_DAILY_ROW_WRITE_BUDGET` unset (or not a
  * positive integer) disables it, unless a namespace has its own override (see
  * namespaceWriteBudget). It is a soft limit. A write is refused once
  * the namespace has already used its budget today (UTC), so a single write can
