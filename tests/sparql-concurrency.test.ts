@@ -183,9 +183,15 @@ describe("SPARQL requests running at once", () => {
     await load(env);
     gate.close();
     const slow = sparql(env, SELECT);
-    await gate.arrived(1);
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    gate.open();
+    // The query can time out before its first read reaches the gate.
+    try {
+      const earlyResponse = await Promise.race([slow, gate.arrived(1)]);
+      if (!earlyResponse) {
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    } finally {
+      gate.open();
+    }
     const response = await slow;
     expect(response.status).toBe(504);
     const { error } = await readJson<ErrorBody>(response);
