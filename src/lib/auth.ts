@@ -1,7 +1,7 @@
 import { errorResponse } from "./error-response";
 import { getDb } from "./db";
 import type { Env } from "@/env";
-import { sha256Hex } from "./crypto";
+import { sameSecret, sha256Hex } from "./crypto";
 
 export const SCOPE_DATA_READ = "data:read";
 export const SCOPE_DATA_WRITE = "data:write";
@@ -22,6 +22,18 @@ export type AuthResult = {
   worldId?: string;
   scopes?: string[];
 };
+
+/** storedScopes reads a key's scopes. A value that can't be read grants none. */
+export function storedScopes(stored: string | null): string[] {
+  try {
+    const parsed: unknown = JSON.parse(stored ?? "[]");
+    return Array.isArray(parsed)
+      ? parsed.filter((scope) => typeof scope === "string")
+      : [];
+  } catch {
+    return [];
+  }
+}
 
 export function unauthorized(): Response {
   return errorResponse({
@@ -72,7 +84,8 @@ export async function authorize(
 
   const token = header.slice("Bearer ".length).trim();
 
-  if (env.WORLDS_API_ADMIN_KEY && token === env.WORLDS_API_ADMIN_KEY) {
+  const adminKey = env.WORLDS_API_ADMIN_KEY;
+  if (adminKey && (await sameSecret(token, adminKey))) {
     return { admin: true };
   }
 
@@ -99,25 +112,13 @@ export async function authorize(
     const row = rs.results[0];
     const namespace = row.namespace;
     const worldId = row.world_id;
-    const scopesRaw = row.scopes;
-    let scopes: string[] = [SCOPE_DATA_READ, SCOPE_DATA_WRITE];
-    if (scopesRaw) {
-      try {
-        const parsed = JSON.parse(scopesRaw);
-        if (Array.isArray(parsed)) {
-          scopes = parsed.filter((s): s is string => typeof s === "string");
-        }
-      } catch {
-        // Malformed scopes JSON falls back to the default grant.
-      }
-    }
 
     return {
       admin: false,
       keyId: row.uid,
       namespace,
       worldId: worldId ?? undefined,
-      scopes,
+      scopes: storedScopes(row.scopes),
     };
   } catch {
     return { admin: false };

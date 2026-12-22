@@ -69,7 +69,7 @@ export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
       if (/quads\.derived|missing column derived/.test(message)) {
         return respondError(c, { code: "INFERENCE_UNAVAILABLE", message });
       }
-      return respondError(c, { code: "INTERNAL", message });
+      throw error;
     }
   });
 }

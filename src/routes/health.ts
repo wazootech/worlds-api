@@ -93,13 +93,13 @@ export function registerHealthRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
       const db = getDb(env);
       await db.prepare("SELECT 1").first();
       return respond(c, { status: "ok", gitSha });
-    } catch (err) {
+    } catch (error) {
+      console.error("probe failed", error);
       return respond(
         c,
         {
           status: "degraded",
           gitSha,
-          error: err instanceof Error ? err.message : "Unknown error",
           ...probeError,
         },
         ERROR_CATALOG.SERVICE_UNAVAILABLE.status,
@@ -114,12 +114,12 @@ export function registerHealthRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
       await db.prepare("SELECT 1").first();
       await assertControlPlaneSchema(db);
       return respond(c, { status: "ready" });
-    } catch (err) {
+    } catch (error) {
+      console.error("probe failed", error);
       return respond(
         c,
         {
           status: "not_ready",
-          error: err instanceof Error ? err.message : "Unknown error",
           ...probeError,
         },
         ERROR_CATALOG.SERVICE_UNAVAILABLE.status,

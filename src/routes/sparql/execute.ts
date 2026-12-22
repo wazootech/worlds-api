@@ -20,6 +20,7 @@ import {
   inferenceFailureResponse,
   isInferenceSizeGuard,
 } from "@/lib/inference-failure";
+import { isDatabaseError } from "@/lib/database-error";
 import { restartWindowedPass } from "@/lib/embeddings/store";
 import type { WriteProvenance } from "@/lib/provenance";
 import type { getWorldSdk } from "@/lib/world-db";
@@ -142,6 +143,7 @@ async function runSparql(
     if (isStorageLimitError(error)) return storageLimitResponse(c);
     if (isConcurrentWriteError(error)) return concurrentWriteResponse(c);
     if (isInferenceSizeGuard(error)) return inferenceFailureResponse(c, error);
+    if (isDatabaseError(error)) throw error;
     return respondError(c, {
       code: "INVALID_ARGUMENT",
       message: error instanceof Error ? error.message : "Invalid SPARQL query",
