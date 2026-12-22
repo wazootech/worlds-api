@@ -7,6 +7,7 @@ import {
   type resolveWorldDatabase,
 } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
+import type { Added } from "@/lib/world-storage";
 import {
   getWorldState,
   setWorldState,
@@ -32,6 +33,7 @@ export async function runReindex(
   env: Env,
   ref: WorldRef,
   worldId: string,
+  added: Added,
 ) {
   try {
     // Repair first: vectors of chunk rows whose quads were deleted must
@@ -102,6 +104,7 @@ export async function runReindex(
 
     const sdk = await getWorldSdk(env, ref, undefined, {
       forReindex: true,
+      plan: added,
       ...(plan.windowed && { includeSubjects: plan.subjects }),
     });
     if (typeof sdk.reindex !== "function") {

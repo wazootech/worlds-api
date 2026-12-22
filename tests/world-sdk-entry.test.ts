@@ -19,7 +19,13 @@ const ALLOWED: Record<string, string[]> = {
   "lib/world-db.ts": ["createCloudflareWorldsSdk"],
   "lib/embeddings/vectors/cleanup.ts": ["buildSearchResultId"],
   // Back-fill writes are metered by hand there (#184); see Lib.spec.md.
-  "routes/infer.ts": ["backfillInference"],
+  "routes/infer/backfill.ts": ["backfillInference"],
+  // The engine's own sizes for one batch, to split large writes like it does.
+  "lib/world-storage/limited-database.ts": [
+    "DEFAULT_D1_MAX_BATCH_WEIGHT",
+    "DEFAULT_D1_MAX_WRITE_BATCH_SIZE",
+    "d1StatementWeight",
+  ],
 };
 
 function sourceFiles(dir: string): string[] {

@@ -259,6 +259,21 @@ export type ImportResponse = {
     warnings?: Array<ShaclWarning>;
 };
 
+export type TooLargeResponse = {
+    error: {
+        code: 'PAYLOAD_TOO_LARGE';
+        /**
+         * Set when the world or the account has no room for the write, rather than the request itself being too large.
+         */
+        reason?: 'STORAGE_LIMIT_EXCEEDED';
+        message: string;
+        /**
+         * Whether resending this request with bounded backoff may succeed. Honor Retry-After when present.
+         */
+        retryable?: boolean;
+    };
+};
+
 export type ShaclFailureResponse = {
     error: {
         /**
@@ -1151,6 +1166,10 @@ export type ImportWorldErrors = {
      */
     409: ErrorResponse;
     /**
+     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.
+     */
+    413: TooLargeResponse;
+    /**
      * The request body isn't application/json, or its contentType isn't supported (UNSUPPORTED_CONTENT_TYPE). Nothing was written.
      */
     415: ErrorResponse;
@@ -1289,6 +1308,10 @@ export type SparqlWorldErrors = {
      * Other writes kept changing the world while this one was checked against its SHACL shapes or used for inference (CONCURRENT_WRITES). Nothing was written and the same request can be retried.
      */
     409: ErrorResponse;
+    /**
+     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.
+     */
+    413: TooLargeResponse;
     /**
      * The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
      */
@@ -1433,6 +1456,10 @@ export type ReindexWorldErrors = {
      */
     404: ErrorResponse;
     /**
+     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.
+     */
+    413: TooLargeResponse;
+    /**
      * The namespace's daily embedding budget is exhausted (EMBEDDING_BUDGET_EXCEEDED), before or during the run. The world is not marked ready and a windowed pass keeps its cursor.
      */
     429: ErrorResponse;
@@ -1487,6 +1514,10 @@ export type BackfillWorldInferenceErrors = {
      * Inference is not enabled for this world (INFERENCE_NOT_ENABLED), or the database is missing the quads.derived column (INFERENCE_UNAVAILABLE).
      */
     409: ErrorResponse;
+    /**
+     * The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.
+     */
+    413: TooLargeResponse;
     /**
      * The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
      */

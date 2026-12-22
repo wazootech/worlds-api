@@ -6,7 +6,10 @@ import { EMBEDDING_DIMENSIONS } from "./embeddings/catalog";
 import { withInferenceLimits } from "./inference";
 import { resolveEmbeddingService } from "./embeddings/service";
 import { KEY_CACHE_TTL_MS } from "./embeddings/store";
+import { limitedDatabase, reservedDatabase } from "./world-storage";
+import type { SdkOptions } from "./world-db/options";
 import type { WorldDatabaseRef } from "./world-db/resolve";
+import { rememberVectors, withWholeWrites } from "./world-db/whole-writes";
 
 export { resolveWorldDatabase } from "./world-db/resolve";
 export type { WorldDatabaseRef } from "./world-db/resolve";
@@ -47,30 +50,20 @@ export async function getWorldSdk(
   env: Env,
   ref: WorldDatabaseRef,
   candidateCount?: number,
-  options: {
-    /** One-shot precondition for a previewed commit. Never cache this SDK. */
-    guard?: ReturnType<Env["DB"]["prepare"]>;
-    forReindex?: boolean;
-    /**
-     * Restricts the SDK to these subjects (windowed reindex). A windowed SDK
-     * is built per call and never cached.
-     */
-    includeSubjects?: string[];
-    /** Per-call embed guard override for a windowed reindex. */
-    maxUnits?: number;
-  } = {},
+  options: SdkOptions = {},
 ): Promise<WorldsSdkInterface> {
   // Refresh whether this namespace has a budget (cached 30s) before any work,
   // so a cached SDK's writes are counted or not as the budget stands now.
   await namespaceWriteBudget(env, ref.namespace);
   const windowed = options.includeSubjects !== undefined;
+  const oneUse = windowed || options.guard || options.plan;
   // Part of the key, so changing one of these settings applies to the next
   // request in every isolate, not when a cached SDK expires.
   const key =
     sdkCacheKey(ref.worldId, candidateCount, options.forReindex) +
     (ref.provenance ? ":provenance" : "") +
     (ref.shacl === false ? ":unchecked" : "");
-  if (!windowed && !options.guard) {
+  if (!oneUse) {
     const cached = sdkCache.get(key);
     if (
       cached &&
@@ -86,17 +79,37 @@ export async function getWorldSdk(
   // allowlisted model, and a ready (non-stale) world it returns undefined and
   // the engine runs keyword-only. Searches with candidateCount are "query"
   // operations for the spend guard; imports and reindex are "index".
-  const embeddingService = await resolveEmbeddingService(env, ref, {
-    operation: candidateCount !== undefined ? "query" : "index",
-    forReindex: options.forReindex,
-    maxUnits: options.maxUnits,
-  });
+  const resolved =
+    options.embedder ??
+    (await resolveEmbeddingService(env, ref, {
+      operation: candidateCount !== undefined ? "query" : "index",
+      forReindex: options.forReindex,
+      maxUnits: options.maxUnits,
+    }));
+  // Not for searches, whose texts nothing would forget.
+  const memory =
+    resolved && candidateCount === undefined && !options.plan
+      ? rememberVectors(resolved)
+      : undefined;
+  const embeddingService = memory?.service ?? resolved;
 
-  const sdk = await createCloudflareWorldsSdk({
+  const engine = await createCloudflareWorldsSdk({
     // Always wrapped: whether a write is counted is decided when it runs, so a
     // budget set after this SDK was cached still applies.
-    database: meterDatabase(env.DB, ref.namespace, options.guard),
+    database: meterDatabase(
+      options.plan
+        ? reservedDatabase(env, ref, options.plan)
+        : limitedDatabase(env, ref),
+      ref.namespace,
+      options.guard,
+    ),
     worldId: ref.worldId,
+    // Without a plan, the engine hands over each write whole, so that its size
+    // is known before anything is written.
+    ...(!options.plan && {
+      maxWriteBatchSize: Infinity,
+      maxBatchWeight: Infinity,
+    }),
     // Off unless the world opted in. The data plane additionally needs the
     // quads.derived column (a commit fails without it).
     ...(ref.inference?.enabled && {
@@ -122,12 +135,24 @@ export async function getWorldSdk(
       ],
     }),
   });
+  const sdk = options.plan
+    ? engine
+    : withWholeWrites(
+        engine,
+        (plan) =>
+          getWorldSdk(env, ref, candidateCount, {
+            ...options,
+            plan,
+            embedder: embeddingService,
+          }),
+        () => memory?.forget(),
+      );
 
   // An SDK reflects credential/state resolved at build time (an embedder, or
   // its absence), so its cache lifetime is bounded to keep revocation,
   // staleness, and newly-ready worlds effective across isolates (design 2.2:
   // <= 60 s).
-  if (windowed || options.guard) return sdk;
+  if (oneUse) return sdk;
   sdkCache.set(key, {
     sdk,
     expires: Date.now() + KEY_CACHE_TTL_MS,

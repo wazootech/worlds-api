@@ -1,3 +1,4 @@
+import { storageLimitResponses } from "@/lib/world-storage/failure";
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorResponseSchema, worldIdParam } from "@/lib/schemas";
 
@@ -47,6 +48,7 @@ export const inferRoute = createRoute({
         "Inference is not enabled for this world (INFERENCE_NOT_ENABLED), or the database is missing the quads.derived column (INFERENCE_UNAVAILABLE).",
       content: { "application/json": { schema: ErrorResponseSchema } },
     },
+    ...storageLimitResponses,
     422: {
       description:
         "The world has more asserted quads than its maxAssertedQuads limit, or too much follows from them (INFERENCE_SIZE_GUARD). Nothing was written. To make the world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.",

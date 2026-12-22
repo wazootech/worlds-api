@@ -1,0 +1,70 @@
+import type { Env } from "@/env";
+
+/**
+ * Bytes one world may store when the platform set no limit for its namespace:
+ * about 14,000 short facts, index entries included. The largest import, of
+ * 10,000 short facts, fits in a new world, also with provenance on.
+ *
+ * All worlds share one D1 database of at most 10 GB, which Cloudflare can't
+ * raise. A namespace may store as much as its 10 worlds can: 10 x 30 MB is
+ * 300 MB, 3% of the database. Deleted worlds stay for 30 days and
+ * count until they are purged, so replacing worlds doesn't go past it.
+ */
+export const DEFAULT_WORLD_BYTES = 30_000_000;
+
+/** Worlds of a full size that a namespace may store, deleted ones included. */
+export const NAMESPACE_WORLDS = 10;
+
+/**
+ * worldStorageLimit is the deployment's limit: WORLD_STORAGE_LIMIT_BYTES, or the
+ * default for anything but a positive whole number. It can't be turned off.
+ */
+export function worldStorageLimit(env: Env): number {
+  const parsed = Number(env.WORLD_STORAGE_LIMIT_BYTES);
+  return Number.isSafeInteger(parsed) && parsed > 0
+    ? parsed
+    : DEFAULT_WORLD_BYTES;
+}
+
+/** What the worlds of a namespace (?2) store together, by their counts. */
+export const NAMESPACE_BYTES = `SELECT COALESCE(SUM(s.bytes), 0) FROM worlds w
+      JOIN world_storage s ON s.world_id = w.world_id
+      WHERE w.namespace = ?2 AND w.purge_status != 'purged'`;
+
+/**
+ * USAGE reads what the world ?1 and its namespace ?2 store, with the limit of
+ * each world: the namespace's own, else the deployment's (?3). `total` is NULL
+ * while a world of the namespace has no count, and `own` when it is ?1. Only
+ * worlds that still have data are added up, whatever rows are left over.
+ */
+export const USAGE = `SELECT
+    COALESCE((SELECT world_bytes FROM namespace_storage_limit WHERE namespace = ?2), ?3) AS allowed,
+    (SELECT bytes FROM world_storage WHERE world_id = ?1) AS own,
+    CASE WHEN NOT EXISTS (
+      SELECT 1 FROM worlds w WHERE w.namespace = ?2 AND w.purge_status != 'purged'
+        AND NOT EXISTS (SELECT 1 FROM world_storage s WHERE s.world_id = w.world_id)
+    ) THEN (${NAMESPACE_BYTES}) END AS total`;
+
+/**
+ * CHARGE adds bytes (?4) to what a world (?1) stores. Over a limit, or while
+ * a world was never measured, the new count is NULL, which the table
+ * refuses, and the rest of the batch fails with it. So the check and the write
+ * are one step and concurrent writes can't pass the limit together.
+ */
+export const CHARGE = `INSERT INTO world_storage (world_id, namespace, bytes, exact)
+  SELECT ?1, ?2, CASE WHEN own + ?4 <= allowed AND total + ?4 <= ${NAMESPACE_WORLDS} * allowed THEN own + ?4 END, 0
+  FROM (${USAGE})
+  WHERE true
+  ON CONFLICT (world_id) DO UPDATE SET bytes = excluded.bytes, exact = 0`;
+
+/** RECORD notes a write that a full world accepts, such as a delete. */
+export const RECORD =
+  "UPDATE world_storage SET bytes = bytes + ?2, exact = 0 WHERE world_id = ?1";
+
+/** isRefusedCharge is true for the error of a batch that CHARGE stopped. */
+export function isRefusedCharge(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.message.includes("NOT NULL constraint failed: world_storage.bytes")
+  );
+}

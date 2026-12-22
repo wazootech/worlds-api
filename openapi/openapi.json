@@ -486,6 +486,43 @@
           "imported"
         ]
       },
+      "TooLargeResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "PAYLOAD_TOO_LARGE"
+                ]
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "STORAGE_LIMIT_EXCEEDED"
+                ],
+                "description": "Set when the world or the account has no room for the write, rather than the request itself being too large."
+              },
+              "message": {
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean",
+                "description": "Whether resending this request with bounded backoff may succeed. Honor Retry-After when present."
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
       "ShaclFailureResponse": {
         "type": "object",
         "properties": {
@@ -2202,6 +2239,16 @@
               }
             }
           },
+          "413": {
+            "description": "The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooLargeResponse"
+                }
+              }
+            }
+          },
           "415": {
             "description": "The request body isn't application/json, or its contentType isn't supported (UNSUPPORTED_CONTENT_TYPE). Nothing was written.",
             "content": {
@@ -2526,6 +2573,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooLargeResponse"
                 }
               }
             }
@@ -2868,6 +2925,16 @@
               }
             }
           },
+          "413": {
+            "description": "The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooLargeResponse"
+                }
+              }
+            }
+          },
           "429": {
             "description": "The namespace's daily embedding budget is exhausted (EMBEDDING_BUDGET_EXCEEDED), before or during the run. The world is not marked ready and a windowed pass keeps its cursor.",
             "content": {
@@ -2994,6 +3061,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The request is too large, or the write would pass a storage limit (reason STORAGE_LIMIT_EXCEEDED). Nothing was stored. Over a storage limit, reads, exports and deletes still work: delete facts first in a request of their own, or ask for a higher limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TooLargeResponse"
                 }
               }
             }

@@ -123,6 +123,23 @@ export const CONTROL_PLANE_DDL = [
     daily_rows INTEGER NOT NULL,
     update_time TEXT NOT NULL
   )`,
+  // What each world stores, in estimated bytes. Every write adds to it, and
+  // `exact` is 1 while the number is a count of the stored rows. A world
+  // without a row is counted at its next write.
+  `CREATE TABLE IF NOT EXISTS world_storage (
+    world_id TEXT NOT NULL PRIMARY KEY,
+    namespace TEXT NOT NULL,
+    bytes INTEGER NOT NULL,
+    exact INTEGER NOT NULL DEFAULT 0,
+    count_time TEXT NOT NULL DEFAULT ''
+  )`,
+  // Per-namespace bytes that each world may store, for a plan with more than
+  // the deployment's default. Absent means the default.
+  `CREATE TABLE IF NOT EXISTS namespace_storage_limit (
+    namespace TEXT NOT NULL PRIMARY KEY,
+    world_bytes INTEGER NOT NULL,
+    update_time TEXT NOT NULL
+  )`,
   // Daily per-world usage counters (worlds-api#17), by UTC day. The namespace
   // comes from `worlds`. Not in REQUIRED_COLUMNS: /ready must not depend on
   // counters.

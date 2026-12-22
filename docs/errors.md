@@ -26,7 +26,7 @@ resending it, or replay only when the operation is safe to repeat.
 | `INVALID_ARGUMENT` | 400 | false | Correct the request using the error message. |
 | `INVALID_SHAPES` | 422 | false | Fix the world's SHACL shapes before resubmitting the write. |
 | `NOT_FOUND` | 404 | false | Check the route or resource identifier and the resource's lifecycle state. |
-| `PAYLOAD_TOO_LARGE` | 413 | false | Send a smaller payload or split the import. |
+| `PAYLOAD_TOO_LARGE` | 413 | false | Send a smaller payload or split the import. When `reason` is `STORAGE_LIMIT_EXCEEDED`, the write would pass the limit of the world, or of the account's worlds together, and nothing was stored. Write less, delete facts first in a request of their own, or ask for a higher limit. Reads, exports and deletes still work. A deleted world counts until it is purged, after 30 days; to free its space sooner, restore it, delete its facts, and delete it again. |
 | `PROVENANCE_NOT_ENABLED` | 409 | false | Enable provenance on the world before reading it. |
 | `QUERY_TIMEOUT` | 504 | false | Reduce the query's work. Check state before replaying an update. |
 | `QUERY_TOO_LARGE` | 400 | false | Reduce the query size, intermediate work, or result size. |

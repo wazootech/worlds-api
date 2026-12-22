@@ -1,3 +1,4 @@
+import { storageLimitResponses } from "@/lib/world-storage/failure";
 import { createRoute, z } from "@hono/zod-openapi";
 import { ErrorResponseSchema, worldIdParam } from "@/lib/schemas";
 import { EmbeddingFailureResponseSchema } from "@/lib/embeddings/failure";
@@ -50,6 +51,7 @@ export const reindexRoute = createRoute({
         },
       },
     },
+    ...storageLimitResponses,
     502: {
       description:
         "The embedding service failed or returned vectors of the wrong length (EMBEDDING_FAILED; reason says which class). The world is never marked ready and a windowed pass keeps its cursor: call again to retry the same window. If the namespace budget runs out mid-request the response is 429 EMBEDDING_BUDGET_EXCEEDED instead.",

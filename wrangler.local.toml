@@ -10,3 +10,7 @@ preview_urls = false
 binding = "DB"
 database_name = "worlds-api-local"
 database_id = "local-only"
+
+# A local database has no 10 GB cap to share.
+[vars]
+WORLD_STORAGE_LIMIT_BYTES = "100000000000"

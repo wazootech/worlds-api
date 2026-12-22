@@ -1,3 +1,4 @@
+import { storageLimitResponses } from "@/lib/world-storage/failure";
 import { createRoute, z } from "@hono/zod-openapi";
 import {
   ErrorResponseSchema,
@@ -69,6 +70,7 @@ export const sparqlWorldRoute = createRoute({
       },
     },
     ...concurrentWriteResponses,
+    ...storageLimitResponses,
     ...shaclFailureResponses,
     [ERROR_CATALOG.QUERY_TIMEOUT.status]: {
       description:

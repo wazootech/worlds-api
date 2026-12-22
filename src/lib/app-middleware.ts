@@ -24,6 +24,7 @@ import {
   isInferenceSizeGuard,
 } from "./inference-failure";
 import { isShaclError, shaclFailureResponse } from "./shacl-failure";
+import { isStorageLimitError, storageLimitResponse } from "./world-storage";
 import { flushWriteUsage } from "./write-budget";
 
 type AppEnv = { Bindings: Env };
@@ -67,13 +68,15 @@ export const onAppError: ErrorHandler<AppEnv> = (err, c) => {
   // error repeats stored facts. Nor is one that inference refused.
   const refused = isShaclError(err);
   const tooLarge = isInferenceSizeGuard(err);
-  if (!refused && !tooLarge) console.error(err);
+  const full = isStorageLimitError(err);
+  if (!refused && !tooLarge && !full) console.error(err);
   const origin = allowedOrigin(c);
   if (origin) c.header("Access-Control-Allow-Origin", origin);
   c.header("Access-Control-Allow-Headers", "*");
   c.header("Access-Control-Allow-Methods", "*");
   if (refused) return shaclFailureResponse(c, err);
   if (isConcurrentWriteError(err)) return concurrentWriteResponse(c);
+  if (full) return storageLimitResponse(c);
   if (tooLarge) return inferenceFailureResponse(c, err);
   // The validator's answer to a body that isn't sent as application/json.
   if (err instanceof HTTPException && err.status === 415) {
