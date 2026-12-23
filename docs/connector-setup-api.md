@@ -104,15 +104,19 @@ private half.
 Activating again with the same address is safe. Right after an upload, an address
 can take a moment to work, so retry `CONNECTOR_UNREACHABLE` for up to a minute.
 
-| Code                    | HTTP | Meaning                                                 |
-| ----------------------- | ---- | ------------------------------------------------------- |
-| `INVALID_ADDRESS`       | 400  | Not a `workers.dev` address as described above          |
-| `CONNECTION_NOT_FOUND`  | 404  | Not a connection of this namespace                      |
-| `DATABASE_LOST`         | 409  | The database is new, but this connection had one before |
-| `DATABASE_MISMATCH`     | 409  | The database belongs to another connection              |
-| `CONNECTOR_REFUSED`     | 502  | It answered, but doesn't accept our key                 |
-| `CONNECTOR_UNSUPPORTED` | 502  | It speaks another protocol version                      |
-| `CONNECTOR_UNREACHABLE` | 502  | No answer, a redirect, or not a connector               |
+| Code                    | HTTP | Meaning                                                          |
+| ----------------------- | ---- | ---------------------------------------------------------------- |
+| `INVALID_ADDRESS`       | 400  | Not a `workers.dev` address as described above                   |
+| `CONNECTION_NOT_FOUND`  | 404  | Not a connection of this namespace                               |
+| `DATABASE_LOST`         | 409  | The database is new, but this connection had one before          |
+| `DATABASE_MISMATCH`     | 409  | The database belongs to another connection                       |
+| `CONNECTOR_REFUSED`     | 502  | It answered, but doesn't accept our key                          |
+| `CONNECTOR_UNSUPPORTED` | 502  | It speaks another protocol version                               |
+| `DAILY_LIMIT`           | 502  | Cloudflare says that the account used up its free daily requests |
+| `CONNECTOR_UNREACHABLE` | 502  | No answer, a redirect, or not a connector                        |
+
+`check.code` in `GET /{id}` can be any code that starts with `DATABASE_`,
+`CONNECTOR_` or `DAILY_`.
 
 ## Remove
 
