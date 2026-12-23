@@ -1,5 +1,5 @@
 import type { Env } from "@/env";
-import { execute, getDb, now, queryOne } from "@/lib/db";
+import { ACCOUNT_EXISTS, execute, getDb, now, queryOne } from "@/lib/db";
 import type { WorldPlace } from "@/lib/fact-store";
 import {
   budgetActive,
@@ -85,11 +85,11 @@ export async function setNamespaceWriteBudget(
     await execute(
       getDb(env),
       `INSERT INTO namespace_write_budget (namespace, daily_rows, update_time)
-       VALUES (?, ?, ?)
+       SELECT ?, ?, ? WHERE ${ACCOUNT_EXISTS}
        ON CONFLICT(namespace) DO UPDATE SET
          daily_rows = excluded.daily_rows,
          update_time = excluded.update_time`,
-      [namespace, dailyRows, now()],
+      [namespace, dailyRows, now(), namespace],
     );
   }
   overrides.delete(namespace);

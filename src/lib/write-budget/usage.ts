@@ -1,5 +1,5 @@
 import type { Env } from "@/env";
-import { execute, getDb, now } from "@/lib/db";
+import { ACCOUNT_EXISTS, execute, getDb, now } from "@/lib/db";
 import {
   addPending,
   dropAbandonedStores,
@@ -34,11 +34,11 @@ export async function flushWriteUsage(env: Env): Promise<void> {
       await execute(
         getDb(env),
         `INSERT INTO namespace_write_usage (namespace, day, rows_written, update_time)
-         VALUES (?, ?, ?, ?)
+         SELECT ?, ?, ?, ? WHERE ${ACCOUNT_EXISTS}
          ON CONFLICT(namespace, day) DO UPDATE SET
            rows_written = rows_written + excluded.rows_written,
            update_time = excluded.update_time`,
-        [namespace, day, rows, now()],
+        [namespace, day, rows, now(), namespace],
       );
     } catch (error) {
       console.warn("write usage flush failed", { namespace, error });

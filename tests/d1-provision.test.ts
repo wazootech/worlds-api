@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/db", () => ({
   getDb: vi.fn(),
   queryOne: vi.fn(),
+  ACCOUNT_EXISTS: "true",
   execute: vi.fn(),
   uid: vi.fn(() => "test-uid"),
   now: vi.fn(() => "2026-01-01T00:00:00.000Z"),
