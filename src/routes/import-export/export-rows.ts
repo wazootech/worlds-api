@@ -32,6 +32,8 @@ export interface QuadRange {
   /** Narrow bounded reads to the terms needed for an MCP preview. */
   terms?: { column: "s" | "g" | "o"; values: string[] };
   graphs?: "default" | "named";
+  /** Leave out the facts that the world inferred. */
+  statedOnly?: boolean;
 }
 
 export interface QuadRead {
@@ -160,5 +162,6 @@ function conditions(range: QuadRange): { where: string; args: unknown[] } {
       `+g_type ${range.graphs === "default" ? "=" : "<>"} 'DefaultGraph'`,
     );
   }
+  if (range.statedOnly) where.push("+derived IS NOT 1");
   return { where: where.join(" AND "), args };
 }

@@ -598,6 +598,14 @@ export const exportQuery = z.object({
       description:
         "Pagination offset (a non-negative integer). Use the X-Next-Offset header, or nextOffset in JSON bodies, from the previous response.",
     }),
+  includeInferred: z
+    .enum(["true", "false"])
+    .optional()
+    .openapi({
+      param: { name: "includeInferred", in: "query" },
+      description:
+        "Whether to export the facts that the world inferred. Defaults to true. An import stores every fact it gets as a stated one, so use false for an export that you import into another world, and let that world infer them again.",
+    }),
 });
 
 export const apiKeysListQuery = z.object({

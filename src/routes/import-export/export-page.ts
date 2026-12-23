@@ -34,6 +34,8 @@ export interface ExportPageRequest {
    * world from `offset` on, as for a serialized format asked for without a limit.
    */
   limit: number;
+  /** Leave out the facts that the world inferred. */
+  statedOnly?: boolean;
 }
 
 /**
@@ -46,9 +48,10 @@ export async function readExportPage(
   db: D1Database,
   request: ExportPageRequest,
 ): Promise<ExportPage> {
-  const { worldId, format, offset, limit } = request;
+  const { worldId, format, offset, limit, statedOnly } = request;
   const range: QuadRange = {
     worldId,
+    statedOnly,
     ...(format === "text/plain" && { predicate: TEXT_PREDICATE }),
   };
   const start = await readQuads(db, range, { rows: limit, offset });
