@@ -46,8 +46,7 @@ export async function checkSignature(
   const id = header("request");
   const checksum = header("body");
   const signature = header("signature");
-  const time = timeOf(id);
-  if (time === undefined || search !== "") throw refused;
+  if (timeOf(id) === undefined || search !== "") throw refused;
   if (!/^[0-9a-f]{64}$/.test(checksum)) throw refused;
   if (!/^[\w-]{86}$/.test(signature)) throw refused;
   const key = await publicKey(env, keyId);
@@ -70,10 +69,15 @@ export async function checkSignature(
   );
   if (!valid) throw refused;
 
+  checkTime(id);
+  return { id, checksum };
+}
+
+/** checkTime refuses a request ID that is too old, or too far ahead. */
+export function checkTime(id: string): void {
   const now = Date.now();
-  if (!isCurrent(time, REQUEST_LIFE, now)) {
+  if (!isCurrent(timeOf(id) ?? 0, REQUEST_LIFE, now)) {
     const message = "The request ID's time is too far off";
     throw new ConnectorError("REQUEST_EXPIRED", message, { now });
   }
-  return { id, checksum };
 }

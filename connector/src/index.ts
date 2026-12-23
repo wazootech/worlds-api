@@ -1,5 +1,5 @@
 import { version } from "../package.json";
-import { checkSignature } from "./auth";
+import { checkSignature, checkTime } from "./auth";
 import { parseObject, readBody } from "./body";
 import { databaseBytes, read, write } from "./database";
 import type { Env } from "./env";
@@ -11,6 +11,8 @@ const PROTOCOL = 1;
 async function answer(request: Request, env: Env): Promise<Response> {
   const { id, checksum } = await checkSignature(request, env);
   const body = await readBody(request, checksum);
+  // The body can arrive slowly, on purpose too.
+  checkTime(id);
   const { method } = request;
   const { pathname } = new URL(request.url);
   switch (`${method} ${pathname}`) {

@@ -19,7 +19,11 @@ export function isCurrent(time: number, life: number, now: number): boolean {
   return time >= now - life && time <= now + REQUEST_LIFE;
 }
 
-/** olderThan is a text that sorts after every ID from before `age` ago. */
-export function olderThan(age: number, now: number): string {
-  return String(now - age).padStart(13, "0");
+/**
+ * oldestId is SQL for a text that sorts before every ID from less than `age`
+ * ago, by the database's clock. To store an ID and to delete old ones by one
+ * clock is what makes a repeated write impossible, however long it waited.
+ */
+export function oldestId(age: number): string {
+  return `printf('%013d', CAST(unixepoch('subsec') * 1000 AS INTEGER) - ${age})`;
 }

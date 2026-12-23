@@ -1,6 +1,7 @@
 import { ConnectorError } from "./errors";
-import { prepareAll, resultsOf } from "./statements";
+import { prepareAll, resultsOf, sqlOf } from "./statements";
 import { cleanUp, runBatch } from "./tables";
+import { oldestId, REQUEST_LIFE } from "./timed-id";
 
 type Body = Record<string, unknown>;
 
@@ -16,7 +17,7 @@ export async function read(db: D1Database, body: Body): Promise<Response> {
   if (body.text === true && statements.length !== 1) {
     throw new ConnectorError("INVALID_REQUEST", "Text is of one statement");
   }
-  const results = await runBatch(db, statements);
+  const results = await runBatch(db, statements, sqlOf(body.statements));
   if (body.text !== true) return Response.json({ results: resultsOf(results) });
   const [row] = results[0].results as Body[];
   if (!row) throw new ConnectorError("NOT_FOUND", "No row");
@@ -27,6 +28,48 @@ export async function read(db: D1Database, body: Body): Promise<Response> {
   return new Response(text);
 }
 
+/**
+ * claim is the first statement of a write. It stores the request ID, and fails
+ * when the ID is there already or too old, which stops the whole batch.
+ */
+function claim(db: D1Database, requestId: string): D1PreparedStatement {
+  return db
+    .prepare(
+      `INSERT INTO wazoo_requests (id)
+       SELECT CASE WHEN ?1 >= ${oldestId(REQUEST_LIFE)} THEN ?1 END`,
+    )
+    .bind(requestId);
+}
+
+/**
+ * explain looks up why a write failed, because a statement of the caller could
+ * imitate D1's message about `claim`.
+ */
+async function explain(
+  db: D1Database,
+  requestId: string,
+  error: unknown,
+): Promise<unknown> {
+  const [{ results }] = await runBatch(db, [
+    db
+      .prepare(
+        `SELECT EXISTS (SELECT 1 FROM wazoo_requests WHERE id = ?1) AS applied,
+           ?1 < ${oldestId(REQUEST_LIFE)} AS expired`,
+      )
+      .bind(requestId),
+  ]);
+  const [found] = results as Array<{ applied: number; expired: number }>;
+  if (found.applied) {
+    return new ConnectorError("ALREADY_APPLIED", "This write was done before");
+  }
+  if (found.expired) {
+    return new ConnectorError("REQUEST_EXPIRED", "The write waited too long", {
+      now: Date.now(),
+    });
+  }
+  return error;
+}
+
 /** write runs the statements all or none, and at most once per request ID. */
 export async function write(
   db: D1Database,
@@ -34,11 +77,13 @@ export async function write(
   body: Body,
 ): Promise<Response> {
   const statements = prepareAll(db, body.statements);
-  // Fails when the ID is there already, which stops the whole batch.
-  const claim = db
-    .prepare("INSERT INTO wazoo_requests (id) VALUES (?)")
-    .bind(requestId);
-  const results = await runBatch(db, [claim, ...statements, ...cleanUp(db)]);
+  const results = await runBatch(
+    db,
+    [claim(db, requestId), ...statements, ...cleanUp(db)],
+    sqlOf(body.statements),
+  ).catch(async (error: unknown) => {
+    throw await explain(db, requestId, error);
+  });
   return Response.json({
     results: resultsOf(results.slice(1, 1 + statements.length)),
   });

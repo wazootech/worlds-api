@@ -33,6 +33,11 @@ export function prepareAll(
   });
 }
 
+/** sqlOf joins the SQL of statements that prepareAll accepted. */
+export function sqlOf(statements: unknown): string {
+  return (statements as Array<{ sql: string }>).map(({ sql }) => sql).join(" ");
+}
+
 /** resultsOf keeps what D1 reports about each statement. */
 export function resultsOf(results: D1Result[]) {
   return results.map(({ results, meta }) => ({ results, meta }));
