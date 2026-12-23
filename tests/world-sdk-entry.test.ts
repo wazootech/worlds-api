@@ -20,6 +20,8 @@ const ALLOWED: Record<string, string[]> = {
   "lib/embeddings/vectors/cleanup.ts": ["buildSearchResultId"],
   // Back-fill writes are metered by hand there (#184); see Lib.spec.md.
   "routes/infer/backfill.ts": ["backfillInference"],
+  // Only lists the engine's tables, to compare a user's database with them.
+  "lib/connections/definitions.ts": ["D1SchemaBuilder"],
   // The engine's own sizes for one batch, to split large writes like it does.
   "lib/world-storage/limited-database.ts": [
     "DEFAULT_D1_MAX_BATCH_WEIGHT",
