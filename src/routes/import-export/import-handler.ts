@@ -16,9 +16,14 @@ import { countWorldUsage } from "@/lib/world-usage";
 import { worldWriteRefusal } from "@/lib/write-budget";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
 import { LABELLED_FORMATS } from "./document-nodes";
-import { importJsonQuads, importTextChunks } from "./import-branches";
+import {
+  importJsonQuads,
+  importTextChunks,
+  type WorldSdk,
+} from "./import-branches";
 import { importRdf, unsupportedContentType } from "./import-rdf";
 import { importRoute } from "./import-route";
+import { importWithVectors } from "./import-vectors";
 
 export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
   app.openapi(importRoute, async (c) => {
@@ -71,6 +76,13 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
       });
     }
 
+    if (body.vectors && mediaType !== "application/n-quads") {
+      return respondError(c, {
+        code: "INVALID_ARGUMENT",
+        message: `vectors needs a contentType of application/n-quads, not ${contentType}`,
+      });
+    }
+
     const refusal = await worldWriteRefusal(env, ref);
     if (refusal) {
       return respondError(c, refusal.error);
@@ -81,10 +93,13 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
     // Chunks this import cannot embed must not be hidden by a running
     // windowed reindex that would later record `ready` (worlds-api#127).
     await restartWindowedPass(env, worldId).catch(() => {});
-    const client = await getWorldSdk(env, ref);
-
     const quadsCap = maxImportQuads(env);
     const provenance = writeProvenance(ref, auth, body.source);
+    const { data, document } = body;
+    const rdf = (client: WorldSdk) =>
+      importRdf(c, client, data, mediaType, quadsCap, { provenance, document });
+    if (body.vectors) return importWithVectors(c, env, ref, data, rdf);
+    const client = await getWorldSdk(env, ref);
 
     if (contentType === "application/json") {
       return importJsonQuads(c, client, body.data, quadsCap, provenance);
@@ -96,9 +111,7 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
       return importTextChunks(c, client, body.data, quadsCap, provenance);
     }
     if ((RDF_IMPORT_CONTENT_TYPES as readonly string[]).includes(mediaType)) {
-      const { data, document } = body;
-      const about = { provenance, document };
-      return importRdf(c, client, data, mediaType, quadsCap, about);
+      return rdf(client);
     }
     return unsupportedContentType(c, contentType);
   });

@@ -47,3 +47,4 @@ export {
   loadEmbeddingStatuses,
   type WorldEmbeddingStatus,
 } from "./store/statuses";
+export { expectVectors, forgetExpected } from "./store/vectors-expected";

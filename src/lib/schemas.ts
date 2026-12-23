@@ -367,6 +367,10 @@ export const ImportRequestSchema = z
       description:
         "A name you choose for a document that is too large for one request. Send its parts with the same name, and a blank node label means the same node in all of them. Use a new name for each document. Only for application/n-quads and application/n-triples, where every blank node has a label.",
     }),
+    vectors: z.boolean().optional().openapi({
+      description:
+        "Whether to use the vectors in the data, as an export with vectors=true writes them, instead of asking the embedding service. Defaults to false, which ignores them. Only for application/n-quads. The world must use the same embedding model, have an embedding key, and be ready for semantic search or have no text yet. Every text in the data needs its vector (VECTORS_UNUSABLE otherwise).",
+    }),
   })
   .openapi("ImportRequest");
 

@@ -19,6 +19,9 @@ export type SdkOptions = {
    * several batches. Never cached.
    */
   plan?: Added;
-  /** The embedder of the SDK that planned the write. */
+  /**
+   * Used instead of the world's own: the embedder of the SDK that planned the
+   * write, or one that has the vectors already. Never cached.
+   */
   embedder?: EmbeddingServiceLike;
 };
