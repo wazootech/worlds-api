@@ -10,6 +10,12 @@ const WRITE_PAUSES = [...PAUSES, 3_000, 8_000];
 /** No try starts later than this, so a write's ID is still valid by far. */
 const LAST_START = 60_000;
 
+/**
+ * Room for a write's answer, taken before it is sent. A write whose answer has no
+ * room would have happened, and its user would not know.
+ */
+const WRITE_ANSWER = 1_000_000;
+
 /** After these, the same request again can work. It never does a write twice. */
 const REPEATABLE = [
   "UNREACHABLE",
@@ -62,7 +68,7 @@ export class ConnectorClient {
     const own = options.reading ? undefined : new Reading(this.storage);
     const all = { ...options, id, reading: options.reading ?? own };
     try {
-      const text = await this.tryAll(method, path, body, all);
+      const text = await this.tryAll(method, path, body, all, own);
       own?.close(true);
       return text;
     } finally {
@@ -76,6 +82,7 @@ export class ConnectorClient {
     path: string,
     body: string,
     options: CallOptions,
+    own?: Reading,
   ): Promise<string> {
     const start = Date.now();
     const isWrite = path === "/v1/write";
@@ -91,12 +98,15 @@ export class ConnectorClient {
         : error;
     let access = await this.access(false);
     for (let tries = 0; ; tries++) {
+      let sent = false;
       try {
+        if (isWrite) own?.reserve(WRITE_ANSWER);
+        sent = true;
         return await sendOnce(access, method, path, body, options);
       } catch (error) {
         if (!(error instanceof ConnectorFailure)) throw outcome(error);
         if (SURE.includes(error.code)) throw error;
-        unsure ||= isWrite && UNSURE.includes(error.code);
+        unsure ||= isWrite && sent && UNSURE.includes(error.code);
         const last = tries === pauses.length || Date.now() - start > LAST_START;
         // The next try would reach the same limit.
         if (last || error.limit) throw outcome(error);

@@ -241,3 +241,45 @@ describe("the memory of an isolate", () => {
     expect(hasRoom()).toBe(true);
   });
 });
+
+describe("a write of a request that already holds much", () => {
+  const write = () =>
+    new ConnectorClient(access, "sto_w").call("POST", "/v1/write");
+  const reply = JSON.stringify({ results: [{ text: "x".repeat(200_000) }] });
+  const full = () => {
+    const reading = new Reading("sto_w");
+    reading.add(31_900_000);
+    reading.close(true);
+  };
+
+  it("isn't sent when its answer would not fit", async () => {
+    const fetch = answer(reply);
+    const run = withinRequest(async () => {
+      full();
+      await write();
+    });
+    await expect(run).rejects.toMatchObject({ code: "ANSWER_TOO_LARGE" });
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("is still unknown when an earlier try was lost", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    const fetch = vi.fn(async () => {
+      full();
+      throw new TypeError("lost");
+    });
+    vi.stubGlobal("fetch", fetch);
+    const run = expect(withinRequest(write)).rejects.toMatchObject({
+      code: "UNKNOWN",
+    });
+    await vi.runAllTimersAsync();
+    await run;
+    vi.useRealTimers();
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it("works with room for its answer", async () => {
+    answer(reply);
+    await expect(withinRequest(write)).resolves.toBe(reply);
+  });
+});
