@@ -20,7 +20,10 @@ import {
   inferenceFailureResponse,
   isInferenceSizeGuard,
 } from "@/lib/inference-failure";
-import { databaseUnavailable } from "@/lib/fact-store/unavailable";
+import {
+  databaseUnavailable,
+  WorldDatabaseUnavailableError,
+} from "@/lib/fact-store/unavailable";
 import { isDatabaseError } from "@/lib/database-error";
 import { restartWindowedPass } from "@/lib/embeddings/store";
 import type { WorldPlace } from "@/lib/fact-store";
@@ -145,6 +148,11 @@ async function runSparql(
     if (isStorageLimitError(error)) return storageLimitResponse(c);
     if (isConcurrentWriteError(error)) return concurrentWriteResponse(c);
     if (isInferenceSizeGuard(error)) return inferenceFailureResponse(c, error);
+    if (databaseUnavailable(error)?.reason === "tooLarge") {
+      throw new WorldDatabaseUnavailableError("queryTooLarge", {
+        cause: error,
+      });
+    }
     if (isDatabaseError(error) || databaseUnavailable(error)) throw error;
     return respondError(c, {
       code: "INVALID_ARGUMENT",

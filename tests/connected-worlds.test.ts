@@ -310,3 +310,28 @@ it("purges only our side when the account is disconnected", async () => {
   expect(asked).toEqual([]);
   expect(await rowsIn(other, "quads", WORLD_B)).toBe(1);
 });
+
+it("says what makes a query read less, but only for a query", async () => {
+  await importTurtle(makeEnv(), WORLD_B, KEPT);
+  Object.assign(outage, { sql: /FROM quads/, reason: "tooLarge" });
+  const told = async (res: Response) => {
+    const { error } = (await res.json()) as any;
+    expect([res.status, error.code, error.retryable]).toEqual([
+      503,
+      "SERVICE_UNAVAILABLE",
+      false,
+    ]);
+    return error.message;
+  };
+  const advice = /LIMIT and FILTER don't help.*subject or the exact object/;
+  for (const query of [
+    "SELECT ?s { ?s ?p ?o } LIMIT 1",
+    'INSERT { ?s <urn:p> "x" } WHERE { ?s ?p ?o }',
+  ]) {
+    expect(await told(await sparql(makeEnv(), WORLD_B, query))).toMatch(advice);
+  }
+  const path = `/worlds/${WORLD_B}/export`;
+  expect(await told(await http(makeEnv(), "w-token", path))).not.toMatch(
+    advice,
+  );
+});
