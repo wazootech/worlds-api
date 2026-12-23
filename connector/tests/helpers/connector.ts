@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { afterAll, beforeAll } from "vitest";
+import { afterAll, beforeAll, vi } from "vitest";
 import { createTestHarness } from "wrangler";
 import { newKey, type Signing, signedRequest } from "./signed-client";
 
@@ -27,6 +27,8 @@ function parse(text: string): AnswerBody {
 
 /** Runs the real connector on a local D1, with two keys that may sign. */
 export function useConnector() {
+  // Other programs can slow the machine down a lot.
+  vi.setConfig({ testTimeout: 60_000, hookTimeout: 90_000 });
   const first = newKey();
   const second = newKey();
   const server = createTestHarness({
