@@ -1,4 +1,6 @@
 import { beforeAll, describe, expect, it } from "vitest";
+import { write } from "../src/database";
+import type { Env } from "../src/env";
 import { useConnector } from "./helpers/connector";
 import { newId, newKey, sha256, type Signing } from "./helpers/signed-client";
 
@@ -106,6 +108,32 @@ describe("time and replays", () => {
     expect(failed.code).toBe("DATABASE_ERROR");
     expect(await count()).toBe(before);
     expect((await c.write([add], { id })).status).toBe(200);
+  });
+
+  const body = JSON.stringify({ statements: [add] });
+
+  it("refuses a write whose body arrives after its ID expired", async () => {
+    const before = await count();
+    const id = newId(-5 * MINUTE + 1000);
+    const answer = await c.sendSlowly("/v1/write", body, 1500, id);
+    expect(answer).toEqual({ status: 401, code: "REQUEST_EXPIRED" });
+    expect(await count()).toBe(before);
+  });
+
+  it("accepts a slow body while its ID is valid", async () => {
+    const before = await count();
+    const answer = await c.sendSlowly("/v1/write", body, 300, newId());
+    expect(answer.status).toBe(200);
+    expect(await count()).toBe(before + 1);
+  });
+
+  it("refuses a write that waited too long in the connector", async () => {
+    // After the last look at the time: the database decides by its own clock.
+    const { DB } = await c.server.getWorker<Env>().getEnv();
+    const before = await count();
+    const late = write(DB, newId(-5 * MINUTE - 100), { statements: [add] });
+    await expect(late).rejects.toMatchObject({ code: "REQUEST_EXPIRED" });
+    expect(await count()).toBe(before);
   });
 
   it("forgets IDs that are no longer valid", async () => {

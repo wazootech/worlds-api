@@ -56,6 +56,32 @@ export function useConnector() {
     return { status: response.status, text, json, code: json.error?.code };
   }
 
+  /** Sends the headers now and the body after `delay` milliseconds. */
+  async function sendSlowly(
+    path: string,
+    body: string,
+    delay: number,
+    id: string,
+  ) {
+    const signing = { key: first.privateKey, id };
+    const { url, init } = signedRequest("POST", path, body, signing);
+    const slow = new ReadableStream<Uint8Array>({
+      async start(controller) {
+        controller.enqueue(Buffer.from(body.slice(0, 1)));
+        await new Promise((done) => setTimeout(done, delay));
+        controller.enqueue(Buffer.from(body.slice(1)));
+        controller.close();
+      },
+    });
+    const { status, text } = await server
+      .fetch(url, { ...init, body: slow, duplex: "half" })
+      .then(async (answer) => ({
+        status: answer.status,
+        text: await answer.text(),
+      }));
+    return { status, code: parse(text).error?.code };
+  }
+
   const read = (statements: Statement[], text?: boolean) =>
     send("POST", "/v1/read", JSON.stringify({ statements, text }));
 
@@ -63,6 +89,7 @@ export function useConnector() {
     second,
     server,
     send,
+    sendSlowly,
     read,
     write: (
       statements: Statement[],

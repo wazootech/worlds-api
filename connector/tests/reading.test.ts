@@ -83,6 +83,45 @@ describe("reading", () => {
     expect(json.error?.message).toContain("no such table: missing");
   });
 
+  it("returns the errors that the engine reads", async () => {
+    const add = "INSERT INTO strict (a) VALUES (?)";
+    await c.write([
+      { sql: "CREATE TABLE strict (a INTEGER NOT NULL UNIQUE)" },
+      { sql: add, args: [1] },
+    ]);
+    const message = async (sql: string, args: unknown[] = []) =>
+      (await c.write([{ sql, args }])).json.error?.message;
+    expect(await message(add, [1])).toBe("UNIQUE constraint failed: strict.a");
+    expect(await message(add, [null])).toBe(
+      "NOT NULL constraint failed: strict.a",
+    );
+    expect(await message("SELECT b FROM strict")).toBe("no such column: b");
+    expect(await message("INSERT INTO strict (b) VALUES (1)")).toBe(
+      "table strict has no column named b",
+    );
+  });
+
+  it.each([
+    ["a JSON path", "SELECT json_extract('{}', ?)", "Turin"],
+    ["a full-text query", "SELECT * FROM words WHERE words MATCH ?", '"Turin'],
+    ["a column filter", "SELECT * FROM words WHERE words MATCH ?", "Turin:x"],
+    [
+      "an imitated error",
+      "SELECT * FROM words WHERE words MATCH ?",
+      '"UNIQUE constraint failed: wazoo_requests.id":x',
+    ],
+  ])("doesn't repeat an argument: %s", async (_name, sql, argument) => {
+    const table = "CREATE VIRTUAL TABLE IF NOT EXISTS words USING fts5(word)";
+    await c.write([{ sql: table }]);
+    for (const run of [c.read, c.write]) {
+      const { json } = await run([{ sql, args: [argument] }]);
+      expect(json.error).toEqual({
+        code: "DATABASE_ERROR",
+        message: "The database refused a statement",
+      });
+    }
+  });
+
   it("says when a text has no row", async () => {
     const sql = "SELECT text FROM facts WHERE n = -1";
     expect((await c.read([{ sql }], true)).code).toBe("NOT_FOUND");
