@@ -1,0 +1,63 @@
+import type { Env } from "@/env";
+import { getDb, now } from "@/lib/db";
+import { forgetWorlds } from "@/lib/forget-worlds";
+import { clearSdkCache } from "@/lib/world-db";
+import { type ConnectionRow, findConnection } from "./view";
+
+/**
+ * removeConnection erases the keys and stops using the connection. The names of
+ * its Workers stay, because each still accepts the key it has.
+ */
+export async function removeConnection(
+  env: Env,
+  namespace: string,
+  id: string,
+): Promise<ConnectionRow> {
+  await findConnection(env, namespace, id);
+  const db = getDb(env);
+  await db.batch([
+    db
+      .prepare(
+        "UPDATE connected_databases SET state = 'disconnected', update_time = ?2 WHERE database_id = ?1 AND state != 'disconnected'",
+      )
+      .bind(id, now()),
+    db
+      .prepare(
+        "UPDATE connection_keys SET state = 'old', public_key = '', ciphertext = NULL, iv = NULL WHERE connection_id = ?",
+      )
+      .bind(id),
+  ]);
+  clearSdkCache();
+  return findConnection(env, namespace, id);
+}
+
+/**
+ * forgetNamespace erases a deleted account's connections and keys. It keeps the
+ * namespace's ID, so that a slow request can't connect it again.
+ *
+ * Without the keys, nobody can purge the worlds in the user's account. Their
+ * facts belong to the user, and what we know about them is purged now.
+ */
+export async function forgetNamespace(
+  env: Env,
+  namespace: string,
+): Promise<void> {
+  const db = getDb(env);
+  const run = (sql: string) => db.prepare(sql).bind(namespace);
+  const connected =
+    "SELECT world_id FROM worlds WHERE namespace = ?1 AND database_id IS NOT NULL";
+  await db.batch([
+    run("INSERT OR IGNORE INTO deleted_namespaces (namespace) VALUES (?)"),
+    run(
+      "UPDATE connected_databases SET state = 'disconnected' WHERE namespace = ?",
+    ),
+    run(
+      "DELETE FROM connection_keys WHERE connection_id IN (SELECT connection_id FROM connections WHERE namespace = ?)",
+    ),
+    run(
+      "DELETE FROM given_up_worlds WHERE connection_id IN (SELECT connection_id FROM connections WHERE namespace = ?)",
+    ),
+    run("DELETE FROM connections WHERE namespace = ?"),
+    ...forgetWorlds(db, connected, namespace, now()),
+  ]);
+}

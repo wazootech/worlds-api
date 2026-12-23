@@ -72,19 +72,32 @@ export function registerUndeleteWorld(app: OpenAPIHono<{ Bindings: Env }>) {
         message: "World has expired and cannot be restored",
       });
     }
+    if (row.purge_status === "purged") {
+      return respondError(c, {
+        code: "WORLD_RESTORE_BLOCKED",
+        message: "The facts of this world are gone, so it cannot be restored",
+      });
+    }
 
-    const ts = now();
-    await execute(
-      db,
-      "UPDATE worlds SET state = 'active', delete_time = NULL, expire_time = NULL, purge_status = 'none', update_time = ? WHERE world_id = ?",
-      [ts, worldId],
-    );
+    // An account may not have living worlds in two Cloudflare accounts: each would
+    // stop it from connecting the other.
     const restored = await queryOne<WorldRow>(
       db,
-      "SELECT * FROM worlds WHERE world_id = ?",
-      [worldId],
+      `UPDATE worlds SET state = 'active', delete_time = NULL, expire_time = NULL, purge_status = 'none', update_time = ?
+       WHERE world_id = ? AND purge_status != 'purged' AND (database_id IS NULL OR NOT EXISTS (
+         SELECT 1 FROM connected_databases cd WHERE cd.namespace = worlds.namespace
+           AND cd.database_id != worlds.database_id AND cd.state != 'disconnected'))
+       RETURNING *`,
+      [now(), worldId],
     );
+    if (!restored) {
+      return respondError(c, {
+        code: "WORLD_RESTORE_BLOCKED",
+        message:
+          "This world is in a Cloudflare account that is disconnected, and another one is connected. Disconnect the other account and connect the first one again, then restore the world.",
+      });
+    }
     clearSdkCacheForWorld(worldId);
-    return respond(c, await loadWorldResource(env, restored!));
+    return respond(c, await loadWorldResource(env, restored));
   });
 }

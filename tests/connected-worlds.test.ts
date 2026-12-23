@@ -294,11 +294,19 @@ it("purges ours while the other database is down, and the rest later", async () 
   outage.on = true;
   expect(await runPurgeSweep(makeEnv())).toEqual({ purged: 1, failed: 1 });
   outage.on = false;
-  connect("ns-1", "disconnected");
-  expect(await runPurgeSweep(makeEnv())).toEqual({ purged: 0, failed: 0 });
   expect(purgeStatus(WORLD_B)).toEqual({ s: "pending" });
   expect(await rowsIn(other, "quads", WORLD_B)).toBe(1);
-  connect();
   expect(await runPurgeSweep(makeEnv())).toEqual({ purged: 1, failed: 0 });
   expect(await rowsIn(other, "quads", WORLD_B)).toBe(0);
+});
+
+it("purges only our side when the account is disconnected", async () => {
+  await importTurtle(makeEnv(), WORLD_B, KEPT);
+  deleteExpired(WORLD_B);
+  connect("ns-1", "disconnected");
+  asked.length = 0;
+  expect(await runPurgeSweep(makeEnv())).toEqual({ purged: 1, failed: 0 });
+  expect(purgeStatus(WORLD_B)).toEqual({ s: "purged" });
+  expect(asked).toEqual([]);
+  expect(await rowsIn(other, "quads", WORLD_B)).toBe(1);
 });
