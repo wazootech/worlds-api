@@ -96,6 +96,6 @@ export function registerSparqlWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     const client = await getWorldSdk(env, ref);
     const provenance = isUpdate ? writeProvenance(ref, auth) : undefined;
     countWorldUsage(c, worldId, { sparqlRuns: 1 });
-    return executeSparql(c, env, client, worldId, body.query, provenance);
+    return executeSparql(c, env, client, ref, body.query, provenance);
   });
 }

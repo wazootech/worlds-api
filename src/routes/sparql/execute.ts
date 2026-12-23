@@ -22,6 +22,7 @@ import {
 } from "@/lib/inference-failure";
 import { isDatabaseError } from "@/lib/database-error";
 import { restartWindowedPass } from "@/lib/embeddings/store";
+import type { WorldPlace } from "@/lib/fact-store";
 import type { WriteProvenance } from "@/lib/provenance";
 import type { getWorldSdk } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
@@ -48,7 +49,7 @@ export async function executeSparql(
   c: Context,
   env: Env,
   client: Client,
-  worldId: string,
+  world: WorldPlace,
   query: string,
   provenance?: WriteProvenance,
 ) {
@@ -58,7 +59,7 @@ export async function executeSparql(
   );
   if (!release) return serverBusy(c);
   try {
-    return await runSparql(c, env, client, worldId, query, provenance);
+    return await runSparql(c, env, client, world, query, provenance);
   } finally {
     release();
   }
@@ -68,7 +69,7 @@ async function runSparql(
   c: Context,
   env: Env,
   client: Client,
-  worldId: string,
+  world: WorldPlace,
   query: string,
   provenance?: WriteProvenance,
 ) {
@@ -109,8 +110,8 @@ async function runSparql(
       // them the vectors whose Vectorize metadata carries the removed
       // text. Remove those vectors (and the orphaned chunk rows) now;
       // failures are reported and fail safe by marking the world stale.
-      await restartWindowedPass(env, worldId).catch(() => {});
-      const vectorCleanup = await reconcileAfterUpdate(env, worldId);
+      await restartWindowedPass(env, world.worldId).catch(() => {});
+      const vectorCleanup = await reconcileAfterUpdate(env, world);
       return respond(c, {
         ok: true,
         ...(vectorCleanup && { vectorCleanup }),

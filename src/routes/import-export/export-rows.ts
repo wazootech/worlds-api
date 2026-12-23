@@ -4,12 +4,11 @@ import {
   type QuadRowReader,
 } from "@wazootech/worlds-sdk/quad-store";
 import { query, queryOne } from "@/lib/db";
+import type { FactsDatabase } from "@/lib/fact-store";
 import { conditions, type QuadRange } from "./export-range";
 import { withDirection } from "./row-direction";
 
 export type { QuadRange } from "./export-range";
-
-type D1Database = import("@cloudflare/workers-types").D1Database;
 
 /** The most quads one read returns. */
 export const READ_ROWS = 5000;
@@ -43,7 +42,7 @@ export interface QuadRead {
  * a quad but not make one longer.
  */
 export async function readQuads(
-  db: D1Database,
+  db: FactsDatabase,
   range: QuadRange,
   { rows = READ_ROWS, offset = 0 }: { rows?: number; offset?: number } = {},
 ): Promise<QuadRead> {
@@ -98,7 +97,7 @@ function idsThatFit(
  * the range goes on after it. It returns undefined when the range ends before.
  */
 export async function findRangeEnd(
-  db: D1Database,
+  db: FactsDatabase,
   range: QuadRange,
   rows: number,
 ): Promise<{ through: string; more: boolean } | undefined> {
@@ -113,7 +112,7 @@ export async function findRangeEnd(
 
 /** findNamedGraphQuad returns the first quad of a range that is in a named graph. */
 export async function findNamedGraphQuad(
-  db: D1Database,
+  db: FactsDatabase,
   range: QuadRange,
 ): Promise<Quad | undefined> {
   const { where, args } = conditions({ ...range, graphs: "named" });

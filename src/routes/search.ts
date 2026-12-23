@@ -76,7 +76,7 @@ export function registerSearchRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
     } catch (error) {
       logSearchFailure(worldId, body, error);
       return respond(c, {
-        results: await fallbackSearch(env, worldId, body),
+        results: await fallbackSearch(env, ref, body),
         mode: "fallback",
       });
     }

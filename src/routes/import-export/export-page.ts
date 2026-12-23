@@ -1,4 +1,5 @@
 import type { Quad } from "@rdfjs/types";
+import type { FactsDatabase } from "@/lib/fact-store";
 import type { ExportFormat } from "./constants";
 import {
   findNamedGraphQuad,
@@ -6,8 +7,6 @@ import {
   type QuadRange,
   readQuads,
 } from "./export-rows";
-
-type D1Database = import("@cloudflare/workers-types").D1Database;
 
 const TEXT_PREDICATE = "http://schema.org/text";
 
@@ -47,7 +46,7 @@ export interface ExportPageRequest {
  * page.
  */
 export async function readExportPage(
-  db: D1Database,
+  db: FactsDatabase,
   request: ExportPageRequest,
 ): Promise<ExportPage> {
   const { worldId, format, offset, limit, statedOnly } = request;
@@ -75,7 +74,7 @@ export async function readExportPage(
  * if any. N-Triples can't hold one, which must be known before the body starts.
  */
 export async function namedGraphIn(
-  db: D1Database,
+  db: FactsDatabase,
   { first, rest }: ExportPage,
 ): Promise<string | undefined> {
   const named =

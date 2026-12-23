@@ -79,7 +79,7 @@ export function registerMcpChanges(app: OpenAPIHono<{ Bindings: Env }>) {
     try {
       const quads = await factsFor(
         env,
-        id,
+        ref,
         { column: "s", values: [change.subject] },
         change.predicate,
       );
@@ -125,7 +125,7 @@ export function registerMcpChanges(app: OpenAPIHono<{ Bindings: Env }>) {
         c,
         env,
         sdk,
-        id,
+        ref,
         query,
         writeProvenance(ref, auth, "mcp"),
       );

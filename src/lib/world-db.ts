@@ -6,6 +6,7 @@ import { EMBEDDING_DIMENSIONS } from "./embeddings/catalog";
 import { withInferenceLimits } from "./inference";
 import { resolveEmbeddingService } from "./embeddings/service";
 import { KEY_CACHE_TTL_MS } from "./embeddings/store";
+import { factStore } from "./fact-store";
 import { limitedDatabase, reservedDatabase } from "./world-storage";
 import type { SdkOptions } from "./world-db/options";
 import type { WorldDatabaseRef } from "./world-db/resolve";
@@ -24,7 +25,7 @@ type CachedSdk = { sdk: WorldsSdkInterface; expires?: number };
 const sdkCache = new Map<string, CachedSdk>();
 
 /**
- * One key per binding. The engine remembers under it that the database is set
+ * One key per database. The engine remembers under it that the database is set
  * up, since the wrapper it gets is new each time. clearSdkCache drops the keys.
  */
 let databaseKeys = new WeakMap<D1Database, object>();
@@ -105,6 +106,7 @@ export async function getWorldSdk(
       : undefined;
   const embeddingService = memory?.service ?? resolved;
 
+  const { db, vectorize } = factStore(env, ref);
   const engine = await createCloudflareWorldsSdk({
     // Always wrapped: whether a write is counted is decided when it runs, so a
     // budget set after this SDK was cached still applies.
@@ -115,7 +117,7 @@ export async function getWorldSdk(
       ref.namespace,
       options.guard,
     ),
-    databaseKey: databaseKeyOf(env.DB),
+    databaseKey: databaseKeyOf(db),
     worldId: ref.worldId,
     // Without a plan, the engine hands over each write whole, so that its size
     // is known before anything is written.
@@ -134,7 +136,7 @@ export async function getWorldSdk(
     ...(ref.shacl === false && { shacl: { enabled: false } }),
     ...(windowed && { include: { subjects: options.includeSubjects } }),
     ...(candidateCount !== undefined && { candidateCount }),
-    ...(env.VECTORIZE_INDEX && { vectorize: env.VECTORIZE_INDEX }),
+    ...(vectorize && { vectorize }),
     // The world's one model, in the per-model vector layout (worlds-sdk-ts#411):
     // its vectors carry a model_key and a per-model id, so a model change
     // never collides with the vectors of the model before.

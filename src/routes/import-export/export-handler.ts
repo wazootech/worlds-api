@@ -8,6 +8,7 @@ import {
   unauthorized,
 } from "@/lib/auth";
 import { vectorsUnusable } from "@/lib/embeddings/vectors-unusable";
+import { factStore } from "@/lib/fact-store";
 import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
 import { countWorldUsage } from "@/lib/world-usage";
 import {
@@ -89,11 +90,12 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
 
     // The SDK creates the data-plane tables when they are missing.
     await getWorldSdk(env, ref);
-    const missing = vectors && (await vectorsMissing(env, env.DB, ref));
+    const { db } = factStore(env, ref);
+    const missing = vectors && (await vectorsMissing(env, db, ref));
     if (missing) {
       return respondError(c, vectorsUnusable(missing));
     }
-    const page = await readExportPage(env.DB, {
+    const page = await readExportPage(db, {
       worldId,
       format: fmt as ExportFormat,
       offset,
@@ -102,7 +104,7 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
     });
     if (fmt === "application/n-triples") {
       // Leaving out the graph names would merge the graphs without a word.
-      const graph = await namedGraphIn(env.DB, page);
+      const graph = await namedGraphIn(db, page);
       if (graph !== undefined) {
         return respondError(c, {
           code: "UNSUPPORTED_FORMAT",
@@ -114,9 +116,9 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
       countWorldUsage(c, worldId, { quadsExported: quads });
     if (!page.rest && !vectors) count(page.first.length);
     const body = vectors
-      ? textStream(factsWithVectors(env.DB, page, ref, count))
+      ? textStream(factsWithVectors(db, page, ref, count))
       : page.rest
-        ? streamedBody(env.DB, page, count)
+        ? streamedBody(db, page, count)
         : wholeBody(page);
     // Every format honors limit/offset the same way (#103). X-Next-Offset is
     // set whenever more data remains, so serialized formats (whose bodies
