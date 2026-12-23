@@ -1214,10 +1214,16 @@
             "minimum": 0,
             "description": "Bytes each world may store now: the namespace's own limit, else the default."
           },
+          "totalBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "description": "Bytes all worlds of the namespace may store together, set for this namespace. Null when it is ten times the limit of one world."
+          },
           "namespaceBytes": {
             "type": "integer",
             "minimum": 0,
-            "description": "Bytes all worlds of the namespace may store together, deleted ones included until they are purged."
+            "description": "Bytes all worlds of the namespace may store together now, deleted ones included until they are purged."
           },
           "storedBytes": {
             "type": "integer",
@@ -1230,6 +1236,7 @@
           "worldBytes",
           "defaultWorldBytes",
           "effectiveWorldBytes",
+          "totalBytes",
           "namespaceBytes",
           "storedBytes"
         ]
@@ -1242,12 +1249,20 @@
             "nullable": true,
             "minimum": 1,
             "maximum": 10000000000,
-            "description": "Bytes each world may store. Null goes back to the default. A short fact takes about 2,400 bytes."
+            "description": "Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,400 bytes."
+          },
+          "totalBytes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 10000000000,
+            "description": "Bytes all worlds of the namespace may store together, deleted ones included until they are purged. Null goes back to ten times the limit of one world; leave it out to keep it."
+          },
+          "keepTotal": {
+            "type": "boolean",
+            "description": "Set totalBytes only if no total was ever chosen for the namespace. A chosen null counts, so it stays too."
           }
-        },
-        "required": [
-          "worldBytes"
-        ]
+        }
       },
       "DatabaseSize": {
         "type": "object",
@@ -3476,7 +3491,7 @@
         ],
         "operationId": "setNamespaceStorageLimit",
         "summary": "Set a namespace's storage limit",
-        "description": "Admin-only. Sets how many bytes each world of the namespace may store, for a plan with another limit than the default. Applies to the next write. Writes over it are refused with 413 and reason STORAGE_LIMIT_EXCEEDED; reads, exports and deletes are not.",
+        "description": "Admin-only. Sets how many bytes each world of the namespace, and all of them together, may store, for a plan with another limit than the default. Applies to the next write. Writes over it are refused with 413 and reason STORAGE_LIMIT_EXCEEDED; reads, exports and deletes are not.",
         "x-mint": {
           "metadata": {
             "title": "Set namespace storage limit"
@@ -3521,7 +3536,7 @@
             }
           },
           "400": {
-            "description": "worldBytes is missing or not in range.",
+            "description": "No limit was sent, or one is not in range.",
             "content": {
               "application/json": {
                 "schema": {
