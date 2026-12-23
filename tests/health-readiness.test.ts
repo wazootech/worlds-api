@@ -16,6 +16,7 @@ const schema = {
     { name: "purged_at", pk: 0 },
     { name: "create_time", pk: 0 },
     { name: "update_time", pk: 0 },
+    { name: "database_id", pk: 0 },
   ],
   api_keys: [
     { name: "uid", pk: 1 },
@@ -88,6 +89,9 @@ function makeDb(
         first: async () => ({ value: 1 }),
         run: () => run(sql),
       };
+    },
+    batch: async (statements: Array<{ run: () => Promise<unknown> }>) => {
+      for (const statement of statements) await statement.run();
     },
   } as unknown as D1Database;
 }

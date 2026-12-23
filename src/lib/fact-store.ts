@@ -1,31 +1,32 @@
 import type { Env } from "@/env";
+import { openConnectedStore } from "./fact-store/connected";
+import type { FactsDatabase, FactStore, WorldPlace } from "./fact-store/types";
+import { WorldDatabaseUnavailableError } from "./fact-store/unavailable";
 
-declare const holdsFacts: unique symbol;
-
-/**
- * FactsDatabase is a database that holds a world's facts: the tables quads,
- * chunks, chunks_fts, provenance and world_versions. Only factStore returns
- * one, so code that reads facts can't be handed the bound database by mistake.
- */
-export type FactsDatabase = Env["DB"] & { readonly [holdsFacts]: true };
-
-/** WorldPlace is what tells where a world's facts are. */
-export type WorldPlace = { worldId: string };
-
-/** FactStore is where one world's facts and vectors are. */
-export type FactStore = {
-  db: FactsDatabase;
-  /** Holds the vectors of the chunks in `db`. */
-  vectorize: Env["VECTORIZE_INDEX"];
-};
+export type {
+  ConnectedDatabase,
+  FactsDatabase,
+  FactStore,
+  WorldPlace,
+} from "./fact-store/types";
 
 /**
  * factStore returns the place of a world's facts. World names, settings, keys,
  * limits and counters are always in our own database: use getDb for those.
+ *
+ * A world in a connected database never falls back to ours. It throws when that
+ * database is disconnected, and any use of the store may throw the same error
+ * when it can't be reached.
  */
-export function factStore(env: Env, _world: WorldPlace): FactStore {
-  return {
-    db: env.DB as FactsDatabase,
-    vectorize: env.VECTORIZE_INDEX,
-  };
+export function factStore(env: Env, { database }: WorldPlace): FactStore {
+  if (!database) {
+    return {
+      db: env.DB as FactsDatabase,
+      vectorize: env.VECTORIZE_INDEX,
+    };
+  }
+  if (database.state !== "connected") {
+    throw new WorldDatabaseUnavailableError(database.state);
+  }
+  return openConnectedStore(env, database.id);
 }

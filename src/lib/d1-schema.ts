@@ -21,7 +21,10 @@ export const CONTROL_PLANE_DDL = [
     purge_status TEXT NOT NULL DEFAULT 'none',
     purged_at TEXT,
     create_time TEXT NOT NULL DEFAULT (datetime('now')),
-    update_time TEXT NOT NULL DEFAULT (datetime('now'))
+    update_time TEXT NOT NULL DEFAULT (datetime('now')),
+    -- The connected database that holds the facts; NULL means this one. Set when
+    -- the world is created and never changed: a world does not move.
+    database_id TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS idx_worlds_namespace ON worlds(namespace, state)`,
   `CREATE INDEX IF NOT EXISTS idx_worlds_purge ON worlds(state, purge_status, expire_time)`,
@@ -160,6 +163,18 @@ export const CONTROL_PLANE_DDL = [
     update_time TEXT NOT NULL,
     PRIMARY KEY (world_id, day)
   )`,
+  // Databases in the Cloudflare accounts of users (worlds-api#333). `state` is
+  // 'pending' until the first setup is done, then 'connected', 'disconnected' or
+  // 'lost'. New worlds of a namespace go to its connected one, and are refused
+  // while that is lost. How to reach a database is not stored here.
+  `CREATE TABLE IF NOT EXISTS connected_databases (
+    database_id TEXT NOT NULL PRIMARY KEY,
+    namespace TEXT NOT NULL,
+    state TEXT NOT NULL,
+    create_time TEXT NOT NULL,
+    update_time TEXT NOT NULL
+  )`,
+  `CREATE UNIQUE INDEX IF NOT EXISTS idx_connected_databases_namespace ON connected_databases(namespace) WHERE state IN ('connected', 'lost')`,
 ] as const;
 
 const REQUIRED_COLUMNS = {
@@ -178,6 +193,7 @@ const REQUIRED_COLUMNS = {
     "purged_at",
     "create_time",
     "update_time",
+    "database_id",
   ],
   api_keys: [
     "uid",
@@ -268,33 +284,33 @@ async function ensureApiKeyExpiry(db: D1Database): Promise<void> {
   await revokeUnbounded.run();
 }
 
-async function hasEmbeddingStaleReason(db: D1Database): Promise<boolean> {
-  const { results } = await db
-    .prepare("PRAGMA table_info('world_embedding_state')")
-    .all<{ name: string }>();
-  return results.some(({ name }) => name === "stale_reason");
+/** Adds a nullable column to a table that was created without it. */
+async function ensureColumn(db: D1Database, table: string, column: string) {
+  const hasColumn = async () =>
+    (
+      await db.prepare(`PRAGMA table_info('${table}')`).all<{ name: string }>()
+    ).results.some(({ name }) => name === column);
+  if (await hasColumn()) return;
+  try {
+    await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`).run();
+  } catch (error) {
+    // Another isolate may have added the column since our schema check.
+    if (!(await hasColumn())) throw error;
+  }
 }
 
 /** Initializes the control-plane schema and fails visibly if D1 rejects DDL. */
 export async function ensureControlPlaneSchema(db: D1Database): Promise<void> {
-  for (const ddl of CONTROL_PLANE_DDL) {
-    try {
-      await db.prepare(ddl).run();
-    } catch (error) {
-      console.error("Worlds API control-plane DDL failed", { ddl, error });
-      throw error;
-    }
+  try {
+    // One call: every new isolate makes it before its first request.
+    await db.batch(CONTROL_PLANE_DDL.map((ddl) => db.prepare(ddl)));
+  } catch (error) {
+    console.error("Worlds API control-plane DDL failed", { error });
+    throw error;
   }
   await ensureApiKeyExpiry(db);
-  if (await hasEmbeddingStaleReason(db)) return;
-  try {
-    await db
-      .prepare("ALTER TABLE world_embedding_state ADD COLUMN stale_reason TEXT")
-      .run();
-  } catch (error) {
-    // Another isolate may have added the column since our schema check.
-    if (!(await hasEmbeddingStaleReason(db))) throw error;
-  }
+  await ensureColumn(db, "world_embedding_state", "stale_reason");
+  await ensureColumn(db, "worlds", "database_id");
 }
 
 /** Checks the control-plane columns and primary keys used by this API. */
