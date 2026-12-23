@@ -2424,6 +2424,20 @@
             "description": "Pagination offset (a non-negative integer). Use the X-Next-Offset header, or nextOffset in JSON bodies, from the previous response.",
             "name": "offset",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "true",
+                "false"
+              ],
+              "description": "Whether to export the facts that the world inferred. Defaults to true. An import stores every fact it gets as a stated one, so use false for an export that you import into another world, and let that world infer them again."
+            },
+            "required": false,
+            "description": "Whether to export the facts that the world inferred. Defaults to true. An import stores every fact it gets as a stated one, so use false for an export that you import into another world, and let that world infer them again.",
+            "name": "includeInferred",
+            "in": "query"
           }
         ],
         "responses": {
