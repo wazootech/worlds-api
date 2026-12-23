@@ -23,6 +23,18 @@ export type { WorldDatabaseRef } from "./world-db/resolve";
 type CachedSdk = { sdk: WorldsSdkInterface; expires?: number };
 const sdkCache = new Map<string, CachedSdk>();
 
+/**
+ * One key per binding. The engine remembers under it that the database is set
+ * up, since the wrapper it gets is new each time. clearSdkCache drops the keys.
+ */
+let databaseKeys = new WeakMap<D1Database, object>();
+
+function databaseKeyOf(binding: D1Database): object {
+  const key = databaseKeys.get(binding) ?? {};
+  databaseKeys.set(binding, key);
+  return key;
+}
+
 function sdkCacheKey(
   worldId: string,
   candidateCount?: number,
@@ -103,6 +115,7 @@ export async function getWorldSdk(
       ref.namespace,
       options.guard,
     ),
+    databaseKey: databaseKeyOf(env.DB),
     worldId: ref.worldId,
     // Without a plan, the engine hands over each write whole, so that its size
     // is known before anything is written.
@@ -175,4 +188,5 @@ export function clearSdkCacheForWorld(worldId: string): void {
 /** Clear the entire SDK cache (e.g., after schema changes or namespace delete). */
 export function clearSdkCache(): void {
   sdkCache.clear();
+  databaseKeys = new WeakMap();
 }
