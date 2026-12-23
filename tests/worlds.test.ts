@@ -56,6 +56,7 @@ const WORLD_SCOPED_TOKEN = "world-scoped-token";
 const OTHER_NAMESPACE_TOKEN = "other-namespace-token";
 
 interface WorldBody {
+  storageLocation: string;
   id: string;
   uid?: string;
   name?: string;
@@ -190,6 +191,7 @@ describe("world lifecycle", () => {
     expect(body.name).toBeUndefined();
     expect(body.displayName).toBe("My World");
     expect(body).not.toHaveProperty("storage");
+    expect(body.storageLocation).toBe("WAZOO");
     expect(provisionMock).toHaveBeenCalled();
     expect(provisionMock).toHaveBeenCalledWith(
       env,
@@ -224,6 +226,7 @@ describe("world lifecycle", () => {
     expect(body.name).toBeUndefined();
     expect(body.displayName).toBe("My World");
     expect(body).not.toHaveProperty("storage");
+    expect(body.storageLocation).toBe("WAZOO");
   });
 
   it("enforces world-scoped authorization for a valid World ID", async () => {
@@ -302,6 +305,7 @@ describe("world lifecycle", () => {
     expect(body.worlds[0].name).toBeUndefined();
     expect(body.worlds[0].displayName).toBe("My World");
     expect(body.worlds[0]).not.toHaveProperty("storage");
+    expect(body.worlds[0].storageLocation).toBe("WAZOO");
   });
 
   it("rejects get for a missing world", async () => {

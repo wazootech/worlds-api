@@ -23,6 +23,10 @@ import {
   inferenceFailureResponse,
   isInferenceSizeGuard,
 } from "./inference-failure";
+import {
+  databaseUnavailable,
+  databaseUnavailableResponse,
+} from "./fact-store/unavailable";
 import { isShaclError, shaclFailureResponse } from "./shacl-failure";
 import { isStorageLimitError, storageLimitResponse } from "./world-storage";
 import { flushWriteUsage } from "./write-budget";
@@ -76,6 +80,8 @@ export const onAppError: ErrorHandler<AppEnv> = (err, c) => {
   c.header("Access-Control-Allow-Methods", "*");
   if (refused) return shaclFailureResponse(c, err);
   if (isConcurrentWriteError(err)) return concurrentWriteResponse(c);
+  const unavailable = databaseUnavailable(err);
+  if (unavailable) return databaseUnavailableResponse(c, unavailable);
   if (full) return storageLimitResponse(c);
   if (tooLarge) return inferenceFailureResponse(c, err);
   // The validator's answer to a body that isn't sent as application/json.

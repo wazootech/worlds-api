@@ -1,4 +1,5 @@
 import { respondError } from "@/lib/error-response";
+import type { Quad } from "@rdfjs/types";
 import type { Context } from "hono";
 import { parseTurtleQuads } from "@wazootech/sparql-engine";
 import { materializeImportQuads } from "@wazootech/worlds-sdk/quad-store";
@@ -6,7 +7,15 @@ import type { WriteProvenance } from "@/lib/provenance";
 import { respond } from "@/lib/respond";
 import { warningFields } from "@/lib/shacl-warnings";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
+import { labelDocumentPart, UnlabelledNodeError } from "./document-nodes";
 import { countImported, type WorldSdk } from "./import-branches";
+
+/** ImportRdfOptions is what a request says about the data it imports. */
+export interface ImportRdfOptions {
+  provenance?: WriteProvenance;
+  /** The document that `data` is a part of. Without it, `data` is all of one. */
+  document?: string;
+}
 
 export async function importRdf(
   c: Context,
@@ -14,14 +23,14 @@ export async function importRdf(
   data: string,
   mediaType: string,
   quadsCap: number,
-  provenance?: WriteProvenance,
+  { provenance, document }: ImportRdfOptions,
 ) {
-  // Counts the quads and reports syntax errors. These quads are not stored:
-  // the parser numbers unnamed nodes from b1 in every document, so storing
-  // them would join nodes of unrelated documents.
-  let count: number;
+  // Counts the quads and reports syntax errors. These quads are not stored as
+  // they are: the parser numbers unnamed nodes from b1 in every document, so
+  // that would join nodes of unrelated documents.
+  let parsed: ReturnType<typeof parseTurtleQuads>;
   try {
-    count = parseTurtleQuads(data).length;
+    parsed = parseTurtleQuads(data);
   } catch (error) {
     return respondError(c, {
       code: "INVALID_ARGUMENT",
@@ -30,7 +39,7 @@ export async function importRdf(
       }`,
     });
   }
-  if (count > quadsCap) {
+  if (parsed.length > quadsCap) {
     return respondError(c, {
       code: "PAYLOAD_TOO_LARGE",
       message: `Import exceeds the ${quadsCap} quad limit per request`,
@@ -38,11 +47,22 @@ export async function importRdf(
   }
   // Labels blank nodes per document. Only after the cap, so that a refused
   // import costs one parse.
-  const quads = await materializeImportQuads({
-    kind: "serialized",
-    contentType: mediaType,
-    data,
-  });
+  let quads: Quad[];
+  try {
+    quads = document
+      ? labelDocumentPart(parsed, data, document)
+      : await materializeImportQuads({
+          kind: "serialized",
+          contentType: mediaType,
+          data,
+        });
+  } catch (error) {
+    if (!(error instanceof UnlabelledNodeError)) throw error;
+    return respondError(c, {
+      code: "INVALID_ARGUMENT",
+      message: error.message,
+    });
+  }
   const result = await client.import({
     source: { kind: "quads", quads },
     ...(provenance && { provenance }),

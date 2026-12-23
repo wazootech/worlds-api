@@ -1,14 +1,15 @@
 import type { Env } from "@/env";
 import { queryOne } from "@/lib/db";
+import type { WorldPlace } from "@/lib/fact-store";
 import { clampInference, type InferenceSetting } from "@/lib/inference";
+import { PLACE_COLUMNS, PLACE_JOIN, placeOf, type PlaceRow } from "./place";
 
 /**
- * Per-world database reference. With the single-D1 model, there's no separate
- * database URL — all data lives in the same D1 binding, filtered by world_id.
- * The reference carries the world's metadata needed to initialize the SDK.
+ * Per-world database reference: where the world's facts are, and the metadata
+ * needed to initialize the SDK. Every world is filtered by world_id, whichever
+ * database it is in.
  */
-export type WorldDatabaseRef = {
-  worldId: string;
+export type WorldDatabaseRef = WorldPlace & {
   namespace: string;
   embeddingModel: string;
   chunkSize: number;
@@ -22,8 +23,7 @@ export type WorldDatabaseRef = {
   shacl?: boolean;
 };
 
-type WorldMetadataRow = {
-  world_id: string;
+type WorldMetadataRow = PlaceRow & {
   namespace: string;
   embedding_model: string;
   chunk_size: number;
@@ -47,19 +47,20 @@ export async function resolveWorldDatabase(
 ): Promise<WorldDatabaseRef | null> {
   const row = await queryOne<WorldMetadataRow>(
     env.DB,
-    `SELECT w.world_id, w.namespace, w.embedding_model, w.chunk_size, w.top_k, w.min_score,
+    `SELECT ${PLACE_COLUMNS}, w.namespace, w.embedding_model, w.chunk_size, w.top_k, w.min_score,
             i.enabled AS inference_enabled, i.graphs AS inference_graphs,
             i.max_asserted_quads AS inference_max_asserted_quads,
             p.enabled AS provenance_enabled, s.enabled AS shacl_enabled
      FROM worlds w LEFT JOIN world_inference i ON i.world_id = w.world_id
      LEFT JOIN world_provenance p ON p.world_id = w.world_id
      LEFT JOIN world_shacl s ON s.world_id = w.world_id
+     ${PLACE_JOIN}
      WHERE w.world_id = ? AND w.state = 'active'`,
     [worldId],
   );
   if (!row) return null;
   return {
-    worldId: row.world_id,
+    ...placeOf(row),
     namespace: row.namespace,
     embeddingModel: row.embedding_model,
     chunkSize: row.chunk_size,

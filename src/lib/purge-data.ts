@@ -1,4 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import type { Env } from "@/env";
+import { getDb } from "@/lib/db";
+import { factStore, type WorldPlace } from "@/lib/fact-store";
 
 /**
  * PurgeBudget is what is left for one sweep. `batches` counts D1 queries: a
@@ -65,19 +68,22 @@ const missingTable = (error: unknown) =>
   /no such table/i.test(error instanceof Error ? error.message : String(error));
 
 /**
- * Deletes a purged world's rows from the shared D1: provenance records, chunks
- * (and their FTS entries) and quads in bounded batches, then the world's
- * inference, provenance and SHACL settings, embedding state, usage and storage
- * counters and the engine's count of its writes.
+ * Deletes a purged world's facts: provenance records, chunks
+ * (and their FTS entries) and quads in bounded batches, then the engine's
+ * count of its writes. Last, from our own database, the world's inference,
+ * provenance and SHACL settings, embedding state, usage and storage counters.
  * Idempotent. Returns true once nothing is left; false when `budget` ran out
  * first, so the caller leaves the world pending and the next sweep continues.
  * Throws on a D1 error so the world is retried too.
  */
 export async function deleteWorldData(
-  db: D1Database,
-  worldId: string,
+  env: Env,
+  world: WorldPlace,
   budget: PurgeBudget,
 ): Promise<boolean> {
+  const { worldId } = world;
+  const facts = factStore(env, world).db;
+  const db = getDb(env);
   // The next write that needs room counts what is left by then.
   await db
     .prepare("UPDATE world_storage SET exact = 0 WHERE world_id = ?")
@@ -91,7 +97,7 @@ export async function deleteWorldData(
       const start = Date.now();
       let changes: number;
       try {
-        const res = await db.prepare(sql).bind(worldId, rows).run();
+        const res = await facts.prepare(sql).bind(worldId, rows).run();
         changes = res.meta?.changes ?? 0;
       } catch (error) {
         // A deployment that never created the data plane has nothing to erase.
@@ -107,8 +113,15 @@ export async function deleteWorldData(
       await pace(budget, Date.now() - start);
     }
   }
+  await facts
+    .prepare("DELETE FROM world_versions WHERE world_id = ?")
+    .bind(worldId)
+    .run()
+    .catch((error: unknown) => {
+      // The engine creates world_versions when it first opens a world.
+      if (!missingTable(error)) throw error;
+    });
   for (const table of [
-    "world_versions",
     "world_inference",
     "world_provenance",
     "world_shacl",
@@ -119,11 +132,7 @@ export async function deleteWorldData(
     await db
       .prepare(`DELETE FROM ${table} WHERE world_id = ?`)
       .bind(worldId)
-      .run()
-      .catch((error: unknown) => {
-        // The engine creates world_versions when it first opens a world.
-        if (table !== "world_versions" || !missingTable(error)) throw error;
-      });
+      .run();
   }
   return true;
 }

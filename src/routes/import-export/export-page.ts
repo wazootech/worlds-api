@@ -1,4 +1,5 @@
 import type { Quad } from "@rdfjs/types";
+import type { FactsDatabase } from "@/lib/fact-store";
 import type { ExportFormat } from "./constants";
 import {
   findNamedGraphQuad,
@@ -7,14 +8,14 @@ import {
   readQuads,
 } from "./export-rows";
 
-type D1Database = import("@cloudflare/workers-types").D1Database;
-
 const TEXT_PREDICATE = "http://schema.org/text";
 
 export interface ExportPage {
   format: ExportFormat;
   /** The first quads of the page. All of them, unless `rest` is set. */
   first: Quad[];
+  /** The ID of each of the first quads. */
+  firstIds: string[];
   /** The quads that follow, when one read does not hold the page. */
   rest?: QuadRange;
   /** Where the next page starts, when quads remain after this one. */
@@ -34,6 +35,8 @@ export interface ExportPageRequest {
    * world from `offset` on, as for a serialized format asked for without a limit.
    */
   limit: number;
+  /** Leave out the facts that the world inferred. */
+  statedOnly?: boolean;
 }
 
 /**
@@ -43,16 +46,17 @@ export interface ExportPageRequest {
  * page.
  */
 export async function readExportPage(
-  db: D1Database,
+  db: FactsDatabase,
   request: ExportPageRequest,
 ): Promise<ExportPage> {
-  const { worldId, format, offset, limit } = request;
+  const { worldId, format, offset, limit, statedOnly } = request;
   const range: QuadRange = {
     worldId,
+    statedOnly,
     ...(format === "text/plain" && { predicate: TEXT_PREDICATE }),
   };
   const start = await readQuads(db, range, { rows: limit, offset });
-  const page = { format, first: start.quads };
+  const page = { format, first: start.quads, firstIds: start.ids };
   if (!start.more) return page;
   if (start.size === limit) return { ...page, nextOffset: offset + limit };
 
@@ -70,7 +74,7 @@ export async function readExportPage(
  * if any. N-Triples can't hold one, which must be known before the body starts.
  */
 export async function namedGraphIn(
-  db: D1Database,
+  db: FactsDatabase,
   { first, rest }: ExportPage,
 ): Promise<string | undefined> {
   const named =

@@ -9,7 +9,7 @@ import {
 } from "@/lib/inference-failure";
 import { resolveWorldDatabase } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
-import { writeBudgetRefusal } from "@/lib/write-budget";
+import { worldWriteRefusal } from "@/lib/write-budget";
 import { isStorageLimitError, storageLimitResponse } from "@/lib/world-storage";
 import { countWorldUsage } from "@/lib/world-usage";
 import { runBackfill } from "./infer/backfill";
@@ -46,7 +46,7 @@ export function registerInferRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
       });
     }
 
-    const refusal = await writeBudgetRefusal(env, ref.namespace);
+    const refusal = await worldWriteRefusal(env, ref);
     if (refusal) {
       return respondError(c, refusal.error);
     }

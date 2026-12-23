@@ -1,10 +1,11 @@
 import type { Env } from "@/env";
 import { execute, getDb, now, query } from "@/lib/db";
+import type { WorldPlace } from "@/lib/fact-store";
 import { NO_QUAD } from "@/lib/embeddings/vectors/constants";
 import { chunkBytes, quadBytes, recordBytes } from "./stored-size";
 
 /** Whose storage is limited. */
-export type StorageOwner = { worldId: string; namespace: string };
+export type StorageOwner = WorldPlace & { namespace: string };
 
 /** Worlds counted at once, and how often one write counts so many. */
 const MAX_COUNTED = 100;

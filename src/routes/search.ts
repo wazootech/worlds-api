@@ -4,6 +4,8 @@ import type { Env } from "@/env";
 import { authorize, requireAccess, unauthorized } from "@/lib/auth";
 import { SCOPE_DATA_READ } from "@/lib/auth";
 import { resolveWorldDatabase, getWorldSdk } from "@/lib/world-db";
+import { orUnavailable } from "@/lib/fact-store/outages";
+import { databaseUnavailable } from "@/lib/fact-store/unavailable";
 import { respond } from "@/lib/respond";
 import { countWorldUsage } from "@/lib/world-usage";
 import { fallbackSearch, logSearchFailure } from "./search/fallback";
@@ -50,12 +52,14 @@ export function registerSearchRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
     const client = await getWorldSdk(env, ref, candidateCount);
 
     try {
-      const response = await client.search({
-        query: body.query,
-        minScore: body.minScore ?? ref.minScore,
-        ...(body.filter?.include && { include: body.filter.include }),
-        ...(body.filter?.exclude && { exclude: body.filter.exclude }),
-      });
+      const response = await orUnavailable(env, ref, () =>
+        client.search({
+          query: body.query,
+          minScore: body.minScore ?? ref.minScore,
+          ...(body.filter?.include && { include: body.filter.include }),
+          ...(body.filter?.exclude && { exclude: body.filter.exclude }),
+        }),
+      );
 
       return respond(c, {
         results: (response.results ?? []).slice(0, limit).map((r) => ({
@@ -74,9 +78,10 @@ export function registerSearchRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
         mode: response.mode ?? "keyword",
       });
     } catch (error) {
+      if (databaseUnavailable(error)) throw error;
       logSearchFailure(worldId, body, error);
       return respond(c, {
-        results: await fallbackSearch(env, worldId, body),
+        results: await fallbackSearch(env, ref, body),
         mode: "fallback",
       });
     }

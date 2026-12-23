@@ -14,6 +14,7 @@ export async function planReindex(
   owner: StorageOwner,
   embeds: boolean,
 ): Promise<Added | null> {
+  if (owner.database) return { bytes: 0, limited: false };
   try {
     const bytes = await reindexGrowth(env, owner.worldId, embeds);
     if (bytes > 0 && (await roomFor(env, owner, bytes)) === false) return null;

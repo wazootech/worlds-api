@@ -40,7 +40,7 @@ export async function runReindex(
     // not survive a reindex (a failure here stays findable by a retry).
     let cleanup: VectorCleanupReport;
     try {
-      cleanup = await cleanupWorldVectors(env, worldId, "orphans");
+      cleanup = await cleanupWorldVectors(env, ref, "orphans");
     } catch (error) {
       console.warn("orphan vector cleanup failed before reindex", {
         worldId,
@@ -63,7 +63,7 @@ export async function runReindex(
         ? (previous.reindex_cursor ?? null)
         : null;
     const plan = (await canEmbedForReindex(env, ref))
-      ? await planReindexWindow(env, worldId, cursor)
+      ? await planReindexWindow(env, ref, cursor)
       : ({ windowed: false } as const);
 
     const recordState = async (

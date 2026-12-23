@@ -51,6 +51,9 @@ This repository contains the Worlds API service.
 - `CONTROL_PLANE_DDL` in `src/lib/d1-schema.ts` is the single source of truth
   for the control-plane schema. There is no `schema.sql`; do not reintroduce
   one or a second hand-maintained copy.
+- A world's facts (quads, chunks, provenance, world_versions) can be in a
+  database of the user's own: get it from `factStore(env, world)`. `getDb(env)`
+  is for everything else. Lint and the types check this.
 - Never hand-edit `openapi/openapi.json`. Regenerate it.
 - The Worker admin key is provisioned by the Infisical Cloudflare Workers Secret
   Sync, not by a deploy. Rotating it is a vault edit; the canonical name is
