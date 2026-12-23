@@ -46,9 +46,9 @@ describe("provisionWorld", () => {
     expect((queryOneMock as any).mock.calls[0][1]).toContain(
       "INSERT INTO worlds (world_id,",
     );
-    expect(result.world_id).toBe("w_01jbz3k9x7c4m2q8r5t6v0w1yz");
-    expect(result.namespace).toBe("ns");
-    expect(result.state).toBe("active");
+    expect(result?.world_id).toBe("w_01jbz3k9x7c4m2q8r5t6v0w1yz");
+    expect(result?.namespace).toBe("ns");
+    expect(result?.state).toBe("active");
   });
 
   it("uses provided display name", async () => {
@@ -81,7 +81,7 @@ describe("provisionWorld", () => {
         displayName: "My World",
       },
     );
-    expect(result.display_name).toBe("My World");
+    expect(result?.display_name).toBe("My World");
   });
 });
 

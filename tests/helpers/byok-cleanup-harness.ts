@@ -224,6 +224,7 @@ export function useCleanupHarness() {
       "embedding_credentials",
       "world_embedding_state",
       "embedding_usage",
+      "deleted_namespaces",
     ]) {
       db.raw.exec(`DELETE FROM ${table}`);
     }

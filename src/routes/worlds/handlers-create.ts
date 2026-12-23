@@ -71,6 +71,9 @@ export function registerCreateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       topK: body.topK,
       minScore: body.minScore,
     });
+    if (!metadata) {
+      return forbidden("The account was deleted, so it can't have new worlds");
+    }
     if (body.inference) {
       await setInferenceSetting(env, worldId, body.inference);
     }
