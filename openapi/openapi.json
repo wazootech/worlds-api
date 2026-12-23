@@ -176,6 +176,14 @@
             "type": "boolean",
             "description": "Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://wazoo.dev/ns/worlds#shapes. On by default, and without effect while the world has no shapes."
           },
+          "storageLocation": {
+            "type": "string",
+            "enum": [
+              "WAZOO",
+              "CLOUDFLARE"
+            ],
+            "description": "Where the world's facts are stored: WAZOO in Wazoo's own database, or CLOUDFLARE in the Cloudflare account that its owner connected. Set when the world is created, and never changes."
+          },
           "createTime": {
             "type": "string",
             "description": "ISO 8601 timestamp when the world was created."
@@ -204,6 +212,7 @@
           "minScore",
           "provenance",
           "shacl",
+          "storageLocation",
           "createTime",
           "updateTime"
         ]

@@ -1,7 +1,6 @@
 import { queryOne } from "@/lib/db";
+import type { FactsDatabase } from "@/lib/fact-store";
 import { VECTOR_BYTES } from "./vector-lines";
-
-type D1Database = import("@cloudflare/workers-types").D1Database;
 
 /**
  * hasText says whether search indexes any text of a world's facts, or with
@@ -9,7 +8,7 @@ type D1Database = import("@cloudflare/workers-types").D1Database;
  * until a reindex, doesn't count.
  */
 export async function hasText(
-  db: D1Database,
+  db: FactsDatabase,
   worldId: string,
   { withoutVector = false } = {},
 ): Promise<boolean> {

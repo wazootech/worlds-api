@@ -1,5 +1,6 @@
 import type { Env } from "@/env";
 import { execute, getDb, now, queryOne } from "@/lib/db";
+import type { WorldPlace } from "@/lib/fact-store";
 import {
   budgetActive,
   OVERRIDE_CACHE_MAX,
@@ -114,6 +115,14 @@ export async function writeBudgetRefusal(
     console.warn("write budget lookup failed; allowing the write", { error });
     return null;
   }
+}
+
+/** worldWriteRefusal is writeBudgetRefusal, for worlds in our own database only. */
+export async function worldWriteRefusal(
+  env: Env,
+  { namespace, database }: { namespace: string } & WorldPlace,
+) {
+  return database ? null : writeBudgetRefusal(env, namespace);
 }
 
 /** The 429 body for an exhausted budget. */

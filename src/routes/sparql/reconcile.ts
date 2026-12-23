@@ -5,6 +5,7 @@ import {
   markWorldStale,
   type VectorCleanupReport,
 } from "@/lib/embeddings/vectors";
+import type { WorldPlace } from "@/lib/fact-store";
 import { clearSdkCacheForWorld } from "@/lib/world-db";
 
 /**
@@ -16,10 +17,11 @@ import { clearSdkCacheForWorld } from "@/lib/world-db";
  */
 export async function reconcileAfterUpdate(
   env: Env,
-  worldId: string,
+  world: WorldPlace,
 ): Promise<VectorCleanupReport | undefined> {
+  const { worldId } = world;
   try {
-    const report = await cleanupWorldVectors(env, worldId, "orphans");
+    const report = await cleanupWorldVectors(env, world, "orphans");
     if (!report.enabled) return undefined;
     if (!cleanupOk(report)) {
       console.warn("vector cleanup after update incomplete", {

@@ -1,0 +1,42 @@
+import type { Context } from "hono";
+import { respondError } from "@/lib/error-response";
+import { findCause } from "@/lib/find-cause";
+
+const MESSAGES = {
+  disconnected:
+    "This world is stored in a Cloudflare account that is disconnected. Reconnect the same account to use the world.",
+  lost: "The database for this account's worlds is missing from the connected Cloudflare account. Restore it there, or disconnect the account to create worlds with Wazoo.",
+  unreachable:
+    "The connected Cloudflare account that stores this world did not answer. If this was a write, check the world before you repeat it.",
+} as const;
+
+/** WorldDatabaseUnavailableError says that a connected database can't be used. */
+export class WorldDatabaseUnavailableError extends Error {
+  constructor(
+    readonly reason: keyof typeof MESSAGES,
+    options?: ErrorOptions,
+  ) {
+    super(MESSAGES[reason], options);
+    this.name = "WorldDatabaseUnavailableError";
+  }
+}
+
+/** Finds the error in `error` or its causes, since the engine may wrap it. */
+export function databaseUnavailable(
+  error: unknown,
+): WorldDatabaseUnavailableError | undefined {
+  return findCause(error, WorldDatabaseUnavailableError);
+}
+
+/** Answers a request for a world whose database can't be used. */
+export function databaseUnavailableResponse(
+  c: Context,
+  { reason, message }: WorldDatabaseUnavailableError,
+) {
+  // Trying again can't reconnect an account or restore a database.
+  return respondError(
+    c,
+    { code: "SERVICE_UNAVAILABLE", message },
+    reason === "unreachable",
+  );
+}

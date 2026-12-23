@@ -1,12 +1,13 @@
 import { createCloudflareWorldsSdk } from "@wazootech/worlds-cloudflare";
-import { meterDatabase, namespaceWriteBudget } from "./write-budget";
+import { namespaceWriteBudget } from "./write-budget";
 import type { WorldsSdkInterface } from "@wazootech/worlds-sdk";
 import type { Env } from "@/env";
 import { EMBEDDING_DIMENSIONS } from "./embeddings/catalog";
 import { withInferenceLimits } from "./inference";
 import { resolveEmbeddingService } from "./embeddings/service";
 import { KEY_CACHE_TTL_MS } from "./embeddings/store";
-import { limitedDatabase, reservedDatabase } from "./world-storage";
+import { factStore } from "./fact-store";
+import { engineDatabase } from "./world-db/engine-database";
 import type { SdkOptions } from "./world-db/options";
 import type { WorldDatabaseRef } from "./world-db/resolve";
 import { rememberVectors, withWholeWrites } from "./world-db/whole-writes";
@@ -24,7 +25,7 @@ type CachedSdk = { sdk: WorldsSdkInterface; expires?: number };
 const sdkCache = new Map<string, CachedSdk>();
 
 /**
- * One key per binding. The engine remembers under it that the database is set
+ * One key per database. The engine remembers under it that the database is set
  * up, since the wrapper it gets is new each time. clearSdkCache drops the keys.
  */
 let databaseKeys = new WeakMap<D1Database, object>();
@@ -46,9 +47,9 @@ function sdkCacheKey(
 }
 
 /**
- * Returns a WorldsSdk backed by the single D1 binding, scoped to a specific
- * world via the SDK's native worldId option. The SDK owns all data-plane
- * scoping and schema validation for the shared database.
+ * Returns a WorldsSdk backed by the database that holds the world, scoped to it
+ * via the SDK's native worldId option. The SDK owns all data-plane scoping and
+ * schema validation for that database.
  *
  * candidateCount sizes the search candidate pool at the SQL level
  * (provider-internal per the hosted search contract, worlds-api#30 D2). Routes
@@ -66,13 +67,15 @@ export async function getWorldSdk(
 ): Promise<WorldsSdkInterface> {
   // Refresh whether this namespace has a budget (cached 30s) before any work,
   // so a cached SDK's writes are counted or not as the budget stands now.
-  await namespaceWriteBudget(env, ref.namespace);
+  if (!ref.database) await namespaceWriteBudget(env, ref.namespace);
+  const { db, vectorize } = factStore(env, ref);
   const windowed = options.includeSubjects !== undefined;
   const oneUse = windowed || options.guard || options.plan;
   // Part of the key, so changing one of these settings applies to the next
   // request in every isolate, not when a cached SDK expires.
   const key =
     sdkCacheKey(ref.worldId, candidateCount, options.forReindex) +
+    (ref.database ? `:in:${ref.database.id}` : "") +
     (ref.provenance ? ":provenance" : "") +
     (ref.shacl === false ? ":unchecked" : "");
   if (!oneUse) {
@@ -106,23 +109,9 @@ export async function getWorldSdk(
   const embeddingService = memory?.service ?? resolved;
 
   const engine = await createCloudflareWorldsSdk({
-    // Always wrapped: whether a write is counted is decided when it runs, so a
-    // budget set after this SDK was cached still applies.
-    database: meterDatabase(
-      options.plan
-        ? reservedDatabase(env, ref, options.plan)
-        : limitedDatabase(env, ref),
-      ref.namespace,
-      options.guard,
-    ),
-    databaseKey: databaseKeyOf(env.DB),
+    ...engineDatabase(env, ref, options),
+    databaseKey: databaseKeyOf(db),
     worldId: ref.worldId,
-    // Without a plan, the engine hands over each write whole, so that its size
-    // is known before anything is written.
-    ...(!options.plan && {
-      maxWriteBatchSize: Infinity,
-      maxBatchWeight: Infinity,
-    }),
     // Off unless the world opted in. The data plane additionally needs the
     // quads.derived column (a commit fails without it).
     ...(ref.inference?.enabled && {
@@ -134,7 +123,7 @@ export async function getWorldSdk(
     ...(ref.shacl === false && { shacl: { enabled: false } }),
     ...(windowed && { include: { subjects: options.includeSubjects } }),
     ...(candidateCount !== undefined && { candidateCount }),
-    ...(env.VECTORIZE_INDEX && { vectorize: env.VECTORIZE_INDEX }),
+    ...(vectorize && { vectorize }),
     // The world's one model, in the per-model vector layout (worlds-sdk-ts#411):
     // its vectors carry a model_key and a per-model id, so a model change
     // never collides with the vectors of the model before.

@@ -31,6 +31,9 @@ export const ErrorResponseSchema = z
   })
   .openapi("ErrorResponse");
 
+/** Where a world can be stored. */
+export const STORAGE_LOCATIONS = ["WAZOO", "CLOUDFLARE"] as const;
+
 export const InferenceSettingSchema = z
   .object({
     enabled: z.boolean().openapi({
@@ -102,6 +105,10 @@ export const WorldResourceSchema = z
     shacl: z.boolean().openapi({
       description:
         "Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://wazoo.dev/ns/worlds#shapes. On by default, and without effect while the world has no shapes.",
+    }),
+    storageLocation: z.enum(STORAGE_LOCATIONS).openapi({
+      description:
+        "Where the world's facts are stored: WAZOO in Wazoo's own database, or CLOUDFLARE in the Cloudflare account that its owner connected. Set when the world is created, and never changes.",
     }),
     createTime: z.string().openapi({
       description: "ISO 8601 timestamp when the world was created.",

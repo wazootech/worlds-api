@@ -1,13 +1,14 @@
 import type { Env } from "@/env";
-import { getDb, queryOne, now } from "./db";
+import { execute, getDb, queryOne, now } from "./db";
+import { factStore } from "./fact-store";
+import { placeOf } from "./world-db/place";
 
 /**
  * D1-based world provisioning.
  *
- * With the single-D1 model, "provisioning" a world is just an INSERT into the
- * `worlds` table — no external API calls, no database creation, no token
- * minting. All world data lives in the same D1 database, separated by
- * `world_id` columns on the per-world tables.
+ * "Provisioning" a world is just an INSERT into the `worlds` table: no external
+ * API calls, no database creation, no token minting. Its row says for good where
+ * its facts are: in the database that the namespace has connected, else in ours.
  */
 
 export interface WorldMetadata {
@@ -25,11 +26,29 @@ export interface WorldMetadata {
   purged_at: string | null;
   create_time: string;
   update_time: string;
+  /** The connected database that holds its facts; null means ours. */
+  database_id?: string | null;
+}
+
+/** The namespace's database, also when it is lost: then no world is created. */
+const CONNECTED_DATABASE =
+  "SELECT database_id FROM connected_databases WHERE namespace = ? AND state IN ('connected', 'lost')";
+
+/** Whether the connected database answers. It throws the reason when not. */
+async function checkDatabase(env: Env, row: WorldMetadata): Promise<void> {
+  const state = await queryOne<{ state: string }>(
+    getDb(env),
+    "SELECT state FROM connected_databases WHERE database_id = ?",
+    [row.database_id],
+  );
+  const place = placeOf({ ...row, database_state: state?.state });
+  await factStore(env, place).db.prepare("SELECT 1").first();
 }
 
 /**
  * "Provisions" a new world by inserting its metadata into the worlds table.
- * Returns the created metadata row.
+ * Returns the created metadata row. A connected database that can't be used
+ * leaves no world behind: it is not created in ours instead.
  */
 export async function provisionWorld(
   env: Env,
@@ -54,8 +73,8 @@ export async function provisionWorld(
 
   const row = await queryOne<WorldMetadata>(
     db,
-    `INSERT INTO worlds (world_id, namespace, display_name, state, embedding_model, chunk_size, top_k, min_score, create_time, update_time)
-     VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?, ?)
+    `INSERT INTO worlds (world_id, namespace, display_name, state, embedding_model, chunk_size, top_k, min_score, create_time, update_time, database_id)
+     VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, (${CONNECTED_DATABASE}))
      RETURNING *`,
     [
       worldId,
@@ -67,8 +86,17 @@ export async function provisionWorld(
       minScore,
       ts,
       ts,
+      namespace,
     ],
   );
+  if (row?.database_id != null) {
+    try {
+      await checkDatabase(env, row);
+    } catch (error) {
+      await execute(db, "DELETE FROM worlds WHERE world_id = ?", [worldId]);
+      throw error;
+    }
+  }
   return row!;
 }
 

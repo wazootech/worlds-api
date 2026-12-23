@@ -157,9 +157,9 @@ describe("namespace delete and purge remove vectors", () => {
     const env = makeEnv();
     await seedReadyWorld(env);
     // Sanity: a single pass clears everything and is idempotent.
-    const first = await cleanupWorldVectors(env, WORLD_A, "all");
+    const first = await cleanupWorldVectors(env, { worldId: WORLD_A }, "all");
     expect(first).toMatchObject({ attempted: 2, deleted: 2, failed: 0 });
-    const second = await cleanupWorldVectors(env, WORLD_A, "all");
+    const second = await cleanupWorldVectors(env, { worldId: WORLD_A }, "all");
     expect(second).toMatchObject({ attempted: 0, deleted: 0, failed: 0 });
   });
 });
