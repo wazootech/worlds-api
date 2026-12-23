@@ -342,7 +342,7 @@ export const getNamespaceStorageLimit = <ThrowOnError extends boolean = false>(o
 /**
  * Set a namespace's storage limit
  *
- * Admin-only. Sets how many bytes each world of the namespace may store, for a plan with another limit than the default. Applies to the next write. Writes over it are refused with 413 and reason STORAGE_LIMIT_EXCEEDED; reads, exports and deletes are not.
+ * Admin-only. Sets how many bytes each world of the namespace, and all of them together, may store, for a plan with another limit than the default. Applies to the next write. Writes over it are refused with 413 and reason STORAGE_LIMIT_EXCEEDED; reads, exports and deletes are not.
  */
 export const setNamespaceStorageLimit = <ThrowOnError extends boolean = false>(options: Options<SetNamespaceStorageLimitData, ThrowOnError>): RequestResult<SetNamespaceStorageLimitResponses, SetNamespaceStorageLimitErrors, ThrowOnError> => (options.client ?? client).put<SetNamespaceStorageLimitResponses, SetNamespaceStorageLimitErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

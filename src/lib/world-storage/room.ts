@@ -1,7 +1,7 @@
 import type { Env } from "@/env";
 import { getDb, queryOne } from "@/lib/db";
 import { storageLimitError } from "./failure";
-import { NAMESPACE_WORLDS, USAGE, worldStorageLimit } from "./limits";
+import { HAS_ROOM, USAGE, worldStorageLimit } from "./limits";
 import { afterMeasuring, type StorageOwner } from "./measure";
 
 /**
@@ -18,7 +18,7 @@ export async function roomFor(
   await afterMeasuring(env, owner, async () => {
     const row = await queryOne<{ room: number | null }>(
       getDb(env),
-      `SELECT own + ?4 <= allowed AND total + ?4 <= ${NAMESPACE_WORLDS} * allowed AS room FROM (${USAGE})`,
+      `SELECT ${HAS_ROOM} AS room FROM (${USAGE})`,
       [owner.worldId, owner.namespace, worldStorageLimit(env), bytes],
     );
     room = row?.room == null ? null : Number(row.room) === 1;

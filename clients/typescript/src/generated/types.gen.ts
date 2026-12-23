@@ -674,7 +674,11 @@ export type NamespaceStorageLimit = {
      */
     effectiveWorldBytes: number;
     /**
-     * Bytes all worlds of the namespace may store together, deleted ones included until they are purged.
+     * Bytes all worlds of the namespace may store together, set for this namespace. Null when it is ten times the limit of one world.
+     */
+    totalBytes: number | null;
+    /**
+     * Bytes all worlds of the namespace may store together now, deleted ones included until they are purged.
      */
     namespaceBytes: number;
     /**
@@ -685,9 +689,17 @@ export type NamespaceStorageLimit = {
 
 export type SetNamespaceStorageLimitRequest = {
     /**
-     * Bytes each world may store. Null goes back to the default. A short fact takes about 2,400 bytes.
+     * Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,400 bytes.
      */
-    worldBytes: number | null;
+    worldBytes?: number | null;
+    /**
+     * Bytes all worlds of the namespace may store together, deleted ones included until they are purged. Null goes back to ten times the limit of one world; leave it out to keep it.
+     */
+    totalBytes?: number | null;
+    /**
+     * Set totalBytes only if no total was ever chosen for the namespace. A chosen null counts, so it stays too.
+     */
+    keepTotal?: boolean;
 };
 
 export type DatabaseSize = {
@@ -1761,7 +1773,7 @@ export type SetNamespaceStorageLimitData = {
 
 export type SetNamespaceStorageLimitErrors = {
     /**
-     * worldBytes is missing or not in range.
+     * No limit was sent, or one is not in range.
      */
     400: ErrorResponse;
     /**
