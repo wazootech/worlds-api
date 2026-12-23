@@ -1,0 +1,250 @@
+# Connector protocol, version 1
+
+The connector is a small Worker in a user's own Cloudflare account. It passes
+data between `worlds-api` and that account's D1 database and Vectorize index
+([#334](https://github.com/wazootech/worlds-api/issues/334), part of
+[#331](https://github.com/wazootech/worlds-api/issues/331)).
+
+| Part | Where | What it does |
+| --- | --- | --- |
+| Connector | The user's account | Checks the signature, runs what it is sent |
+| Driver | `worlds-api` | Signs requests, writes all SQL, splits and joins large transfers |
+| Setup | `wazoo-api` ([#247](https://github.com/wazootech/wazoo-api/issues/247)) | Creates, updates and removes the connector |
+
+**The connector knows no Wazoo SQL, only its own two tables.** An update of the
+connector needs the user to sign in to Cloudflare again, so everything that may
+change is in the driver.
+
+## Requests
+
+HTTPS to the connector's own address. Bodies and answers are JSON in UTF-8,
+except where text is named. Every endpoint needs a signature.
+
+| Endpoint | Body | Answer |
+| --- | --- | --- |
+| `GET /v1/status` | - | `{ protocol, version, vectors, databaseBytes }` |
+| `POST /v1/read` | `{ statements, text? }` | `{ results }`, or text |
+| `POST /v1/write` | `{ statements, transfer? }` | `{ results }` |
+| `PUT /v1/transfers/{transfer}/{number}` | Text | `{ stored: true }` |
+| `POST /v1/vectors/query` | `{ vector, options }` | `{ matches, count }` |
+| `POST /v1/vectors/get` | `{ ids }` | `{ vectors }` |
+| `POST /v1/vectors/upsert` | `{ vectors }` | `{ mutationId }` |
+| `POST /v1/vectors/delete` | `{ ids }` | `{ mutationId }` |
+
+- `statements` is `[{ "sql": "...", "args": [...] }]`. They run as one D1
+  batch: all or none, and all see the database at one moment.
+- An argument is a string, a number, `null`, or `{ "base64": "..." }` for bytes.
+- `results` has one `{ results, meta }` per statement, as D1 returns them.
+- `vectors` in the status says whether an index is connected.
+- The vector endpoints take and return what the
+  [Vectorize binding](https://developers.cloudflare.com/vectorize/reference/client-api/)
+  does.
+
+Every answer from the connector has the header `X-Wazoo-Connector` with its
+version. An answer without it comes from Cloudflare, for example when the
+account is over a daily limit, or from something else at that address.
+
+## Signing
+
+Each connection has its own Ed25519 key pair. Our side keeps the private key.
+**The connector has only the public key, so nothing in the user's account can
+sign a request.**
+
+| Header | Value |
+| --- | --- |
+| `X-Wazoo-Key` | The key's ID |
+| `X-Wazoo-Request` | The request ID: time in milliseconds (13 digits), `-`, 32 random hex digits |
+| `X-Wazoo-Body` | SHA-256 of the body's bytes, in lowercase hex. An empty body has one too |
+| `X-Wazoo-Signature` | Signature of the text below, in base64url without padding |
+
+The signed text is these seven lines, joined by `\n`, without one at the end:
+
+```text
+wazoo-connector-v1
+POST
+wazoo-1a2b3c.example.workers.dev
+/v1/write
+k1
+1766500000000-00112233445566778899aabbccddeeff
+<X-Wazoo-Body>
+```
+
+They are: the name of this scheme, method, host, path, key ID, request ID and
+checksum of the body. The host has the port only when it isn't the default one.
+A request with a query string is refused.
+
+The connector checks the headers, the time and the signature **before** it reads
+the body, so a stranger's request costs almost nothing. Then it compares the
+body with its checksum.
+
+### Clocks and replays
+
+- A request ID is valid for 5 minutes before and after the connector's own time.
+  Both sides run on Cloudflare, so a larger difference is an error
+  (`REQUEST_EXPIRED`), not something to correct.
+- **A write happens at most once.** `/v1/write` stores its request ID in the
+  same batch. A repeated ID changes nothing and returns `ALREADY_APPLIED`.
+- **So a write without an answer can be sent again**, with the same ID and body,
+  while the ID is valid. `ALREADY_APPLIED` then means that it had worked.
+- IDs that are no longer valid are deleted by later writes.
+- Pieces and vector changes give the same result when repeated. A replayed read
+  or vector change is possible for 5 minutes, but only for someone who can
+  already read our encrypted traffic.
+
+### Keys
+
+- The public keys are in the variable `KEYS`: `{ "k1": "<32 bytes, base64url>" }`.
+  An ID is 1 to 32 letters, digits, `-` or `_`, and is never used again.
+- Whoever creates the pair, only `worlds-api` stores the private key, encrypted
+  as [#192](https://github.com/wazootech/worlds-api/issues/192) decides.
+- **To replace a key:** deploy the connector with the old and the new public key,
+  switch `worlds-api` to the new one, check the status with it, then deploy with
+  the new one only. The connection works at every step.
+- This needs the user's Cloudflare sign-in, as any update does.
+- The user can end our access at once, by deleting the connector.
+
+### What a leaked key gives
+
+Full access to that one database and index: reading, changing and deleting. The
+connector doesn't limit the SQL, because it can't tell ours from someone else's.
+What stops it there:
+
+- The connector has no other bindings, no Cloudflare token and no secret.
+- It makes no requests of its own.
+- It can't change its own code or keys.
+- D1 refuses `ATTACH`.
+- The host and key are signed, so a request works for one connector only.
+
+So the database must be a new one that holds nothing else. D1's
+[Time Travel](https://developers.cloudflare.com/d1/reference/time-travel/) can
+restore it to an earlier moment.
+
+## Large transfers
+
+Both directions use one table. The connector creates its tables when they are
+missing.
+
+```sql
+CREATE TABLE wazoo_pieces (transfer TEXT NOT NULL, number INTEGER NOT NULL,
+  checksum TEXT NOT NULL, body TEXT NOT NULL,
+  PRIMARY KEY (transfer, number)) WITHOUT ROWID;
+CREATE TABLE wazoo_requests (id TEXT PRIMARY KEY NOT NULL) WITHOUT ROWID;
+```
+
+A transfer ID has the form of a request ID. Numbers start at 0.
+
+### Import
+
+1. Send each piece, in any order and up to six at a time. A piece is text that
+   the connector doesn't read: normally a JSON list of rows, about 250 KB.
+1. Commit with one `/v1/write` that has
+   `"transfer": { "id": "...", "pieces": 8 }`. Its statements copy the rows:
+   `INSERT INTO quads (...) SELECT value->>0, ... FROM wazoo_pieces,
+   json_each(body) WHERE transfer = ? AND number = ?`.
+
+- **Everything or nothing:** when any piece is missing, the commit fails with
+  `TRANSFER_INCOMPLETE` and changes nothing. When it succeeds, the same batch
+  deletes the pieces.
+- **Repeated:** the same piece again changes nothing. A different body under the
+  same number returns `PIECE_CONFLICT`.
+- **Corrupted:** `CHECKSUM_MISMATCH`, and nothing is stored. Send it again.
+- **To continue** after a failure, read which numbers are there:
+  `SELECT number FROM wazoo_pieces WHERE transfer = ?`.
+- Bytes inside a piece are hex text, and the SQL reads them with `unhex()`.
+
+### Large results
+
+The database writes the JSON, so that the connector doesn't have to.
+
+- **Up to about 500 KB:** `/v1/read` with `"text": true`, and one statement that
+  returns one text, for example with `json_group_array`. The answer is that text
+  as it is. No row returns `NOT_FOUND`.
+- **Larger:** one `/v1/write` stores the whole result as numbered pages in
+  `wazoo_pieces`, with one `INSERT ... SELECT`. Then each page is read as text,
+  and all are deleted at the end.
+
+**Pages stay correct while someone else writes**, because one statement stores
+them all, from one moment. Reading them doesn't look at the facts again.
+
+### Abandoned pieces
+
+A transfer lasts 1 hour after the time in its ID. Later, its pieces are refused
+and can't be committed. Every write and status request deletes expired pieces.
+This needs no scheduled job in the user's account. When nothing is sent any
+more, some can stay until the next status request, so `worlds-api` should ask
+for the status of each connection daily.
+
+## Errors
+
+`{ "error": { "code": "...", "message": "..." } }`
+
+| Code | HTTP | Meaning for the driver |
+| --- | --- | --- |
+| `INVALID_REQUEST` | 400 | A mistake in the driver |
+| `UNAUTHORIZED` | 401 | Missing or wrong signature, or unknown key |
+| `REQUEST_EXPIRED` | 401 | The request ID's time is too far off. `now` has the connector's time |
+| `NOT_FOUND` | 404 | No such endpoint, or a text read without a row |
+| `ALREADY_APPLIED` | 409 | This write was done before |
+| `TRANSFER_INCOMPLETE` | 409 | Pieces are missing or expired |
+| `PIECE_CONFLICT` | 409 | Another body has this number |
+| `TOO_LARGE` | 413 | The body is over the limit |
+| `CHECKSUM_MISMATCH` | 422 | The body was changed on the way |
+| `DATABASE_ERROR` | 500 | D1's own message, which the engine reads |
+| `VECTOR_ERROR` | 500 | Vectorize's own message |
+| `NO_VECTOR_INDEX` | 501 | No index is connected |
+
+An answer from Cloudflare itself says nothing about whether a write happened.
+Send it again with the same request ID.
+
+## Limits
+
+| What | Limit | Reason |
+| --- | --- | --- |
+| Request body | 1,000,000 bytes | A piece is one D1 row, at most 2 MB |
+| Piece | About 250 KB | 1-3 ms of CPU |
+| Text answer | About 500 KB, never over 2 MB | 2-3 ms of CPU; D1's longest text |
+| JSON answer | About 100 KB (estimated) | The connector converts these itself |
+| Statements in a batch | About 100 (estimated) | 201 took 2-4 ms of CPU |
+| Parameters per statement | 100 | D1 |
+| Vectors read by ID | 20 | Vectorize |
+
+The first is checked. The driver keeps to the others, so that a request fits
+in the 10 ms of CPU of Workers Free. The CPU times are from
+[#331](https://github.com/wazootech/worlds-api/issues/331#issuecomment-7980207090),
+on our own account. **They still need checking on a real Workers Free account.**
+
+## Privacy
+
+- The connector writes no logs, and catches every error so that Cloudflare
+  doesn't log one. D1's error messages name tables and columns, but can also
+  repeat a part of the SQL, so facts must always be arguments, never SQL text.
+- Addresses contain only IDs. Cloudflare's own request logs show the address and
+  headers, never the body. Setup turns these logs off.
+
+## What setup must do
+
+- Create a new database, and an index if the user allows it: 1,536 dimensions,
+  cosine, with a metadata index on `world_id` before the first vector.
+- Upload one file as a module Worker, with a random part in its name, so that
+  strangers can't guess the address and use up the user's daily requests.
+- Bindings: `DB` (D1), `VECTORS` (Vectorize, optional), `KEYS` (plain text).
+  Nothing else, and no compatibility flags.
+- Turn on the `workers.dev` address. Turn off preview addresses and logs.
+- Check with `GET /v1/status` before showing the connection as ready.
+
+## What the driver must do
+
+The user controls the connector, so its answers are not trusted.
+
+- Send only to an `https://` address on `workers.dev`, and follow no redirects.
+- Send a `User-Agent` with our name. `workers.dev` refuses some default ones.
+- Stop reading an answer that is larger than expected, and set a time limit.
+- Send statements that can write only to `/v1/write`. `/v1/read` doesn't check
+  this, and has no protection against repeats.
+- Never log a private key, a body, or an answer.
+
+## Changes
+
+`protocol` goes up when an old driver can't use a new connector. Anything that
+only adds keeps the number and changes `version`. The driver supports every
+protocol number that is still connected.
