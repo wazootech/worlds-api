@@ -268,7 +268,9 @@ describe("a namespace's storage", () => {
     fill();
     expect(await add("b", size * 3)).toEqual(FULL);
     const budget = { ...purgeBudget(), batches: 0 };
-    expect(await deleteWorldData(env().DB, WORLD_B, budget)).toBe(false);
+    expect(await deleteWorldData(env(), { worldId: WORLD_B }, budget)).toBe(
+      false,
+    );
     expect(await add("b", size * 3)).toEqual(OK);
     // Purged by a release that didn't know the count.
     fill();

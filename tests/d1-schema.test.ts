@@ -23,6 +23,7 @@ const canonicalSchema = {
     { name: "purged_at", pk: 0 },
     { name: "create_time", pk: 0 },
     { name: "update_time", pk: 0 },
+    { name: "database_id", pk: 0 },
   ],
   api_keys: [
     { name: "uid", pk: 1 },
@@ -94,6 +95,9 @@ function makeDb(
         run: () => run(sql),
       };
     },
+    batch: async (statements: Array<{ run: () => Promise<unknown> }>) => {
+      for (const statement of statements) await statement.run();
+    },
   } as unknown as D1Database;
 }
 
@@ -153,7 +157,6 @@ describe("Worlds API control-plane schema", () => {
     await expect(ensureControlPlaneSchema(makeDb({}, run))).rejects.toBe(error);
     expect(run).toHaveBeenCalledOnce();
     expect(log).toHaveBeenCalledWith("Worlds API control-plane DDL failed", {
-      ddl: CONTROL_PLANE_DDL[0],
       error,
     });
   });

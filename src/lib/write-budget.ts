@@ -4,6 +4,7 @@ export {
   rowsWrittenToday,
   setNamespaceWriteBudget,
   writeBudgetError,
+  worldWriteRefusal,
   writeBudgetRefusal,
 } from "./write-budget/budget";
 export { meterDatabase } from "./write-budget/meter";

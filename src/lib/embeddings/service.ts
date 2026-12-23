@@ -1,4 +1,5 @@
 import type { Env } from "@/env";
+import { factStore, type WorldPlace } from "@/lib/fact-store";
 import { getEmbeddingModel } from "./catalog";
 import { EmbeddingError, describeError } from "./errors";
 import {
@@ -37,7 +38,7 @@ export type ResolveEmbeddingOptions = {
   sleep?: (ms: number) => Promise<void>;
 };
 
-type WorldRef = { worldId: string; namespace: string; embeddingModel: string };
+type WorldRef = WorldPlace & { namespace: string; embeddingModel: string };
 
 /**
  * Preconditions every embedding path shares, minus the per-world state check:
@@ -45,7 +46,7 @@ type WorldRef = { worldId: string; namespace: string; embeddingModel: string };
  * credential. Never throws.
  */
 async function embeddingPrerequisites(env: Env, ref: WorldRef) {
-  if (!env.VECTORIZE_INDEX) return undefined;
+  if (!factStore(env, ref).vectorize) return undefined;
   if (!(await byokEnabled(env))) return undefined;
 
   const model = getEmbeddingModel(ref.embeddingModel);

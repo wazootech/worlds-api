@@ -7,6 +7,8 @@ import {
   SCOPE_DATA_READ,
   unauthorized,
 } from "@/lib/auth";
+import { vectorsUnusable } from "@/lib/embeddings/vectors-unusable";
+import { factStore } from "@/lib/fact-store";
 import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
 import { countWorldUsage } from "@/lib/world-usage";
 import {
@@ -17,6 +19,8 @@ import {
 import { streamedBody, wholeBody } from "./export-body";
 import { namedGraphIn, readExportPage } from "./export-page";
 import { exportRoute } from "./export-route";
+import { textStream } from "./export-stream";
+import { factsWithVectors, vectorsMissing } from "./export-vectors";
 
 export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
   app.openapi(exportRoute, async (c) => {
@@ -76,17 +80,31 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
       });
     }
 
+    const vectors = query.vectors === "true";
+    if (vectors && fmt !== "application/n-quads") {
+      return respondError(c, {
+        code: "UNSUPPORTED_FORMAT",
+        message: `Only 'application/n-quads' can hold vectors, not '${fmt}'.`,
+      });
+    }
+
     // The SDK creates the data-plane tables when they are missing.
     await getWorldSdk(env, ref);
-    const page = await readExportPage(env.DB, {
+    const { db } = factStore(env, ref);
+    const missing = vectors && (await vectorsMissing(env, db, ref));
+    if (missing) {
+      return respondError(c, vectorsUnusable(missing));
+    }
+    const page = await readExportPage(db, {
       worldId,
       format: fmt as ExportFormat,
       offset,
       limit,
+      statedOnly: query.includeInferred === "false",
     });
     if (fmt === "application/n-triples") {
       // Leaving out the graph names would merge the graphs without a word.
-      const graph = await namedGraphIn(env.DB, page);
+      const graph = await namedGraphIn(db, page);
       if (graph !== undefined) {
         return respondError(c, {
           code: "UNSUPPORTED_FORMAT",
@@ -96,10 +114,12 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
     }
     const count = (quads: number) =>
       countWorldUsage(c, worldId, { quadsExported: quads });
-    if (!page.rest) count(page.first.length);
-    const body = page.rest
-      ? streamedBody(env.DB, page, count)
-      : wholeBody(page);
+    if (!page.rest && !vectors) count(page.first.length);
+    const body = vectors
+      ? textStream(factsWithVectors(db, page, ref, count))
+      : page.rest
+        ? streamedBody(db, page, count)
+        : wholeBody(page);
     // Every format honors limit/offset the same way (#103). X-Next-Offset is
     // set whenever more data remains, so serialized formats (whose bodies
     // cannot carry a JSON field) signal it too.
