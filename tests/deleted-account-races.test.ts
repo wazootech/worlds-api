@@ -52,7 +52,8 @@ function envWith(sql: string, other: () => Promise<unknown>) {
 
 const post = (env: Env, path: string) =>
   http(env, "admin-key", path, { method: "POST" });
-const deleteAccount = async () => post(makeEnv(), "/admin/namespaces/ns-1/delete");
+const deleteAccount = async () =>
+  post(makeEnv(), "/admin/namespaces/ns-1/delete");
 
 beforeEach(() => run("UPDATE worlds SET display_name = 'Quokka Ltd'"));
 
