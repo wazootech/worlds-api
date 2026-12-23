@@ -9,6 +9,7 @@
     "dev": "node scripts/dev.mjs",
     "build": "tsc",
     "build:connector": "wrangler deploy --dry-run -c connector/wrangler.toml --outdir dist --minify",
+    "embed:connector": "node scripts/embed-connector.mjs",
     "deploy": "wrangler deploy",
     "deploy:preview": "wrangler deploy -c wrangler.preview.toml",
     "versions:preview": "wrangler versions upload -c wrangler.preview.toml",

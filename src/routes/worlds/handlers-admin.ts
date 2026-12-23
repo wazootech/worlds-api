@@ -3,6 +3,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "@/env";
 import { execute, getDb, now } from "@/lib/db";
 import { authorize } from "@/lib/auth";
+import { forgetNamespace } from "@/lib/connections/remove";
 import { clearSdkCache } from "@/lib/world-db";
 import { runPurgeSweep } from "@/lib/purge";
 import { revokeNamespaceCredentials } from "@/lib/embeddings/store";
@@ -73,6 +74,10 @@ export function registerNamespaceDelete(app: OpenAPIHono<{ Bindings: Env }>) {
       "DELETE FROM world_usage WHERE world_id IN (SELECT world_id FROM worlds WHERE namespace = ?)",
       [namespace],
     );
+
+    // After the vectors, because those need the keys. Nothing changes in the
+    // user's Cloudflare account.
+    await forgetNamespace(env, namespace);
 
     // Invalidate all cached SDKs since multiple worlds may have been affected.
     clearSdkCache();
