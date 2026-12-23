@@ -17,6 +17,13 @@ interface Row {
 
 const isBlank = (type: string) => type === "BlankNode";
 
+/** A blank node inside a stored triple term, whose text is JSON. */
+const INNER = /\["B","([^"]+)"\]/g;
+const innerLabels = (row: Row) =>
+  row.o_type === "Literal"
+    ? []
+    : Array.from(row.o.matchAll(INNER), ([, label]) => label!);
+
 /** storedRows reads every fact a world holds, inferred ones included. */
 export const storedRows = (worldId: string) =>
   db.raw
@@ -36,15 +43,17 @@ export async function factsOf(worldId: string): Promise<string[]> {
     if (isBlank(row.s_type)) labels.add(row.s);
     if (isBlank(row.o_type)) labels.add(row.o);
     if (isBlank(row.g_type)) labels.add(row.g);
+    for (const label of innerLabels(row)) labels.add(label);
   }
   let names = new Map([...labels].map((label) => [label, "node"]));
   const write = (row: Row, self?: string) => {
-    const term = (value: string, type: string) =>
-      !isBlank(type)
-        ? value
-        : value === self
-          ? "_:self"
-          : `_:${names.get(value)}`;
+    const node = (label: string) =>
+      label === self ? "_:self" : `_:${names.get(label)}`;
+    const term = (value: string, type: string) => {
+      if (isBlank(type)) return node(value);
+      if (type === "Literal") return value;
+      return value.replace(INNER, (_, label: string) => node(label));
+    };
     return JSON.stringify([
       term(row.s, row.s_type),
       row.p,
@@ -64,7 +73,8 @@ export async function factsOf(worldId: string): Promise<string[]> {
           (row) =>
             (isBlank(row.s_type) && row.s === label) ||
             (isBlank(row.o_type) && row.o === label) ||
-            (isBlank(row.g_type) && row.g === label),
+            (isBlank(row.g_type) && row.g === label) ||
+            innerLabels(row).includes(label),
         )
         .map((row) => write(row, label))
         .sort();

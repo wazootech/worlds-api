@@ -320,13 +320,17 @@ export type ImportRequest = {
      */
     data: string;
     /**
-     * MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (an array of quad rows, or the object a JSON export returns), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle. A blank node label means one node within a request and never joins nodes of two requests, so import the pages of one export together.
+     * MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (an array of quad rows, or the object a JSON export returns), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle. A blank node label means one node within a request and never joins nodes of two requests, unless both name the same document.
      */
     contentType?: string;
     /**
      * Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, and ignored otherwise.
      */
     source?: string;
+    /**
+     * A name you choose for a document that is too large for one request. Send its parts with the same name, and a blank node label means the same node in all of them. Use a new name for each document. Only for application/n-quads and application/n-triples, where every blank node has a label.
+     */
+    document?: string;
 };
 
 export type ExportQuadsResponse = {
