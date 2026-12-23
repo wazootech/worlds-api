@@ -72,10 +72,10 @@ export function registerMcpChanges(app: OpenAPIHono<{ Bindings: Env }>) {
       });
     countWorldUsage(c, id, { requests: 1 });
     await getWorldSdk(env, ref);
-    const stamp = await currentRevision(env, id);
+    const stamp = await currentRevision(env, ref);
     if (!stamp || (revision !== undefined && stamp !== revision))
       return stale();
-    if (change.kind === "drop") return dropWorld(c, id, stamp, revision);
+    if (change.kind === "drop") return dropWorld(c, ref, stamp, revision);
     try {
       const quads = await factsFor(
         env,
@@ -89,7 +89,7 @@ export function registerMcpChanges(app: OpenAPIHono<{ Bindings: Env }>) {
       if (revision === undefined) {
         try {
           const { warnings } = await validatePlan(env, ref, patch);
-          if ((await currentRevision(env, id)) !== stamp) return stale();
+          if ((await currentRevision(env, ref)) !== stamp) return stale();
           return c.json({
             revision: stamp,
             added,
@@ -109,11 +109,11 @@ export function registerMcpChanges(app: OpenAPIHono<{ Bindings: Env }>) {
           });
         }
       }
-      if ((await currentRevision(env, id)) !== stamp) return stale();
+      if ((await currentRevision(env, ref)) !== stamp) return stale();
       if (!added.length && !removed.length)
         return c.json({ ok: true, changed: false });
       const sdk = await getWorldSdk(env, ref, undefined, {
-        guard: commitGuard(env, id, stamp),
+        guard: commitGuard(env, ref, stamp),
       });
       const query = [
         removed.length ? `DELETE { ${block(patch.deletions)} }` : "",
@@ -129,7 +129,7 @@ export function registerMcpChanges(app: OpenAPIHono<{ Bindings: Env }>) {
         query,
         writeProvenance(ref, auth, "mcp"),
       );
-      if (!result.ok && (await currentRevision(env, id)) !== stamp)
+      if (!result.ok && (await currentRevision(env, ref)) !== stamp)
         return stale();
       return result;
     } catch (error) {

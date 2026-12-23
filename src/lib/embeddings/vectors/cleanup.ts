@@ -2,6 +2,7 @@ import { buildSearchResultId } from "@wazootech/worlds-cloudflare";
 import type { Env } from "@/env";
 import { execute, getDb, query, queryOne } from "@/lib/db";
 import { factStore, type WorldPlace } from "@/lib/fact-store";
+import { databaseUnavailable } from "@/lib/fact-store/unavailable";
 import {
   DELETE_BATCH,
   isMissingTable,
@@ -87,6 +88,7 @@ export async function cleanupWorldVectors(
         )) ?? [];
     } catch (error) {
       if (isMissingTable(error)) return report;
+      if (databaseUnavailable(error)) throw error;
       report.failed += 1;
       recordError(report, "enumerate", error);
       return report;
