@@ -42,7 +42,7 @@ export const namespaceBytes = (
  */
 export const USAGE = `SELECT
     COALESCE((SELECT world_bytes FROM namespace_storage_limit WHERE namespace = ?2), ?3) AS allowed,
-    (SELECT total_bytes FROM namespace_total_limit WHERE namespace = ?2) AS allowedTotal,
+    (SELECT total_bytes FROM namespace_total_storage WHERE namespace = ?2) AS allowedTotal,
     (SELECT bytes FROM world_storage WHERE world_id = ?1) AS own,
     CASE WHEN NOT EXISTS (
       SELECT 1 FROM worlds w WHERE w.namespace = ?2 AND w.purge_status != 'purged'

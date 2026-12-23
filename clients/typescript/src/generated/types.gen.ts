@@ -696,6 +696,10 @@ export type SetNamespaceStorageLimitRequest = {
      * Bytes all worlds of the namespace may store together, deleted ones included until they are purged. Null goes back to ten times the limit of one world; leave it out to keep it.
      */
     totalBytes?: number | null;
+    /**
+     * Set totalBytes only if no total was ever chosen for the namespace. A chosen null counts, so it stays too.
+     */
+    keepTotal?: boolean;
 };
 
 export type DatabaseSize = {

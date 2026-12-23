@@ -2,40 +2,53 @@ import type { Env } from "@/env";
 import { getDb, now, queryOne } from "@/lib/db";
 import { namespaceBytes, NAMESPACE_WORLDS, worldStorageLimit } from "./limits";
 
-/** The limits the platform can set. Null clears one, and undefined keeps it. */
+/** The limits the platform can set. Null means the default, and undefined keeps what is set. */
 export interface StorageLimits {
   /** Bytes each world of the namespace may store. */
   worldBytes?: number | null;
   /** Bytes all of its worlds may store together. */
   totalBytes?: number | null;
+  /** Keep a total that was chosen before, null included. */
+  keepTotal?: boolean;
 }
 
-const TABLES = [
-  ["worldBytes", "namespace_storage_limit", "world_bytes"],
-  ["totalBytes", "namespace_total_limit", "total_bytes"],
-] as const;
-
-/** setNamespaceStorageLimits stores or clears the limits of a namespace, in one step. */
+/** setNamespaceStorageLimits stores the limits of a namespace, in one step. */
 export async function setNamespaceStorageLimits(
   env: Env,
   namespace: string,
-  limits: StorageLimits,
+  { worldBytes, totalBytes, keepTotal }: StorageLimits,
 ): Promise<void> {
-  const statements = TABLES.flatMap(([name, table, column]) => {
-    const bytes = limits[name];
-    if (bytes === undefined) return [];
-    if (bytes === null) {
-      return env.DB.prepare(`DELETE FROM ${table} WHERE namespace = ?`).bind(
-        namespace,
-      );
-    }
-    return env.DB.prepare(
-      `INSERT INTO ${table} (namespace, ${column}, update_time)
-       VALUES (?, ?, ?)
-       ON CONFLICT (namespace) DO UPDATE SET
-         ${column} = excluded.${column}, update_time = excluded.update_time`,
-    ).bind(namespace, bytes, now());
-  });
+  const statements = [];
+  if (worldBytes === null) {
+    statements.push(
+      env.DB.prepare(
+        "DELETE FROM namespace_storage_limit WHERE namespace = ?",
+      ).bind(namespace),
+    );
+  } else if (worldBytes !== undefined) {
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO namespace_storage_limit (namespace, world_bytes, update_time)
+         VALUES (?, ?, ?)
+         ON CONFLICT (namespace) DO UPDATE SET
+           world_bytes = excluded.world_bytes, update_time = excluded.update_time`,
+      ).bind(namespace, worldBytes, now()),
+    );
+  }
+  if (totalBytes !== undefined) {
+    // A chosen null stays as a row, so that keepTotal can tell it from none.
+    statements.push(
+      env.DB.prepare(
+        `INSERT INTO namespace_total_storage (namespace, total_bytes, update_time)
+         VALUES (?, ?, ?)
+         ON CONFLICT (namespace) ${
+           keepTotal
+             ? "DO NOTHING"
+             : "DO UPDATE SET total_bytes = excluded.total_bytes, update_time = excluded.update_time"
+         }`,
+      ).bind(namespace, totalBytes, now()),
+    );
+  }
   await env.DB.batch(statements);
 }
 
@@ -48,7 +61,7 @@ export async function describeStorageLimit(env: Env, namespace: string) {
   }>(
     getDb(env),
     `SELECT (SELECT world_bytes FROM namespace_storage_limit WHERE namespace = ?1) AS own,
-            (SELECT total_bytes FROM namespace_total_limit WHERE namespace = ?1) AS total,
+            (SELECT total_bytes FROM namespace_total_storage WHERE namespace = ?1) AS total,
             (${namespaceBytes("?1")}) AS stored`,
     [namespace],
   );

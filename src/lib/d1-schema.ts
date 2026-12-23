@@ -140,11 +140,11 @@ export const CONTROL_PLANE_DDL = [
     world_bytes INTEGER NOT NULL,
     update_time TEXT NOT NULL
   )`,
-  // Per-namespace bytes that all of its worlds may store together. Absent means
-  // ten times the limit of one world.
-  `CREATE TABLE IF NOT EXISTS namespace_total_limit (
+  // Per-namespace bytes that all of its worlds may store together. Absent or NULL
+  // means ten times the limit of one world; NULL was chosen by the platform.
+  `CREATE TABLE IF NOT EXISTS namespace_total_storage (
     namespace TEXT NOT NULL PRIMARY KEY,
-    total_bytes INTEGER NOT NULL,
+    total_bytes INTEGER,
     update_time TEXT NOT NULL
   )`,
   // Daily per-world usage counters (worlds-api#17), by UTC day. The namespace
