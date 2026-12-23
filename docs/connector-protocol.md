@@ -86,6 +86,8 @@ body with its checksum.
   same batch. A repeated ID changes nothing and returns `ALREADY_APPLIED`.
 - **So a write without an answer can be sent again**, with the same ID and body,
   while the ID is valid. `ALREADY_APPLIED` then means that it had worked.
+- Repeat it for less than 5 minutes. A later `REQUEST_EXPIRED` doesn't say
+  whether the first one had worked.
 - IDs that are no longer valid are deleted by later writes.
 - Pieces and vector changes give the same result when repeated. A replayed read
   or vector change is possible for 5 minutes, but only for someone who can

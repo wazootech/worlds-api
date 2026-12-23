@@ -79,8 +79,15 @@ one.
 - `replaceKey: true` adds one new key next to the current one. Asking again
   returns that same new key until it is activated.
 - After a disconnect, the same Cloudflare account gets its old connection back
-  with a new key. Another account gets a new one, without the old worlds.
-- `409 CONNECTION_EXISTS` when another Cloudflare account is still connected.
+  with a new key.
+- With another Cloudflare account, it returns `409 CONNECTION_EXISTS` while the
+  earlier connection isn't `disconnected`. Remove that one first, also when it
+  was only prepared.
+- It returns `409 WORLDS_IN_OTHER_ACCOUNT` while worlds belong to the earlier
+  connection. Lost worlds count, and so do deleted ones that can be restored.
+- One statement checks this and records the new connection. The statement that
+  creates a world checks that its connection is still active. So a world made at
+  that moment is never stranded.
 
 ## Activate
 
