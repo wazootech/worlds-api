@@ -1,7 +1,7 @@
 import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "@/env";
-import { authorize } from "@/lib/auth";
+import { authorize, forbidden } from "@/lib/auth";
 import { respond } from "@/lib/respond";
 import {
   getCredential,
@@ -42,6 +42,9 @@ export function registerEmbeddingHandlers(app: OpenAPIHono<{ Bindings: Env }>) {
     }
 
     const result = await setCredential(env, namespace, provider, body.apiKey);
+    if (!result.ok && result.reason === "account_deleted") {
+      return forbidden("The account was deleted, so it can't have a key");
+    }
     if (!result.ok) {
       return respondError(c, {
         code: "EMBEDDINGS_NOT_CONFIGURED",

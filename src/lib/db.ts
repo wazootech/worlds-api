@@ -53,6 +53,14 @@ export async function execute(
   return { rowsAffected: result.meta?.changes ?? 0 };
 }
 
+/**
+ * ACCOUNT_EXISTS is true unless the account of a namespace, its one parameter,
+ * was deleted. Put it into each statement that stores something for a namespace:
+ * a check before it would miss a deletion that comes between.
+ */
+export const ACCOUNT_EXISTS =
+  "NOT EXISTS (SELECT 1 FROM deleted_namespaces WHERE namespace = ?)";
+
 /** Mint a world ID: `w_` + lowercase ULID. */
 export function newWorldId(): string {
   return `w_${ulid().toLowerCase()}`;

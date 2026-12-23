@@ -1,7 +1,7 @@
 import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "@/env";
-import { execute, getDb, now, uid } from "@/lib/db";
+import { ACCOUNT_EXISTS, execute, getDb, now, uid } from "@/lib/db";
 import { createToken, sha256Hex } from "@/lib/crypto";
 import { authorize, SCOPE_DATA_READ, SCOPE_DATA_WRITE } from "@/lib/auth";
 import { respond } from "@/lib/respond";
@@ -41,9 +41,9 @@ export function registerCreateApiKey(app: OpenAPIHono<{ Bindings: Env }>) {
       Date.parse(ts) + ttlSeconds * 1000,
     ).toISOString();
 
-    await execute(
+    const { rowsAffected } = await execute(
       db,
-      "INSERT INTO api_keys (uid, key_hash, name, namespace, world_id, scopes, create_time, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+      `INSERT INTO api_keys (uid, key_hash, name, namespace, world_id, scopes, create_time, expires_at) SELECT ?, ?, ?, ?, ?, ?, ?, ? WHERE ${ACCOUNT_EXISTS}`,
       [
         keyUid,
         hash,
@@ -53,8 +53,15 @@ export function registerCreateApiKey(app: OpenAPIHono<{ Bindings: Env }>) {
         JSON.stringify(body.scopes ?? DEFAULT_API_KEY_SCOPES),
         ts,
         expiresAt,
+        body.namespace,
       ],
     );
+    if (rowsAffected === 0) {
+      return respondError(c, {
+        code: "FORBIDDEN",
+        message: "The account was deleted, so it can't have a key",
+      });
+    }
 
     return respond(
       c,

@@ -1,5 +1,5 @@
 import type { Env } from "@/env";
-import { execute, getDb, queryOne, now } from "./db";
+import { ACCOUNT_EXISTS, execute, getDb, queryOne, now } from "./db";
 import { factStore } from "./fact-store";
 import { placeOf } from "./world-db/place";
 
@@ -78,7 +78,7 @@ export async function provisionWorld(
     `INSERT INTO worlds (world_id, namespace, display_name, state, embedding_model, chunk_size, top_k, min_score, create_time, update_time, database_id, storage_id)
      SELECT ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, (${CONNECTED_DATABASE}),
        (SELECT storage_id FROM connections WHERE connection_id = (${CONNECTED_DATABASE}))
-     WHERE NOT EXISTS (SELECT 1 FROM deleted_namespaces WHERE namespace = ?)
+     WHERE ${ACCOUNT_EXISTS}
      RETURNING *`,
     [
       worldId,
