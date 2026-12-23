@@ -231,6 +231,27 @@ it.each(["\u2028", "\u2029"])(
   },
 );
 
+it.each(['"""', "'''"])(
+  "reads no vector line from inside a text of several lines, in %s",
+  async (quotes) => {
+    const text =
+      "It says \\\\ . <urn:x#y>\n#wazoo-vector-1 x\n#wazoo-vector-2 .";
+    const fact = `<urn:e#f> <urn:p> ${quotes}${text}${quotes} .\n`;
+    expect((await send(fact, {}, WORLD_A)).status).toBe(200);
+    file = await exported();
+    expect((await sendVectors(file)).status).toBe(200);
+    expect(await factsOf(WORLD_B)).toEqual(await factsOf(WORLD_A));
+
+    // The same fact as it was first written, with the vectors after it.
+    const vectors = file.split(/^(?=<)/m).map((part) => part.split("\n#"));
+    const own = vectors.find(([line]) => line!.startsWith("<urn:e#f>"))!;
+    const data = [fact.trimEnd(), ...own.slice(1)].join("\n#");
+    expect((await sendVectors(data)).status).toBe(200);
+    expect(await factsOf(WORLD_B)).toEqual(await factsOf(WORLD_A));
+    expect(storedVectors(WORLD_B)).toEqual(storedVectors(WORLD_A));
+  },
+);
+
 it("is the first request to an empty database", async () => {
   for (const table of [
     "chunks_fts",
