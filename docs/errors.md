@@ -21,7 +21,7 @@ resending it, or replay only when the operation is safe to repeat.
 | `FORBIDDEN` | 403 | false | Use a key with the required namespace, world, and scopes. |
 | `INFERENCE_NOT_ENABLED` | 409 | false | Enable inference on the world before backfilling. |
 | `INFERENCE_SIZE_GUARD` | 422 | false | Reduce the work per request or disable inference temporarily to make the world smaller. |
-| `INFERENCE_UNAVAILABLE` | 409 | false | Ask the operator to finish provisioning inference for the world. |
+| `INFERENCE_UNAVAILABLE` | 409 | false | Ask the operator to finish provisioning inference for the world. An export with `includeInferred=true` works without it. |
 | `INTERNAL` | 500 | false | Reconcile state before retrying a write. Report persistent failures. |
 | `INVALID_ARGUMENT` | 400 | false | Correct the request using the error message. When `reason` is `VECTORS_UNUSABLE`, move the facts without their vectors and reindex the new world, or reindex the world that you export first. |
 | `INVALID_SHAPES` | 422 | false | Fix the world's SHACL shapes before resubmitting the write. |

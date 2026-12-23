@@ -1312,6 +1312,10 @@ export type ExportWorldErrors = {
      * Bad request. With the reason VECTORS_UNUSABLE, only the vectors are the problem: move the facts without them.
      */
     400: VectorsErrorResponse;
+    /**
+     * The database is older than inference and can't leave out inferred facts (INFERENCE_UNAVAILABLE). An export with includeInferred=true works.
+     */
+    409: ErrorResponse;
 };
 
 export type ExportWorldError = ExportWorldErrors[keyof ExportWorldErrors];

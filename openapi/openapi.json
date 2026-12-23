@@ -2593,6 +2593,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The database is older than inference and can't leave out inferred facts (INFERENCE_UNAVAILABLE). An export with includeInferred=true works.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
           }
         }
       }
