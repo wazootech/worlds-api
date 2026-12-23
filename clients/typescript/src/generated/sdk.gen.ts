@@ -2,7 +2,7 @@
 
 import { client } from './client.gen.ts';
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client/index.ts';
-import type { BackfillWorldInferenceData, BackfillWorldInferenceErrors, BackfillWorldInferenceResponses, ClearNamespaceWriteBudgetData, ClearNamespaceWriteBudgetErrors, ClearNamespaceWriteBudgetResponses, CreateApiKeyData, CreateApiKeyErrors, CreateApiKeyResponses, CreateWorldData, CreateWorldErrors, CreateWorldResponses, DeleteApiKeyData, DeleteApiKeyErrors, DeleteApiKeyResponses, DeleteEmbeddingProviderCredentialData, DeleteEmbeddingProviderCredentialErrors, DeleteEmbeddingProviderCredentialResponses, DeleteNamespaceWorldsData, DeleteNamespaceWorldsErrors, DeleteNamespaceWorldsResponses, DeleteWorldData, DeleteWorldErrors, DeleteWorldResponses, ExportWorldData, ExportWorldErrors, ExportWorldResponses, GetDatabaseSizeData, GetDatabaseSizeErrors, GetDatabaseSizeResponses, GetEmbeddingProviderCredentialData, GetEmbeddingProviderCredentialErrors, GetEmbeddingProviderCredentialResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetNamespaceStorageLimitData, GetNamespaceStorageLimitErrors, GetNamespaceStorageLimitResponses, GetNamespaceUsageData, GetNamespaceUsageErrors, GetNamespaceUsageResponses, GetNamespaceWriteBudgetData, GetNamespaceWriteBudgetErrors, GetNamespaceWriteBudgetResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetWorldData, GetWorldErrors, GetWorldResponses, GetWorldUsageData, GetWorldUsageErrors, GetWorldUsageResponses, ImportWorldData, ImportWorldErrors, ImportWorldResponses, ListApiKeysData, ListApiKeysErrors, ListApiKeysResponses, ListEmbeddingProvidersData, ListEmbeddingProvidersErrors, ListEmbeddingProvidersResponses, ListWorldsData, ListWorldsResponses, PurgeWorldsData, PurgeWorldsErrors, PurgeWorldsResponses, QueryWorldProvenanceData, QueryWorldProvenanceErrors, QueryWorldProvenanceResponses, ReindexWorldData, ReindexWorldErrors, ReindexWorldResponses, ResumeWorldData, ResumeWorldErrors, ResumeWorldResponses, SearchWorldData, SearchWorldErrors, SearchWorldResponses, SetEmbeddingProviderCredentialData, SetEmbeddingProviderCredentialErrors, SetEmbeddingProviderCredentialResponses, SetNamespaceStorageLimitData, SetNamespaceStorageLimitErrors, SetNamespaceStorageLimitResponses, SetNamespaceWriteBudgetData, SetNamespaceWriteBudgetErrors, SetNamespaceWriteBudgetResponses, SparqlNoWorldData, SparqlNoWorldErrors, SparqlWorldData, SparqlWorldErrors, SparqlWorldResponses, SuspendWorldData, SuspendWorldErrors, SuspendWorldResponses, UndeleteWorldData, UndeleteWorldErrors, UndeleteWorldResponses, UpdateWorldData, UpdateWorldErrors, UpdateWorldResponses } from './types.gen.ts';
+import type { ActivateConnectionData, ActivateConnectionErrors, ActivateConnectionResponses, BackfillWorldInferenceData, BackfillWorldInferenceErrors, BackfillWorldInferenceResponses, ClearNamespaceWriteBudgetData, ClearNamespaceWriteBudgetErrors, ClearNamespaceWriteBudgetResponses, CreateApiKeyData, CreateApiKeyErrors, CreateApiKeyResponses, CreateWorldData, CreateWorldErrors, CreateWorldResponses, DeleteApiKeyData, DeleteApiKeyErrors, DeleteApiKeyResponses, DeleteEmbeddingProviderCredentialData, DeleteEmbeddingProviderCredentialErrors, DeleteEmbeddingProviderCredentialResponses, DeleteNamespaceWorldsData, DeleteNamespaceWorldsErrors, DeleteNamespaceWorldsResponses, DeleteWorldData, DeleteWorldErrors, DeleteWorldResponses, ExportWorldData, ExportWorldErrors, ExportWorldResponses, GetConnectionData, GetConnectionErrors, GetConnectionResponses, GetDatabaseSizeData, GetDatabaseSizeErrors, GetDatabaseSizeResponses, GetEmbeddingProviderCredentialData, GetEmbeddingProviderCredentialErrors, GetEmbeddingProviderCredentialResponses, GetHealthData, GetHealthErrors, GetHealthResponses, GetNamespaceStorageLimitData, GetNamespaceStorageLimitErrors, GetNamespaceStorageLimitResponses, GetNamespaceUsageData, GetNamespaceUsageErrors, GetNamespaceUsageResponses, GetNamespaceWriteBudgetData, GetNamespaceWriteBudgetErrors, GetNamespaceWriteBudgetResponses, GetReadinessData, GetReadinessErrors, GetReadinessResponses, GetWorldData, GetWorldErrors, GetWorldResponses, GetWorldUsageData, GetWorldUsageErrors, GetWorldUsageResponses, ImportWorldData, ImportWorldErrors, ImportWorldResponses, ListApiKeysData, ListApiKeysErrors, ListApiKeysResponses, ListConnectionsData, ListConnectionsErrors, ListConnectionsResponses, ListEmbeddingProvidersData, ListEmbeddingProvidersErrors, ListEmbeddingProvidersResponses, ListWorldsData, ListWorldsResponses, PrepareConnectionData, PrepareConnectionErrors, PrepareConnectionResponses, PurgeWorldsData, PurgeWorldsErrors, PurgeWorldsResponses, QueryWorldProvenanceData, QueryWorldProvenanceErrors, QueryWorldProvenanceResponses, ReindexWorldData, ReindexWorldErrors, ReindexWorldResponses, RemoveConnectionData, RemoveConnectionErrors, RemoveConnectionResponses, ResumeWorldData, ResumeWorldErrors, ResumeWorldResponses, SearchWorldData, SearchWorldErrors, SearchWorldResponses, SetEmbeddingProviderCredentialData, SetEmbeddingProviderCredentialErrors, SetEmbeddingProviderCredentialResponses, SetNamespaceStorageLimitData, SetNamespaceStorageLimitErrors, SetNamespaceStorageLimitResponses, SetNamespaceWriteBudgetData, SetNamespaceWriteBudgetErrors, SetNamespaceWriteBudgetResponses, SparqlNoWorldData, SparqlNoWorldErrors, SparqlWorldData, SparqlWorldErrors, SparqlWorldResponses, StartEmptyConnectionData, StartEmptyConnectionErrors, StartEmptyConnectionResponses, SuspendWorldData, SuspendWorldErrors, SuspendWorldResponses, UndeleteWorldData, UndeleteWorldErrors, UndeleteWorldResponses, UpdateWorldData, UpdateWorldErrors, UpdateWorldResponses } from './types.gen.ts';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -347,6 +347,84 @@ export const getNamespaceStorageLimit = <ThrowOnError extends boolean = false>(o
 export const setNamespaceStorageLimit = <ThrowOnError extends boolean = false>(options: Options<SetNamespaceStorageLimitData, ThrowOnError>): RequestResult<SetNamespaceStorageLimitResponses, SetNamespaceStorageLimitErrors, ThrowOnError> => (options.client ?? client).put<SetNamespaceStorageLimitResponses, SetNamespaceStorageLimitErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/admin/namespaces/{namespace}/storage-limit',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * List connections
+ *
+ * Admin-only. Lists the Cloudflare accounts of a namespace, disconnected ones included, without contacting them.
+ */
+export const listConnections = <ThrowOnError extends boolean = false>(options: Options<ListConnectionsData, ThrowOnError>): RequestResult<ListConnectionsResponses, ListConnectionsErrors, ThrowOnError> => (options.client ?? client).get<ListConnectionsResponses, ListConnectionsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/namespaces/{namespace}/connections',
+    ...options
+});
+
+/**
+ * Prepare a connection
+ *
+ * Admin-only. Returns the names, public keys and file for the connector in a user's Cloudflare account. Asking again returns the same names and keys.
+ */
+export const prepareConnection = <ThrowOnError extends boolean = false>(options: Options<PrepareConnectionData, ThrowOnError>): RequestResult<PrepareConnectionResponses, PrepareConnectionErrors, ThrowOnError> => (options.client ?? client).post<PrepareConnectionResponses, PrepareConnectionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/namespaces/{namespace}/connections',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Disconnect an account
+ *
+ * Admin-only. Erases the keys and stops using the connection. Changes nothing in the user's Cloudflare account.
+ */
+export const removeConnection = <ThrowOnError extends boolean = false>(options: Options<RemoveConnectionData, ThrowOnError>): RequestResult<RemoveConnectionResponses, RemoveConnectionErrors, ThrowOnError> => (options.client ?? client).delete<RemoveConnectionResponses, RemoveConnectionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/namespaces/{namespace}/connections/{connection}',
+    ...options
+});
+
+/**
+ * Check a connection
+ *
+ * Admin-only. Returns one connection after asking its connector.
+ */
+export const getConnection = <ThrowOnError extends boolean = false>(options: Options<GetConnectionData, ThrowOnError>): RequestResult<GetConnectionResponses, GetConnectionErrors, ThrowOnError> => (options.client ?? client).get<GetConnectionResponses, GetConnectionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/namespaces/{namespace}/connections/{connection}',
+    ...options
+});
+
+/**
+ * Activate a connection
+ *
+ * Admin-only. Checks the uploaded connector and its database, and starts using it.
+ */
+export const activateConnection = <ThrowOnError extends boolean = false>(options: Options<ActivateConnectionData, ThrowOnError>): RequestResult<ActivateConnectionResponses, ActivateConnectionErrors, ThrowOnError> => (options.client ?? client).post<ActivateConnectionResponses, ActivateConnectionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/namespaces/{namespace}/connections/{connection}/activate',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Give up the worlds of a lost database
+ *
+ * Admin-only. Removes the records of a lost database's worlds, and uses a new database.
+ */
+export const startEmptyConnection = <ThrowOnError extends boolean = false>(options: Options<StartEmptyConnectionData, ThrowOnError>): RequestResult<StartEmptyConnectionResponses, StartEmptyConnectionErrors, ThrowOnError> => (options.client ?? client).post<StartEmptyConnectionResponses, StartEmptyConnectionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/admin/namespaces/{namespace}/connections/{connection}/start-empty',
     ...options,
     headers: {
         'Content-Type': 'application/json',

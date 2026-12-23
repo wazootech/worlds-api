@@ -33,6 +33,7 @@ export interface WorldRow {
   update_time: string;
   /** The connected database that holds its facts; null means ours. */
   database_id?: string | null;
+  storage_id?: string | null;
 }
 
 export function worldResource(

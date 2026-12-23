@@ -184,6 +184,10 @@
             ],
             "description": "Where the world's facts are stored: WAZOO in Wazoo's own database, or CLOUDFLARE in the Cloudflare account that its owner connected. Set when the world is created, and never changes."
           },
+          "storageId": {
+            "type": "string",
+            "description": "Internal. Only Wazoo's own server gets it, when it reads one world that is stored in a connected account."
+          },
           "createTime": {
             "type": "string",
             "description": "ISO 8601 timestamp when the world was created."
@@ -1352,6 +1356,317 @@
             "description": "Set totalBytes only if no total was ever chosen for the namespace. A chosen null counts, so it stays too."
           }
         }
+      },
+      "PreparedConnection": {
+        "type": "object",
+        "properties": {
+          "connection": {
+            "$ref": "#/components/schemas/Connection"
+          },
+          "name": {
+            "type": "string"
+          },
+          "workerName": {
+            "type": "string"
+          },
+          "keys": {
+            "type": "string",
+            "description": "The value of the Worker's variable KEYS."
+          },
+          "worker": {
+            "type": "object",
+            "properties": {
+              "file": {
+                "type": "string"
+              },
+              "content": {
+                "type": "string"
+              },
+              "sha256": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "compatibilityDate": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "file",
+              "content",
+              "sha256",
+              "version",
+              "compatibilityDate"
+            ]
+          }
+        },
+        "required": [
+          "connection",
+          "name",
+          "workerName",
+          "keys",
+          "worker"
+        ]
+      },
+      "Connection": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "prepared",
+              "active",
+              "blocked",
+              "disconnected"
+            ]
+          },
+          "cloudflareAccountId": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "version": {
+            "type": "string"
+          },
+          "latestVersion": {
+            "type": "string"
+          },
+          "vectors": {
+            "type": "boolean",
+            "description": "Whether a vector index is connected."
+          },
+          "worlds": {
+            "type": "integer",
+            "description": "Worlds that belong to it and are not deleted. The number for lostWorlds."
+          },
+          "storageId": {
+            "type": "string",
+            "description": "Names the storage that new worlds are created in, once it was activated. It changes only when the worlds in it are given up."
+          },
+          "deletedWorlds": {
+            "type": "integer",
+            "description": "Deleted worlds that belong to it, until they are purged."
+          },
+          "removedWorldIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Worlds that were given up, until an activation confirms that their records are removed."
+          },
+          "oldWorkers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Workers of earlier keys whose deletion was not confirmed. Each may still accept its key."
+          },
+          "createTime": {
+            "type": "string"
+          },
+          "activateTime": {
+            "type": "string"
+          },
+          "check": {
+            "$ref": "#/components/schemas/ConnectionCheck"
+          }
+        },
+        "required": [
+          "id",
+          "state",
+          "cloudflareAccountId",
+          "latestVersion",
+          "worlds",
+          "deletedWorlds",
+          "removedWorldIds",
+          "oldWorkers",
+          "createTime"
+        ]
+      },
+      "ConnectionCheck": {
+        "type": "object",
+        "properties": {
+          "ok": {
+            "type": "boolean"
+          },
+          "databaseBytes": {
+            "type": "integer"
+          },
+          "code": {
+            "type": "string",
+            "description": "Why the connector can't be used: a code that starts with DATABASE_, CONNECTOR_ or DAILY_."
+          },
+          "objects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "With DATABASE_CHANGED: what is in the database but not ours."
+          }
+        },
+        "required": [
+          "ok"
+        ]
+      },
+      "ConnectionErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "INVALID_ARGUMENT",
+                  "SERVICE_UNAVAILABLE",
+                  "CONNECTIONS_NOT_CONFIGURED",
+                  "NAMESPACE_DELETED",
+                  "CONNECTION_NOT_FOUND",
+                  "CONNECTION_EXISTS",
+                  "WORLDS_IN_OTHER_ACCOUNT",
+                  "INVALID_ADDRESS",
+                  "CONNECTOR_REFUSED",
+                  "CONNECTOR_UNSUPPORTED",
+                  "CONNECTOR_UNREACHABLE",
+                  "DAILY_LIMIT",
+                  "DATABASE_LOST",
+                  "DATABASE_MISMATCH",
+                  "DATABASE_NOT_LOST",
+                  "LOST_WORLDS_CHANGED"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "retryable"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
+      "PrepareConnectionRequest": {
+        "type": "object",
+        "properties": {
+          "cloudflareAccountId": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$"
+          },
+          "replaceKey": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        "required": [
+          "cloudflareAccountId"
+        ]
+      },
+      "ConnectionList": {
+        "type": "object",
+        "properties": {
+          "connections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Connection"
+            }
+          }
+        },
+        "required": [
+          "connections"
+        ]
+      },
+      "ConnectionResponse": {
+        "type": "object",
+        "properties": {
+          "connection": {
+            "$ref": "#/components/schemas/Connection"
+          }
+        },
+        "required": [
+          "connection"
+        ]
+      },
+      "ActivateConnectionRequest": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "https://wazoo-e05b1c2d3e4f5a6b.example.workers.dev"
+          },
+          "deletedWorkers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "maxItems": 100,
+            "default": [],
+            "description": "Names from oldWorkers that Cloudflare confirmed as deleted, or answered 404 for."
+          },
+          "removedWorldIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "maxItems": 10000,
+            "default": [],
+            "description": "IDs from removedWorldIds whose records you removed."
+          }
+        },
+        "required": [
+          "address"
+        ]
+      },
+      "StartedEmpty": {
+        "type": "object",
+        "properties": {
+          "connection": {
+            "$ref": "#/components/schemas/Connection"
+          },
+          "removedWorldIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "connection",
+          "removedWorldIds"
+        ]
+      },
+      "StartEmptyRequest": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "maxLength": 200,
+            "example": "https://wazoo-e05b1c2d3e4f5a6b.example.workers.dev"
+          },
+          "lostWorlds": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "address",
+          "lostWorlds"
+        ]
       },
       "DatabaseSize": {
         "type": "object",
@@ -3708,6 +4023,546 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/namespaces/{namespace}/connections": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "operationId": "prepareConnection",
+        "summary": "Prepare a connection",
+        "description": "Admin-only. Returns the names, public keys and file for the connector in a user's Cloudflare account. Asking again returns the same names and keys.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "required": true,
+            "name": "namespace",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrepareConnectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What to upload",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PreparedConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request or the address is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Another Cloudflare account is connected, or holds worlds.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The namespace was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No secret is configured to protect connection keys.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "operationId": "listConnections",
+        "summary": "List connections",
+        "description": "Admin-only. Lists the Cloudflare accounts of a namespace, disconnected ones included, without contacting them.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "required": true,
+            "name": "namespace",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The connections",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionList"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/namespaces/{namespace}/connections/{connection}": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "operationId": "getConnection",
+        "summary": "Check a connection",
+        "description": "Admin-only. Returns one connection after asking its connector.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "required": true,
+            "name": "namespace",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "connection",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The namespace has no such connection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "operationId": "removeConnection",
+        "summary": "Disconnect an account",
+        "description": "Admin-only. Erases the keys and stops using the connection. Changes nothing in the user's Cloudflare account.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "required": true,
+            "name": "namespace",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "connection",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The namespace has no such connection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/namespaces/{namespace}/connections/{connection}/activate": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "operationId": "activateConnection",
+        "summary": "Activate a connection",
+        "description": "Admin-only. Checks the uploaded connector and its database, and starts using it.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "required": true,
+            "name": "namespace",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "connection",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ActivateConnectionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The connection",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request or the address is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The namespace has no such connection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The database is lost, or belongs to another connection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The namespace was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The connector did not answer, refused, or is over a limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No secret is configured to protect connection keys.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/namespaces/{namespace}/connections/{connection}/start-empty": {
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "operationId": "startEmptyConnection",
+        "summary": "Give up the worlds of a lost database",
+        "description": "Admin-only. Removes the records of a lost database's worlds, and uses a new database.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "required": true,
+            "name": "namespace",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "required": true,
+            "name": "connection",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartEmptyRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The connection and the removed worlds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StartedEmpty"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request or the address is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The namespace has no such connection.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The database isn't lost, or the number of worlds changed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "The namespace was deleted.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "The connector did not answer, refused, or is over a limit.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "No secret is configured to protect connection keys.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionErrorResponse"
                 }
               }
             }

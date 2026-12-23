@@ -105,6 +105,10 @@ export type WorldResource = {
      */
     storageLocation: 'WAZOO' | 'CLOUDFLARE';
     /**
+     * Internal. Only Wazoo's own server gets it, when it reads one world that is stored in a connected account.
+     */
+    storageId?: string;
+    /**
      * ISO 8601 timestamp when the world was created.
      */
     createTime: string;
@@ -733,6 +737,115 @@ export type SetNamespaceStorageLimitRequest = {
      * Set totalBytes only if no total was ever chosen for the namespace. A chosen null counts, so it stays too.
      */
     keepTotal?: boolean;
+};
+
+export type PreparedConnection = {
+    connection: Connection;
+    name: string;
+    workerName: string;
+    /**
+     * The value of the Worker's variable KEYS.
+     */
+    keys: string;
+    worker: {
+        file: string;
+        content: string;
+        sha256: string;
+        version: string;
+        compatibilityDate: string;
+    };
+};
+
+export type Connection = {
+    id: string;
+    state: 'prepared' | 'active' | 'blocked' | 'disconnected';
+    cloudflareAccountId: string;
+    address?: string;
+    version?: string;
+    latestVersion: string;
+    /**
+     * Whether a vector index is connected.
+     */
+    vectors?: boolean;
+    /**
+     * Worlds that belong to it and are not deleted. The number for lostWorlds.
+     */
+    worlds: number;
+    /**
+     * Names the storage that new worlds are created in, once it was activated. It changes only when the worlds in it are given up.
+     */
+    storageId?: string;
+    /**
+     * Deleted worlds that belong to it, until they are purged.
+     */
+    deletedWorlds: number;
+    /**
+     * Worlds that were given up, until an activation confirms that their records are removed.
+     */
+    removedWorldIds: Array<string>;
+    /**
+     * Workers of earlier keys whose deletion was not confirmed. Each may still accept its key.
+     */
+    oldWorkers: Array<string>;
+    createTime: string;
+    activateTime?: string;
+    check?: ConnectionCheck;
+};
+
+export type ConnectionCheck = {
+    ok: boolean;
+    databaseBytes?: number;
+    /**
+     * Why the connector can't be used: a code that starts with DATABASE_, CONNECTOR_ or DAILY_.
+     */
+    code?: string;
+    /**
+     * With DATABASE_CHANGED: what is in the database but not ours.
+     */
+    objects?: Array<string>;
+};
+
+export type ConnectionErrorResponse = {
+    error: {
+        code: 'INVALID_ARGUMENT' | 'SERVICE_UNAVAILABLE' | 'CONNECTIONS_NOT_CONFIGURED' | 'NAMESPACE_DELETED' | 'CONNECTION_NOT_FOUND' | 'CONNECTION_EXISTS' | 'WORLDS_IN_OTHER_ACCOUNT' | 'INVALID_ADDRESS' | 'CONNECTOR_REFUSED' | 'CONNECTOR_UNSUPPORTED' | 'CONNECTOR_UNREACHABLE' | 'DAILY_LIMIT' | 'DATABASE_LOST' | 'DATABASE_MISMATCH' | 'DATABASE_NOT_LOST' | 'LOST_WORLDS_CHANGED';
+        message: string;
+        retryable: boolean;
+    };
+};
+
+export type PrepareConnectionRequest = {
+    cloudflareAccountId: string;
+    replaceKey?: boolean;
+};
+
+export type ConnectionList = {
+    connections: Array<Connection>;
+};
+
+export type ConnectionResponse = {
+    connection: Connection;
+};
+
+export type ActivateConnectionRequest = {
+    address: string;
+    /**
+     * Names from oldWorkers that Cloudflare confirmed as deleted, or answered 404 for.
+     */
+    deletedWorkers?: Array<string>;
+    /**
+     * IDs from removedWorldIds whose records you removed.
+     */
+    removedWorldIds?: Array<string>;
+};
+
+export type StartedEmpty = {
+    connection: Connection;
+    removedWorldIds: Array<string>;
+};
+
+export type StartEmptyRequest = {
+    address: string;
+    lostWorlds: number;
 };
 
 export type DatabaseSize = {
@@ -1837,6 +1950,244 @@ export type SetNamespaceStorageLimitResponses = {
 };
 
 export type SetNamespaceStorageLimitResponse = SetNamespaceStorageLimitResponses[keyof SetNamespaceStorageLimitResponses];
+
+export type ListConnectionsData = {
+    body?: never;
+    path: {
+        namespace: string;
+    };
+    query?: never;
+    url: '/admin/namespaces/{namespace}/connections';
+};
+
+export type ListConnectionsErrors = {
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+};
+
+export type ListConnectionsError = ListConnectionsErrors[keyof ListConnectionsErrors];
+
+export type ListConnectionsResponses = {
+    /**
+     * The connections
+     */
+    200: ConnectionList;
+};
+
+export type ListConnectionsResponse = ListConnectionsResponses[keyof ListConnectionsResponses];
+
+export type PrepareConnectionData = {
+    body: PrepareConnectionRequest;
+    path: {
+        namespace: string;
+    };
+    query?: never;
+    url: '/admin/namespaces/{namespace}/connections';
+};
+
+export type PrepareConnectionErrors = {
+    /**
+     * The request or the address is not valid.
+     */
+    400: ConnectionErrorResponse;
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+    /**
+     * Another Cloudflare account is connected, or holds worlds.
+     */
+    409: ConnectionErrorResponse;
+    /**
+     * The namespace was deleted.
+     */
+    410: ConnectionErrorResponse;
+    /**
+     * No secret is configured to protect connection keys.
+     */
+    503: ConnectionErrorResponse;
+};
+
+export type PrepareConnectionError = PrepareConnectionErrors[keyof PrepareConnectionErrors];
+
+export type PrepareConnectionResponses = {
+    /**
+     * What to upload
+     */
+    200: PreparedConnection;
+};
+
+export type PrepareConnectionResponse = PrepareConnectionResponses[keyof PrepareConnectionResponses];
+
+export type RemoveConnectionData = {
+    body?: never;
+    path: {
+        namespace: string;
+        connection: string;
+    };
+    query?: never;
+    url: '/admin/namespaces/{namespace}/connections/{connection}';
+};
+
+export type RemoveConnectionErrors = {
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+    /**
+     * The namespace has no such connection.
+     */
+    404: ConnectionErrorResponse;
+};
+
+export type RemoveConnectionError = RemoveConnectionErrors[keyof RemoveConnectionErrors];
+
+export type RemoveConnectionResponses = {
+    /**
+     * The connection
+     */
+    200: ConnectionResponse;
+};
+
+export type RemoveConnectionResponse = RemoveConnectionResponses[keyof RemoveConnectionResponses];
+
+export type GetConnectionData = {
+    body?: never;
+    path: {
+        namespace: string;
+        connection: string;
+    };
+    query?: never;
+    url: '/admin/namespaces/{namespace}/connections/{connection}';
+};
+
+export type GetConnectionErrors = {
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+    /**
+     * The namespace has no such connection.
+     */
+    404: ConnectionErrorResponse;
+};
+
+export type GetConnectionError = GetConnectionErrors[keyof GetConnectionErrors];
+
+export type GetConnectionResponses = {
+    /**
+     * The connection
+     */
+    200: ConnectionResponse;
+};
+
+export type GetConnectionResponse = GetConnectionResponses[keyof GetConnectionResponses];
+
+export type ActivateConnectionData = {
+    body: ActivateConnectionRequest;
+    path: {
+        namespace: string;
+        connection: string;
+    };
+    query?: never;
+    url: '/admin/namespaces/{namespace}/connections/{connection}/activate';
+};
+
+export type ActivateConnectionErrors = {
+    /**
+     * The request or the address is not valid.
+     */
+    400: ConnectionErrorResponse;
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+    /**
+     * The namespace has no such connection.
+     */
+    404: ConnectionErrorResponse;
+    /**
+     * The database is lost, or belongs to another connection.
+     */
+    409: ConnectionErrorResponse;
+    /**
+     * The namespace was deleted.
+     */
+    410: ConnectionErrorResponse;
+    /**
+     * The connector did not answer, refused, or is over a limit.
+     */
+    502: ConnectionErrorResponse;
+    /**
+     * No secret is configured to protect connection keys.
+     */
+    503: ConnectionErrorResponse;
+};
+
+export type ActivateConnectionError = ActivateConnectionErrors[keyof ActivateConnectionErrors];
+
+export type ActivateConnectionResponses = {
+    /**
+     * The connection
+     */
+    200: ConnectionResponse;
+};
+
+export type ActivateConnectionResponse = ActivateConnectionResponses[keyof ActivateConnectionResponses];
+
+export type StartEmptyConnectionData = {
+    body: StartEmptyRequest;
+    path: {
+        namespace: string;
+        connection: string;
+    };
+    query?: never;
+    url: '/admin/namespaces/{namespace}/connections/{connection}/start-empty';
+};
+
+export type StartEmptyConnectionErrors = {
+    /**
+     * The request or the address is not valid.
+     */
+    400: ConnectionErrorResponse;
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+    /**
+     * The namespace has no such connection.
+     */
+    404: ConnectionErrorResponse;
+    /**
+     * The database isn't lost, or the number of worlds changed.
+     */
+    409: ConnectionErrorResponse;
+    /**
+     * The namespace was deleted.
+     */
+    410: ConnectionErrorResponse;
+    /**
+     * The connector did not answer, refused, or is over a limit.
+     */
+    502: ConnectionErrorResponse;
+    /**
+     * No secret is configured to protect connection keys.
+     */
+    503: ConnectionErrorResponse;
+};
+
+export type StartEmptyConnectionError = StartEmptyConnectionErrors[keyof StartEmptyConnectionErrors];
+
+export type StartEmptyConnectionResponses = {
+    /**
+     * The connection and the removed worlds
+     */
+    200: StartedEmpty;
+};
+
+export type StartEmptyConnectionResponse = StartEmptyConnectionResponses[keyof StartEmptyConnectionResponses];
 
 export type GetDatabaseSizeData = {
     body?: never;
