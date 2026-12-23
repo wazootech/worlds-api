@@ -59,6 +59,13 @@ const BODIES: Record<string, unknown> = {
   "POST /worlds/:worldId/provenance": { subject: "urn:a" },
 };
 
+/** Routes for the admin key only: the owner uses the platform for these. */
+const PLATFORM_ROUTES = [
+  "POST /worlds/:worldId/undelete",
+  "POST /worlds/:worldId/suspend",
+  "POST /worlds/:worldId/resume",
+];
+
 const worldRow = {
   stamp: "preview-version",
   world_id: worldRef.worldId,
@@ -133,8 +140,12 @@ describe("world route isolation", () => {
           failures.push(`${op.method} ${op.path}: ${name} got ${res.status}`);
         }
       }
+      vi.mocked(execute).mockClear();
       const own = await call(OWNER, op);
-      if ([400, 401, 403, 404].includes(own.status)) {
+      const wrong = PLATFORM_ROUTES.includes(`${op.method} ${op.path}`)
+        ? own.status !== 403 || vi.mocked(execute).mock.calls.length > 0
+        : [400, 401, 403, 404].includes(own.status);
+      if (wrong) {
         failures.push(`${op.method} ${op.path}: the owner got ${own.status}`);
       }
     }
