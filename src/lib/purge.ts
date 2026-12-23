@@ -88,12 +88,12 @@ export async function runPurgeSweep(
         console.warn(`purge continues next sweep for ${row.world_id}`);
         continue;
       }
-      await execute(
+      const { rowsAffected } = await execute(
         db,
-        `UPDATE worlds SET purge_status = 'purged', purged_at = ?, ${ERASE_NAME} WHERE world_id = ?`,
+        `UPDATE worlds SET purge_status = 'purged', purged_at = ?, ${ERASE_NAME} WHERE world_id = ? AND state = 'deleted'`,
         [now(), row.world_id],
       );
-      purged++;
+      purged += rowsAffected;
     } catch (err) {
       failed++;
       if (databaseId && databaseUnavailable(err)) unreachable.add(databaseId);

@@ -79,6 +79,19 @@ export function registerUndeleteWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       });
     }
 
+    const account = await queryOne(
+      db,
+      "SELECT 1 FROM deleted_namespaces WHERE namespace = ?",
+      [row.namespace],
+    );
+    if (account) {
+      return respondError(c, {
+        code: "WORLD_RESTORE_BLOCKED",
+        message:
+          "The account of this world was deleted, so it cannot be restored",
+      });
+    }
+
     // An account may not have living worlds in two Cloudflare accounts: each would
     // stop it from connecting the other.
     const restored = await queryOne<WorldRow>(

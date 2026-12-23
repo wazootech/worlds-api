@@ -60,6 +60,22 @@ describe("the purge", () => {
     });
   });
 
+  it("leaves a world alone that was restored at the last moment", async () => {
+    const env = makeEnv();
+    name(WORLD_A);
+    remove(WORLD_A, "2000-01-01T00:00:00.000Z");
+    // The last step before the world is marked purged.
+    run(`CREATE TRIGGER restore AFTER DELETE ON world_embedding_state BEGIN
+      UPDATE worlds SET state = 'active', purge_status = 'none'; END`);
+    run(`INSERT OR REPLACE INTO world_embedding_state (world_id, state, model, update_time)
+      VALUES ('${WORLD_A}', 'ready', 'm', '')`);
+    expect(await runPurgeSweep(env)).toEqual({ purged: 0, failed: 0 });
+    expect(names()).toEqual({ [WORLD_A]: NAME });
+    expect(read("SELECT purge_status FROM worlds")).toEqual([
+      { purge_status: "none" },
+    ]);
+  });
+
   it("leaves worlds alone that were purged before", async () => {
     const env = makeEnv();
     name(WORLD_A);
@@ -68,6 +84,27 @@ describe("the purge", () => {
     expect(await runPurgeSweep(env)).toEqual({ purged: 0, failed: 0 });
     expect(names()).toEqual({ [WORLD_A]: NAME });
   });
+});
+
+it("nobody can restore a world of a deleted account", async () => {
+  const env = makeEnv();
+  await addWorld(OTHER, "ns-2");
+  remove(OTHER, "2099-01-01T00:00:00.000Z");
+  const post = (path: string) =>
+    http(env, "admin-key", path, { method: "POST" });
+  expect((await post("/admin/namespaces/ns-1/delete")).status).toBe(200);
+  const refused = await post(`/worlds/${WORLD_A}/undelete`);
+  expect(refused.status).toBe(409);
+  expect(await refused.json()).toMatchObject({
+    error: {
+      code: "WORLD_RESTORE_BLOCKED",
+      message: expect.stringContaining("account of this world was deleted"),
+    },
+  });
+  expect(
+    read(`SELECT state FROM worlds WHERE world_id = '${WORLD_A}'`),
+  ).toEqual([{ state: "deleted" }]);
+  expect((await post(`/worlds/${OTHER}/undelete`)).status).toBe(200);
 });
 
 it("a deleted account loses its names and its provider key's traces at once", async () => {

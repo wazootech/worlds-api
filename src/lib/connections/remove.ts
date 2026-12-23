@@ -39,7 +39,7 @@ export async function removeConnection(
  * Without the keys, nobody can purge the worlds in the user's account. Their
  * facts belong to the user, and what we know about them is purged now.
  *
- * Nobody can restore a world of the account. So the names of its worlds and API
+ * From now on, nobody can restore a world of the account. So the names of its worlds and API
  * keys, and what we show of its provider keys, go now, not after 30 days.
  */
 export async function forgetNamespace(
