@@ -1,6 +1,7 @@
 import { sha256Hex } from "@/lib/crypto";
 import { EMBEDDING_DIMENSIONS } from "./catalog";
 import type { EmbeddingServiceLike } from "./service";
+import { statementComments } from "./statement-comments";
 
 /**
  * A vector in an N-Quads file is a comment line after the fact it belongs to:
@@ -22,9 +23,7 @@ export function vectorLine(model: string, textHash: string, hex: string) {
   return `${VECTOR_LINE}${model} ${EMBEDDING_DIMENSIONS} ${textHash} ${vector}\n`;
 }
 
-// Only \n ends a line. With the m flag, ^ also matches after U+2028 and U+2029,
-// which a fact can hold as they are.
-const ANY_VERSION = /(?:^|\n)(#wazoo-vector-[^\n]*)/g;
+const ANY_VERSION = "#wazoo-vector-";
 const LINE =
   /^#wazoo-vector-1 (\S{1,200}) (\d{1,6}) ([0-9a-f]{64}) ([A-Za-z0-9+/]+={0,2})\r?$/;
 /** Models return vectors of length 1. Far from it, a score is no number. */
@@ -42,7 +41,8 @@ export function readVectorLines(
   model: string,
 ): Map<string, number[]> {
   const vectors = new Map<string, number[]>();
-  for (const [, line = ""] of data.matchAll(ANY_VERSION)) {
+  for (const line of statementComments(data)) {
+    if (!line.startsWith(ANY_VERSION)) continue;
     const [, from, size, textHash, base64] = LINE.exec(line) ?? [];
     if (!from || !textHash || !base64) {
       throw new VectorsError("A vector line can't be read.");
