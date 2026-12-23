@@ -95,12 +95,14 @@ body with its checksum.
 
 - The public keys are in the variable `KEYS`: `{ "k1": "<32 bytes, base64url>" }`.
   An ID is 1 to 32 letters, digits, `-` or `_`, and is never used again.
-- Whoever creates the pair, only `worlds-api` stores the private key, encrypted
-  as [#192](https://github.com/wazootech/worlds-api/issues/192) decides.
+- **`worlds-api` creates the pair and keeps the private key**, encrypted as
+  [#192](https://github.com/wazootech/worlds-api/issues/192) decides.
+  `wazoo-api` only ever sees the public one.
 - **To replace a key:** deploy the connector with the old and the new public key,
   switch `worlds-api` to the new one, check the status with it, then deploy with
   the new one only. The connection works at every step.
-- This needs the user's Cloudflare sign-in, as any update does.
+- **This needs a new Cloudflare sign-in from the user**, as any update does,
+  because we keep no lasting access (decided 2026-12-23).
 - The user can end our access at once, by deleting the connector.
 
 ### What a leaked key gives
@@ -138,9 +140,9 @@ A transfer ID has the form of a request ID. Numbers start at 0.
 1. Send each piece, in any order and up to six at a time. A piece is text that
    the connector doesn't read: normally a JSON list of rows, about 250 KB.
 1. Commit with one `/v1/write` that has
-   `"transfer": { "id": "...", "pieces": 8 }`. Its statements copy the rows:
-   `INSERT INTO quads (...) SELECT value->>0, ... FROM wazoo_pieces,
-json_each(body) WHERE transfer = ? AND number = ?`.
+   `"transfer": { "id": "...", "pieces": 8 }`. Its statements copy the rows with
+   `INSERT INTO quads (...) SELECT value->>0, ... FROM wazoo_pieces, json_each(body)`
+   and `WHERE transfer = ? AND number = ?`.
 
 - **Everything or nothing:** when any piece is missing, the commit fails with
   `TRANSFER_INCOMPLETE` and changes nothing. When it succeeds, the same batch
@@ -191,6 +193,7 @@ for the status of each connection daily.
 | `CHECKSUM_MISMATCH`   | 422  | The body was changed on the way                                      |
 | `DATABASE_ERROR`      | 500  | D1's own message, which the engine reads                             |
 | `VECTOR_ERROR`        | 500  | Vectorize's own message                                              |
+| `INTERNAL`            | 500  | Anything else, without details                                       |
 | `NO_VECTOR_INDEX`     | 501  | No index is connected                                                |
 
 An answer from Cloudflare itself says nothing about whether a write happened.
@@ -221,6 +224,12 @@ on our own account. **They still need checking on a real Workers Free account.**
 - Addresses contain only IDs. Cloudflare's own request logs show the address and
   headers, never the body. Setup turns these logs off.
 
+## The file
+
+`worlds-api` embeds the built connector and hands it to `wazoo-api`, with its
+version and hash, through the [setup API](connector-setup-api.md). It is not
+published anywhere, so the driver and the file always come from one deployment.
+
 ## What setup must do
 
 - Create a new database, and an index if the user allows it: 1,536 dimensions,
@@ -236,7 +245,8 @@ on our own account. **They still need checking on a real Workers Free account.**
 
 The user controls the connector, so its answers are not trusted.
 
-- Send only to an `https://` address on `workers.dev`, and follow no redirects.
+- Send only to the address that passed
+  [activation](connector-setup-api.md#activate), and follow no redirects.
 - Send a `User-Agent` with our name. `workers.dev` refuses some default ones.
 - Stop reading an answer that is larger than expected, and set a time limit.
 - Send statements that can write only to `/v1/write`. `/v1/read` doesn't check

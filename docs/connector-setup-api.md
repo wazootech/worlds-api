@@ -1,0 +1,128 @@
+# Connector setup API
+
+How `wazoo-api` ([#247](https://github.com/wazootech/wazoo-api/issues/247))
+connects a user's Cloudflare account. `worlds-api` creates the keys, supplies the
+connector's file and checks the result. `wazoo-api` does everything that needs
+the user's Cloudflare sign-in. The connector itself is described in the
+[connector protocol](connector-protocol.md).
+
+All endpoints need the admin key, and are under
+`/admin/namespaces/{namespace}/connections`. Errors have the usual
+[form](errors.md).
+
+| Endpoint              | What it does                                    |
+| --------------------- | ----------------------------------------------- |
+| `POST /`              | Prepare a connection, an update or a new key    |
+| `POST /{id}/activate` | Check the uploaded connector and start using it |
+| `GET /`               | List the connections, without contacting them   |
+| `GET /{id}`           | One connection, after asking its connector      |
+| `DELETE /{id}`        | Forget its keys and stop using it               |
+
+## The connection
+
+```json
+{
+  "id": "con_4f0c...",
+  "state": "active",
+  "cloudflareAccountId": "...",
+  "address": "https://wazoo-7c1e....example.workers.dev",
+  "version": "0.1.0",
+  "latestVersion": "0.2.0",
+  "vectors": true,
+  "createTime": "...",
+  "activateTime": "...",
+  "check": { "ok": true, "databaseBytes": 40960 }
+}
+```
+
+- `state` is `prepared`, `active` or `disconnected`.
+- `address`, `version`, `vectors` and `activateTime` are missing until the first
+  activation. Compare `version` with `latestVersion` to offer an update.
+- Only `GET /{id}` and activation have `check`. When the connector can't be
+  used, it is `{ "ok": false, "code": "..." }` with a code from the list below,
+  and the request still returns 200.
+- **No answer ever has a private key.**
+
+A namespace has one connection per Cloudflare account, and at most one that isn't
+`disconnected`. Worlds belong to a connection, never to the namespace's newest
+one.
+
+## Prepare
+
+`POST /` with `{ "cloudflareAccountId": "...", "replaceKey": false }`
+
+```json
+{
+  "connection": { "id": "con_4f0c...", "state": "prepared" },
+  "name": "wazoo-7c1e...",
+  "keys": "{\"k1\":\"...\"}",
+  "worker": {
+    "file": "connector.js",
+    "content": "...",
+    "sha256": "...",
+    "version": "0.1.0",
+    "compatibilityDate": "2026-07-18"
+  }
+}
+```
+
+- Use `name` for the Worker, the database and the index. It is random but never
+  changes, so a setup that failed halfway finds what it already made.
+- Upload `content` as it is, with `keys` as the variable `KEYS`. `sha256` is of
+  its bytes in UTF-8.
+- **Preparing again is safe.** The same Cloudflare account returns the same
+  connection, name and keys, with the newest file. An active connection stays
+  active, so this is also how an update starts.
+- `replaceKey: true` adds one new key next to the current one. Asking again
+  returns that same new key until it is activated.
+- After a disconnect, the same Cloudflare account gets its old connection back
+  with a new key. Another account gets a new one, without the old worlds.
+- `409 CONNECTION_EXISTS` when another Cloudflare account is still connected.
+
+## Activate
+
+`POST /{id}/activate` with `{ "address": "https://..." }`
+
+1. **The address** must be `https://<worker>.<subdomain>.workers.dev` and nothing
+   more: no port, path, query, user name or other host. Redirects are never
+   followed, here or later.
+1. **The connector** must answer a status request signed with the newest key, and
+   speak a protocol version that we know.
+1. **The database** must be ours. The first activation writes the connection's ID
+   into it. A later one must find the same ID there.
+
+When all three pass, the connection is `active`, uses the newest key, and the
+private half of the old key is erased. Otherwise nothing changes, and a
+connection that was active keeps working as before.
+
+It returns `{ "connection": {...}, "keys": "..." }`. After a key replacement,
+`keys` has only the new key: upload the Worker once more with it, using the same
+sign-in. If that fails, the old public key stays there, but nobody has its
+private half.
+
+Activating again with the same address is safe. Right after an upload, an address
+can take a moment to work, so retry `CONNECTOR_UNREACHABLE` for up to a minute.
+
+| Code                    | HTTP | Meaning                                                     |
+| ----------------------- | ---- | ----------------------------------------------------------- |
+| `INVALID_ADDRESS`       | 400  | Not a `workers.dev` address as described above              |
+| `CONNECTION_NOT_FOUND`  | 404  | Not a connection of this namespace                          |
+| `DATABASE_MISMATCH`     | 409  | The database belongs to another connection, or is a new one |
+| `CONNECTOR_REFUSED`     | 502  | It answered, but doesn't accept our key                     |
+| `CONNECTOR_UNSUPPORTED` | 502  | It speaks another protocol version                          |
+| `CONNECTOR_UNREACHABLE` | 502  | No answer, a redirect, or not a connector                   |
+
+## Remove
+
+`DELETE /{id}` erases both halves of the keys and sets `disconnected`. It works
+without the connector, changes nothing in the user's account, and is safe to
+repeat. It returns the connection, so that `wazoo-api` can say what is left there.
+
+`POST /admin/namespaces/{namespace}/delete`, which deletes an account, also
+erases its connections.
+
+## Open question
+
+When the user deletes the database themselves and connects again, activation
+returns `DATABASE_MISMATCH`, so that their worlds don't look empty. How they then
+give up those worlds is still to be decided.
