@@ -12,6 +12,7 @@ const STATUS = {
   VECTOR_ERROR: 500,
   INTERNAL: 500,
   NO_VECTOR_INDEX: 501,
+  UNKNOWN: 503,
 } as const;
 
 /** ConnectorError is a failure that the caller is told about by its code. */
@@ -38,6 +39,11 @@ export function errorResponse(error: unknown): Response {
     { error: { code, message, ...details } },
     { status: STATUS[code] },
   );
+}
+
+/** unknownResult answers when a write may or may not have happened. */
+export function unknownResult(): ConnectorError {
+  return new ConnectorError("UNKNOWN", "Ask again with the same request ID");
 }
 
 /** messageOf reads the text of an error from D1 or Vectorize. */

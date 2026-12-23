@@ -1,4 +1,4 @@
-import { ConnectorError } from "./errors";
+import { ConnectorError, unknownResult } from "./errors";
 import { prepareAll, resultsOf, sqlOf } from "./statements";
 import { cleanUp, runBatch } from "./tables";
 import { oldestId, REQUEST_LIFE } from "./timed-id";
@@ -43,7 +43,8 @@ function claim(db: D1Database, requestId: string): D1PreparedStatement {
 
 /**
  * explain looks up why a write failed, because a statement of the caller could
- * imitate D1's message about `claim`.
+ * imitate D1's message about `claim`. When the look fails too, nobody knows
+ * whether the write was done, whatever the first error said.
  */
 async function explain(
   db: D1Database,
@@ -57,7 +58,9 @@ async function explain(
            ?1 < ${oldestId(REQUEST_LIFE)} AS expired`,
       )
       .bind(requestId),
-  ]);
+  ]).catch(() => {
+    throw unknownResult();
+  });
   const [found] = results as Array<{ applied: number; expired: number }>;
   if (found.applied) {
     return new ConnectorError("ALREADY_APPLIED", "This write was done before");
