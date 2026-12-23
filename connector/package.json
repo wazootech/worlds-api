@@ -1,0 +1,8 @@
+{
+  "name": "@wazootech/worlds-connector",
+  "version": "0.1.0",
+  "description": "The Worker that connects a user's own Cloudflare D1 and Vectorize to Wazoo",
+  "type": "module",
+  "license": "MIT",
+  "private": true
+}
