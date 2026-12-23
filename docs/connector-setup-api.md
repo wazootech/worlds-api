@@ -41,9 +41,10 @@ All endpoints need the admin key, and are under
 - `state` is `prepared`, `active`, `blocked` or `disconnected`. While it is
   `blocked`, the database holds something that isn't ours, and no world in it is
   read or written.
-- `oldWorkers` names the Workers of replaced keys that still answer. **Each one
-  still accepts its old key**, so show the replacement as unfinished until the
-  list is empty.
+- `oldWorkers` names the Workers of replaced keys whose deletion `wazoo-api` hasn't
+  [confirmed](#activate). **Each one may still accept its old key**, so show the
+  replacement as unfinished until the list is empty. A Worker that doesn't answer
+  stays listed: it may only be over its daily limit.
 - `address`, `version`, `vectors` and `activateTime` are missing until the first
   activation. Compare `version` with `latestVersion` to offer an update.
 - `worlds` is the number of worlds that belong to it, in every state.
@@ -90,8 +91,8 @@ one.
   too when the address leaked, because strangers can then use up the account's
   daily requests.
 - After a disconnect, the same Cloudflare account gets its old connection back
-  with a new key and `workerName`. The Worker from before is in `oldWorkers` after
-  the activation, if it still answers.
+  with a new key and `workerName`. The Worker from before is in `oldWorkers` until
+  its deletion is confirmed.
 - With another Cloudflare account, it returns `409 CONNECTION_EXISTS` while the
   earlier connection isn't `disconnected`. Remove that one first, also when it
   was only prepared.
@@ -117,11 +118,10 @@ When all three pass, the connection uses the newest key, and the private half of
 the old key is erased. Otherwise nothing changes, and a connection that was active
 keeps working as before.
 
-Then `worlds-api` compares the database with what our setup creates: tables and
-indexes by name, columns by table, triggers and views by their whole definition.
-With anything else in it, the connection becomes `blocked` instead of `active`,
-with `check.code` `DATABASE_CHANGED` and the names in `check.objects`. The user
-removes them, or restores the database with D1 Time Travel, and activates again.
+Then `worlds-api` [compares the database](#what-may-be-in-the-database) with what our
+setup creates. With anything else in it, the connection becomes `blocked` instead of
+`active`, with `check.code` `DATABASE_CHANGED` and the names in `check.objects`. The
+user removes them, or restores the database with D1 Time Travel, and activates again.
 
 **The limits of a check:** 10 seconds in all, 16 KB of answer, and no redirects. An
 answer must be JSON and have the connector's header. `GET /{id}` keeps to the same
@@ -133,9 +133,14 @@ It returns `{ "connection": {...} }`. **To finish a key replacement:**
    setup tagged with this connection's ID. When that fails, the
    old key still works, for anyone who has it. Say so, and offer a retry, which
    needs a new sign-in.
-1. Activate again, without a sign-in. `worlds-api` asks each old address whether a
-   connector still answers, and compares the database once more, because the old
-   key could still change it until then.
+1. Activate again, without a sign-in, with
+   `{ "address": "https://...", "deletedWorkers": ["wazoo-..."] }`. `worlds-api`
+   removes those names from `oldWorkers`, and compares the database once more, because
+   the old key could still change it until then.
+
+**`deletedWorkers` has only names that Cloudflare confirmed as deleted, or answered
+404 for.** Unknown names are ignored. `worlds-api` never removes a name by itself. So a
+Worker that the user deleted by hand stays listed until the next sign-in.
 
 Activating again with the same address is safe. Right after an upload, an address
 can take a moment to work, so retry `CONNECTOR_UNREACHABLE` for up to a minute.
@@ -153,6 +158,37 @@ can take a moment to work, so retry `CONNECTOR_UNREACHABLE` for up to a minute.
 
 `check.code` in `GET /{id}` can be any code that starts with `DATABASE_`,
 `CONNECTOR_` or `DAILY_`. `DATABASE_CHANGED` appears only there.
+
+### What may be in the database
+
+The check compares **the whole definition** of every table, index, trigger and view, as
+`sqlite_master` has it. Names alone are not enough: a table with
+`ON CONFLICT IGNORE` or an extra `CHECK` has the same columns, and loses writes without
+an error. Only spaces, letter case outside quotes, quotes around names and
+`IF NOT EXISTS` are ignored.
+
+These objects are allowed, each with the definition that our code gives it:
+
+| Object                                                                         | From                           |
+| ------------------------------------------------------------------------------ | ------------------------------ |
+| `quads`, `chunks`, `provenance`, `world_versions` and their indexes            | The engine                     |
+| `chunks_fts` and the triggers `chunks_ai` and `chunks_ad`                      | The engine                     |
+| `worlds_data_plane_schema`, `worlds_data_plane_setup`                          | The engine                     |
+| `idx_chunks_world_quad`                                                        | `worlds-api`, for its deletion |
+| `wazoo_pieces`, `wazoo_requests`                                               | The connector                  |
+| `wazoo_connection`, with the connection's ID                                   | Activation                     |
+| `chunks_fts_data`, `chunks_fts_idx`, `chunks_fts_docsize`, `chunks_fts_config` | SQLite, for `chunks_fts`       |
+| Names that start with `sqlite_` or `_cf_`                                      | SQLite and D1                  |
+
+- SQLite reserves `sqlite_`, and D1 refuses to create `_cf_` tables, so nobody can hide
+  something under those names.
+- **Older versions of ours** may differ in two ways: the order of a table's columns, and
+  a missing `NOT NULL`. Both are allowed, but nothing else, such as another default,
+  conflict rule, key or check.
+- **The list comes from the code**, not from this table: from the statements that the
+  engine, `worlds-api` and the connector really run. So an object of a later version is
+  allowed as soon as that version is deployed. A test runs our whole setup and expects
+  that nothing is reported.
 
 ## Remove
 

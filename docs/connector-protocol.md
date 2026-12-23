@@ -87,6 +87,8 @@ slowly.
   same batch. A repeated ID changes nothing and returns `ALREADY_APPLIED`.
 - **So a write without an answer can be sent again**, with the same ID and body,
   while the ID is valid. `ALREADY_APPLIED` then means that it had worked.
+- **After `UNKNOWN` or no answer, ask again with the same ID.** A new ID could do the
+  write twice.
 - Repeat it for less than 5 minutes. A later `REQUEST_EXPIRED` doesn't say
   whether the first one had worked.
 - Later writes delete IDs that are over 6 minutes old. **The statement that stores
@@ -101,9 +103,9 @@ slowly.
 
 - The public keys are in the variable `KEYS`: `{ "k1": "<32 bytes, base64url>" }`.
   An ID is 1 to 32 letters, digits, `-` or `_`, and is never used again.
-- **`worlds-api` creates the pair and keeps the private key**, encrypted as
-  [#192](https://github.com/wazootech/worlds-api/issues/192) decides.
-  `wazoo-api` only ever sees the public one.
+- **`worlds-api` creates the pair and keeps the private key**, encrypted with a key
+  derived from the secret that also protects embedding keys (`EMBEDDING_KEK_V<n>`).
+  The two uses can't open each other's keys. `wazoo-api` only ever sees the public one.
 - **To replace a key:** deploy a second connector for the same database, with a new
   random name and only the new key. Switch `worlds-api` to it, then delete the old
   one. The connection works at every step.
@@ -208,6 +210,7 @@ for the status of each connection daily.
 | `TOO_LARGE`           | 413  | The body is over the limit                                           |
 | `CHECKSUM_MISMATCH`   | 422  | The body was changed on the way                                      |
 | `DATABASE_ERROR`      | 500  | D1 refused a statement. See below                                    |
+| `UNKNOWN`             | 503  | D1 gave no clear answer: a write may have happened. See below        |
 | `VECTOR_ERROR`        | 500  | Vectorize refused, with its error number if it gave one              |
 | `INTERNAL`            | 500  | Anything else, without details                                       |
 | `NO_VECTOR_INDEX`     | 501  | No index is connected                                                |
@@ -222,8 +225,12 @@ After a failed write, the connector looks in its tables to tell `ALREADY_APPLIED
 `REQUEST_EXPIRED` and `TRANSFER_INCOMPLETE` apart. It doesn't use D1's message for
 that, because a statement could imitate it.
 
-An answer from Cloudflare itself says nothing about whether a write happened.
-Send it again with the same request ID.
+**`DATABASE_ERROR` is certain: nothing was written.** It is only for an error that
+SQLite itself reported. After any other, such as a lost connection to D1, or when that
+look fails too, the answer is `UNKNOWN`.
+
+An answer from Cloudflare itself says nothing about whether a write happened
+either. Send it again with the same request ID.
 
 ## Limits
 
