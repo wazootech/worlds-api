@@ -1,6 +1,7 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { vectorsBadRequest } from "@/lib/embeddings/vectors-unusable";
 import {
+  ErrorResponseSchema,
   ExportQuadsResponseSchema,
   exportQuery,
   worldIdParam,
@@ -34,5 +35,10 @@ export const exportRoute = createRoute({
       },
     },
     ...vectorsBadRequest,
+    409: {
+      description:
+        "The database is older than inference and can't leave out inferred facts (INFERENCE_UNAVAILABLE). An export with includeInferred=true works.",
+      content: { "application/json": { schema: ErrorResponseSchema } },
+    },
   },
 });

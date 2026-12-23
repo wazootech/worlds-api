@@ -17,10 +17,11 @@ import {
   type ExportFormat,
 } from "./constants";
 import { streamedBody, wholeBody } from "./export-body";
-import { namedGraphIn, readExportPage } from "./export-page";
+import { type ExportPage, namedGraphIn, readExportPage } from "./export-page";
 import { exportRoute } from "./export-route";
 import { textStream } from "./export-stream";
 import { factsWithVectors, vectorsMissing } from "./export-vectors";
+import { lacksDerivedColumn, statedFactsUnknown } from "./stated-facts";
 
 export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
   app.openapi(exportRoute, async (c) => {
@@ -95,13 +96,19 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
     if (missing) {
       return respondError(c, vectorsUnusable(missing));
     }
-    const page = await readExportPage(db, {
-      worldId,
-      format: fmt as ExportFormat,
-      offset,
-      limit,
-      statedOnly: query.includeInferred !== "true",
-    });
+    let page: ExportPage;
+    try {
+      page = await readExportPage(db, {
+        worldId,
+        format: fmt as ExportFormat,
+        offset,
+        limit,
+        statedOnly: query.includeInferred !== "true",
+      });
+    } catch (error) {
+      if (!lacksDerivedColumn(error)) throw error;
+      return respondError(c, statedFactsUnknown);
+    }
     if (fmt === "application/n-triples") {
       // Leaving out the graph names would merge the graphs without a word.
       const graph = await namedGraphIn(db, page);

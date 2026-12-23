@@ -128,3 +128,16 @@ it("leaves inferred facts out of every page and of the count", async () => {
   expect(new Set(lines).size).toBe(6);
   expect(lines.filter((line) => /type> <.*\/D>/.test(line))).toEqual([]);
 });
+
+it("says so when the database can't tell which facts are inferred", async () => {
+  await load(WORLD_A, "<urn:a> <urn:p> <urn:b> .", "text/turtle");
+  const before = await exported("application/n-quads");
+  db.raw.exec("ALTER TABLE quads DROP COLUMN derived");
+  const res = await http(makeEnv(), "w-token", `/worlds/${WORLD_A}/export`);
+  expect(res.status).toBe(409);
+  const { error } = await readJson<ErrorBody>(res);
+  expect(error.code).toBe("INFERENCE_UNAVAILABLE");
+  expect(error.message).toContain("includeInferred=true");
+  const all = await exported("application/n-quads", "&includeInferred=true");
+  expect(all).toBe(before);
+});
