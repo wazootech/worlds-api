@@ -17,9 +17,17 @@ useUsageDb();
 
 const DAY = "2026-12-04";
 
-/** The database with its own `batch`; the engine's reads don't batch. */
+/** The database with its own `batch`, except for the one that sets it up. */
 const envWithBatch = (batch: (statements: any[]) => Promise<unknown>) =>
-  envOf({ DB: { ...db, batch } });
+  envOf({
+    DB: {
+      ...db,
+      batch: (statements: any[]) =>
+        statements[0].__sql.startsWith("CREATE TABLE")
+          ? db.batch(statements)
+          : batch(statements),
+    },
+  });
 
 /** One counted read. */
 const count = (env = envOf(), ctx = executionCtx().ctx) =>

@@ -1,6 +1,7 @@
 import js from "@eslint/js";
 import globals from "globals";
 import tseslint from "typescript-eslint";
+import factsDatabase from "./eslint-rules/facts-database.mjs";
 
 export default tseslint.config(
   {
@@ -47,6 +48,13 @@ export default tseslint.config(
         },
       ],
     },
+  },
+  {
+    files: ["src/**/*.ts"],
+    // The storage limit measures our own database, and only that.
+    ignores: ["src/lib/world-storage/**"],
+    plugins: { worlds: { rules: { "facts-database": factsDatabase } } },
+    rules: { "worlds/facts-database": "error" },
   },
   {
     // Tests still hold ~68 `any`s (mostly parsed response bodies and mock

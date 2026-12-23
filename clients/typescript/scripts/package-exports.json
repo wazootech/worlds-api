@@ -250,6 +250,7 @@
     "UsageCounts",
     "VectorCleanupReport",
     "VectorSyncReport",
+    "VectorsErrorResponse",
     "WorldResource",
     "WorldUsage"
   ]

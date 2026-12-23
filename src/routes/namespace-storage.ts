@@ -4,7 +4,7 @@ import { authorize, forbidden } from "@/lib/auth";
 import { respond } from "@/lib/respond";
 import {
   describeStorageLimit,
-  setNamespaceStorageLimit,
+  setNamespaceStorageLimits,
 } from "@/lib/world-storage/namespace-limit";
 import {
   getStorageLimitRoute,
@@ -30,11 +30,7 @@ export function registerNamespaceStorageRoutes(
     const auth = await authorize(c.req.raw, env);
     if (!auth.admin) return forbidden("Admin key required");
     const namespace = c.req.param("namespace");
-    await setNamespaceStorageLimit(
-      env,
-      namespace,
-      c.req.valid("json").worldBytes,
-    );
+    await setNamespaceStorageLimits(env, namespace, c.req.valid("json"));
     return respond(c, await describeStorageLimit(env, namespace));
   });
 }

@@ -87,6 +87,18 @@ Cloudflare dashboard (Settings, Builds). Builds for other branches are off.
 To redeploy the current `main`, retry its latest build on the Worker's
 Deployments page.
 
+**Before you deploy or roll back to an older commit**, run this on the
+production database:
+
+```sql
+SELECT COUNT(*) FROM worlds WHERE database_id IS NOT NULL;
+```
+
+If it is not 0, #350 is the oldest release that is safe. Older ones look for
+every world in our own database, so a world in a user's Cloudflare account would
+look empty, and new facts would be written to the wrong place. To undo an older
+change, revert it on `main`.
+
 A deploy ships code, not secrets: the deployed Worker's copy is owned
 continuously by the Infisical Cloudflare Workers Secret Sync.
 

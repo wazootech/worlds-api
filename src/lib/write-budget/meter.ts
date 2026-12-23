@@ -13,16 +13,30 @@ function rowsWritten(result: unknown): number {
 /**
  * meterDatabase wraps the D1 binding the data plane uses and adds up the
  * `meta.rows_written` of everything it executes (index writes included) under
- * the namespace. flushWriteUsage stores the totals.
+ * the namespace. flushWriteUsage stores the totals. Without a namespace it
+ * counts nothing: the rows are not in our database. onError sees each failure.
  */
 export function meterDatabase(
   db: D1Database,
-  namespace: string,
+  namespace: string | null,
   guard?: Statement,
+  onError?: (error: unknown) => void,
 ): D1DatabaseLike {
   const add = (rows: number) => {
-    if (rows > 0 && budgetActive.get(namespace) !== false) {
+    if (
+      namespace !== null &&
+      rows > 0 &&
+      budgetActive.get(namespace) !== false
+    ) {
       addPending(namespace, rows);
+    }
+  };
+  const watched = async <T>(run: () => Promise<T>): Promise<T> => {
+    try {
+      return await run();
+    } catch (error) {
+      onError?.(error);
+      throw error;
     }
   };
   const real = new WeakMap<object, Statement>();
@@ -30,12 +44,12 @@ export function meterDatabase(
     const wrapped = {
       bind: (...values: unknown[]) => wrap(statement.bind(...values)),
       all: async () => {
-        const result = await statement.all();
+        const result = await watched(() => statement.all());
         add(rowsWritten(result));
         return result;
       },
       run: async () => {
-        const result = await statement.run();
+        const result = await watched(() => statement.run());
         add(rowsWritten(result));
         return result;
       },
@@ -52,7 +66,7 @@ export function meterDatabase(
     batch: async (statements: Statement[]) => {
       const batch = statements.map((s) => real.get(s as object) ?? s);
       if (guard) batch.unshift(guard);
-      const results = await db.batch(batch);
+      const results = await watched(() => db.batch(batch));
       if (guard) results.shift();
       for (const result of results) add(rowsWritten(result));
       return results;

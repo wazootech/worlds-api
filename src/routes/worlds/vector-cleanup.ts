@@ -7,19 +7,26 @@ import {
   mergeCleanupReports,
 } from "@/lib/embeddings/vectors";
 
-/** Cleans the vectors of every world in a namespace. Never throws. */
+/**
+ * Cleans the vectors of every world of a namespace in our shared index. Never
+ * throws. Those in a connected account are the user's own.
+ */
 export async function cleanupNamespaceVectors(env: Env, namespace: string) {
-  if (!env.VECTORIZE_INDEX) return undefined;
-  let report = emptyCleanupReport(true);
+  let report = emptyCleanupReport(Boolean(env.VECTORIZE_INDEX));
+  if (!report.enabled) return undefined;
   let worlds = 0;
   try {
     const rows = await query<{ world_id: string }>(
       getDb(env),
-      "SELECT world_id FROM worlds WHERE namespace = ?",
+      "SELECT world_id FROM worlds WHERE namespace = ? AND database_id IS NULL",
       [namespace],
     );
     for (const row of rows ?? []) {
-      const one = await cleanupWorldVectors(env, row.world_id, "all");
+      const one = await cleanupWorldVectors(
+        env,
+        { worldId: row.world_id },
+        "all",
+      );
       report = mergeCleanupReports(report, one);
       if (one.attempted > 0) worlds++;
     }

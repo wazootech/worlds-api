@@ -31,6 +31,9 @@ export const ErrorResponseSchema = z
   })
   .openapi("ErrorResponse");
 
+/** Where a world can be stored. */
+export const STORAGE_LOCATIONS = ["WAZOO", "CLOUDFLARE"] as const;
+
 export const InferenceSettingSchema = z
   .object({
     enabled: z.boolean().openapi({
@@ -102,6 +105,10 @@ export const WorldResourceSchema = z
     shacl: z.boolean().openapi({
       description:
         "Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://wazoo.dev/ns/worlds#shapes. On by default, and without effect while the world has no shapes.",
+    }),
+    storageLocation: z.enum(STORAGE_LOCATIONS).openapi({
+      description:
+        "Where the world's facts are stored: WAZOO in Wazoo's own database, or CLOUDFLARE in the Cloudflare account that its owner connected. Set when the world is created, and never changes.",
     }),
     createTime: z.string().openapi({
       description: "ISO 8601 timestamp when the world was created.",
@@ -350,11 +357,15 @@ export const ImportRequestSchema = z
     }),
     contentType: z.string().optional().default("text/turtle").openapi({
       description:
-        "MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (an array of quad rows, or the object a JSON export returns), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle. A blank node label means one node within a request and never joins nodes of two requests, so import the pages of one export together.",
+        "MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (an array of quad rows, or the object a JSON export returns), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle. A blank node label means one node within a request and never joins nodes of two requests, unless both name the same document.",
     }),
     source: z.string().min(1).max(200).optional().openapi({
       description:
         "Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, and ignored otherwise.",
+    }),
+    document: z.string().min(1).max(200).optional().openapi({
+      description:
+        "A name you choose for a document that is too large for one request. Send its parts with the same name, and a blank node label means the same node in all of them. Use a new name for each document. Only for application/n-quads and application/n-triples, where every blank node has a label.",
     }),
   })
   .openapi("ImportRequest");
@@ -597,6 +608,22 @@ export const exportQuery = z.object({
       param: { name: "offset", in: "query" },
       description:
         "Pagination offset (a non-negative integer). Use the X-Next-Offset header, or nextOffset in JSON bodies, from the previous response.",
+    }),
+  vectors: z
+    .enum(["true", "false"])
+    .optional()
+    .openapi({
+      param: { name: "vectors", in: "query" },
+      description:
+        "Whether to export the vectors that semantic search uses. Defaults to false. Only for application/n-quads, where each fact with text is followed by comment lines: #wazoo-vector-1, the model, the vector's size, the SHA-256 of the text, and the vector as base64 of little-endian 32-bit floats. A vector takes about 8 KB. The world must be ready for semantic search.",
+    }),
+  includeInferred: z
+    .enum(["true", "false"])
+    .optional()
+    .openapi({
+      param: { name: "includeInferred", in: "query" },
+      description:
+        "Whether to export the facts that the world inferred. Defaults to true. An import stores every fact it gets as a stated one, so use false for an export that you import into another world, and let that world infer them again.",
     }),
 });
 

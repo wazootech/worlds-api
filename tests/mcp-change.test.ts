@@ -63,7 +63,7 @@ it("rolls back a late write in the same D1 batch", async () => {
   await call({ change: fact, revision });
   await expect(
     makeEnv().DB.batch([
-      commitGuard(makeEnv(), WORLD_A, revision),
+      commitGuard(makeEnv(), { worldId: WORLD_A }, revision),
       makeEnv().DB.prepare("DELETE FROM worlds"),
     ]),
   ).rejects.toThrow();
