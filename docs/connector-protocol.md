@@ -5,11 +5,11 @@ data between `worlds-api` and that account's D1 database and Vectorize index
 ([#334](https://github.com/wazootech/worlds-api/issues/334), part of
 [#331](https://github.com/wazootech/worlds-api/issues/331)).
 
-| Part | Where | What it does |
-| --- | --- | --- |
-| Connector | The user's account | Checks the signature, runs what it is sent |
-| Driver | `worlds-api` | Signs requests, writes all SQL, splits and joins large transfers |
-| Setup | `wazoo-api` ([#247](https://github.com/wazootech/wazoo-api/issues/247)) | Creates, updates and removes the connector |
+| Part      | Where                                                                   | What it does                                                     |
+| --------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| Connector | The user's account                                                      | Checks the signature, runs what it is sent                       |
+| Driver    | `worlds-api`                                                            | Signs requests, writes all SQL, splits and joins large transfers |
+| Setup     | `wazoo-api` ([#247](https://github.com/wazootech/wazoo-api/issues/247)) | Creates, updates and removes the connector                       |
 
 **The connector knows no Wazoo SQL, only its own two tables.** An update of the
 connector needs the user to sign in to Cloudflare again, so everything that may
@@ -20,16 +20,16 @@ change is in the driver.
 HTTPS to the connector's own address. Bodies and answers are JSON in UTF-8,
 except where text is named. Every endpoint needs a signature.
 
-| Endpoint | Body | Answer |
-| --- | --- | --- |
-| `GET /v1/status` | - | `{ protocol, version, vectors, databaseBytes }` |
-| `POST /v1/read` | `{ statements, text? }` | `{ results }`, or text |
-| `POST /v1/write` | `{ statements, transfer? }` | `{ results }` |
-| `PUT /v1/transfers/{transfer}/{number}` | Text | `{ stored: true }` |
-| `POST /v1/vectors/query` | `{ vector, options }` | `{ matches, count }` |
-| `POST /v1/vectors/get` | `{ ids }` | `{ vectors }` |
-| `POST /v1/vectors/upsert` | `{ vectors }` | `{ mutationId }` |
-| `POST /v1/vectors/delete` | `{ ids }` | `{ mutationId }` |
+| Endpoint                                | Body                        | Answer                                          |
+| --------------------------------------- | --------------------------- | ----------------------------------------------- |
+| `GET /v1/status`                        | -                           | `{ protocol, version, vectors, databaseBytes }` |
+| `POST /v1/read`                         | `{ statements, text? }`     | `{ results }`, or text                          |
+| `POST /v1/write`                        | `{ statements, transfer? }` | `{ results }`                                   |
+| `PUT /v1/transfers/{transfer}/{number}` | Text                        | `{ stored: true }`                              |
+| `POST /v1/vectors/query`                | `{ vector, options }`       | `{ matches, count }`                            |
+| `POST /v1/vectors/get`                  | `{ ids }`                   | `{ vectors }`                                   |
+| `POST /v1/vectors/upsert`               | `{ vectors }`               | `{ mutationId }`                                |
+| `POST /v1/vectors/delete`               | `{ ids }`                   | `{ mutationId }`                                |
 
 - `statements` is `[{ "sql": "...", "args": [...] }]`. They run as one D1
   batch: all or none, and all see the database at one moment.
@@ -50,12 +50,12 @@ Each connection has its own Ed25519 key pair. Our side keeps the private key.
 **The connector has only the public key, so nothing in the user's account can
 sign a request.**
 
-| Header | Value |
-| --- | --- |
-| `X-Wazoo-Key` | The key's ID |
-| `X-Wazoo-Request` | The request ID: time in milliseconds (13 digits), `-`, 32 random hex digits |
-| `X-Wazoo-Body` | SHA-256 of the body's bytes, in lowercase hex. An empty body has one too |
-| `X-Wazoo-Signature` | Signature of the text below, in base64url without padding |
+| Header              | Value                                                                       |
+| ------------------- | --------------------------------------------------------------------------- |
+| `X-Wazoo-Key`       | The key's ID                                                                |
+| `X-Wazoo-Request`   | The request ID: time in milliseconds (13 digits), `-`, 32 random hex digits |
+| `X-Wazoo-Body`      | SHA-256 of the body's bytes, in lowercase hex. An empty body has one too    |
+| `X-Wazoo-Signature` | Signature of the text below, in base64url without padding                   |
 
 The signed text is these seven lines, joined by `\n`, without one at the end:
 
@@ -140,7 +140,7 @@ A transfer ID has the form of a request ID. Numbers start at 0.
 1. Commit with one `/v1/write` that has
    `"transfer": { "id": "...", "pieces": 8 }`. Its statements copy the rows:
    `INSERT INTO quads (...) SELECT value->>0, ... FROM wazoo_pieces,
-   json_each(body) WHERE transfer = ? AND number = ?`.
+json_each(body) WHERE transfer = ? AND number = ?`.
 
 - **Everything or nothing:** when any piece is missing, the commit fails with
   `TRANSFER_INCOMPLETE` and changes nothing. When it succeeds, the same batch
@@ -178,35 +178,35 @@ for the status of each connection daily.
 
 `{ "error": { "code": "...", "message": "..." } }`
 
-| Code | HTTP | Meaning for the driver |
-| --- | --- | --- |
-| `INVALID_REQUEST` | 400 | A mistake in the driver |
-| `UNAUTHORIZED` | 401 | Missing or wrong signature, or unknown key |
-| `REQUEST_EXPIRED` | 401 | The request ID's time is too far off. `now` has the connector's time |
-| `NOT_FOUND` | 404 | No such endpoint, or a text read without a row |
-| `ALREADY_APPLIED` | 409 | This write was done before |
-| `TRANSFER_INCOMPLETE` | 409 | Pieces are missing or expired |
-| `PIECE_CONFLICT` | 409 | Another body has this number |
-| `TOO_LARGE` | 413 | The body is over the limit |
-| `CHECKSUM_MISMATCH` | 422 | The body was changed on the way |
-| `DATABASE_ERROR` | 500 | D1's own message, which the engine reads |
-| `VECTOR_ERROR` | 500 | Vectorize's own message |
-| `NO_VECTOR_INDEX` | 501 | No index is connected |
+| Code                  | HTTP | Meaning for the driver                                               |
+| --------------------- | ---- | -------------------------------------------------------------------- |
+| `INVALID_REQUEST`     | 400  | A mistake in the driver                                              |
+| `UNAUTHORIZED`        | 401  | Missing or wrong signature, or unknown key                           |
+| `REQUEST_EXPIRED`     | 401  | The request ID's time is too far off. `now` has the connector's time |
+| `NOT_FOUND`           | 404  | No such endpoint, or a text read without a row                       |
+| `ALREADY_APPLIED`     | 409  | This write was done before                                           |
+| `TRANSFER_INCOMPLETE` | 409  | Pieces are missing or expired                                        |
+| `PIECE_CONFLICT`      | 409  | Another body has this number                                         |
+| `TOO_LARGE`           | 413  | The body is over the limit                                           |
+| `CHECKSUM_MISMATCH`   | 422  | The body was changed on the way                                      |
+| `DATABASE_ERROR`      | 500  | D1's own message, which the engine reads                             |
+| `VECTOR_ERROR`        | 500  | Vectorize's own message                                              |
+| `NO_VECTOR_INDEX`     | 501  | No index is connected                                                |
 
 An answer from Cloudflare itself says nothing about whether a write happened.
 Send it again with the same request ID.
 
 ## Limits
 
-| What | Limit | Reason |
-| --- | --- | --- |
-| Request body | 1,000,000 bytes | A piece is one D1 row, at most 2 MB |
-| Piece | About 250 KB | 1-3 ms of CPU |
-| Text answer | About 500 KB, never over 2 MB | 2-3 ms of CPU; D1's longest text |
-| JSON answer | About 100 KB (estimated) | The connector converts these itself |
-| Statements in a batch | About 100 (estimated) | 201 took 2-4 ms of CPU |
-| Parameters per statement | 100 | D1 |
-| Vectors read by ID | 20 | Vectorize |
+| What                     | Limit                         | Reason                              |
+| ------------------------ | ----------------------------- | ----------------------------------- |
+| Request body             | 1,000,000 bytes               | A piece is one D1 row, at most 2 MB |
+| Piece                    | About 250 KB                  | 1-3 ms of CPU                       |
+| Text answer              | About 500 KB, never over 2 MB | 2-3 ms of CPU; D1's longest text    |
+| JSON answer              | About 100 KB (estimated)      | The connector converts these itself |
+| Statements in a batch    | About 100 (estimated)         | 201 took 2-4 ms of CPU              |
+| Parameters per statement | 100                           | D1                                  |
+| Vectors read by ID       | 20                            | Vectorize                           |
 
 The first is checked. The driver keeps to the others, so that a request fits
 in the 10 ms of CPU of Workers Free. The CPU times are from
