@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { vectorsBadRequest } from "@/lib/embeddings/vectors-unusable";
 import {
-  ErrorResponseSchema,
   ExportQuadsResponseSchema,
   exportQuery,
   worldIdParam,
@@ -33,13 +33,6 @@ export const exportRoute = createRoute({
         "application/ld+json": { schema: z.any() },
       },
     },
-    400: {
-      description: "Bad request",
-      content: {
-        "application/json": {
-          schema: ErrorResponseSchema,
-        },
-      },
-    },
+    ...vectorsBadRequest,
   },
 });

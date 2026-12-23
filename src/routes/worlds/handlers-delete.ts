@@ -3,6 +3,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "@/env";
 import { execute, getDb, now, queryOne } from "@/lib/db";
 import { authorize, SCOPE_DATA_WRITE } from "@/lib/auth";
+import { raiseVersion } from "@/lib/fact-store/raise-version";
 import { clearSdkCacheForWorld } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
 import { deleteRoute, undeleteRoute } from "./routes-lifecycle";
@@ -42,6 +43,7 @@ export function registerDeleteWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       "UPDATE worlds SET state = 'deleted', delete_time = ?, expire_time = ?, purge_status = 'pending', update_time = ? WHERE world_id = ?",
       [ts, expireTs, ts, worldId],
     );
+    await raiseVersion(env, row);
     clearSdkCacheForWorld(worldId);
     return c.body(null, 204);
   });

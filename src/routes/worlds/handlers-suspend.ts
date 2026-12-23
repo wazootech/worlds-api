@@ -3,6 +3,7 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "@/env";
 import { execute, getDb, now, queryOne } from "@/lib/db";
 import { authorize } from "@/lib/auth";
+import { raiseVersion } from "@/lib/fact-store/raise-version";
 import { clearSdkCacheForWorld } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
 import { resumeRoute, suspendRoute } from "./routes-suspend";
@@ -37,6 +38,7 @@ export function registerSuspendWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       "SELECT * FROM worlds WHERE world_id = ?",
       [worldId],
     );
+    await raiseVersion(env, row);
     clearSdkCacheForWorld(worldId);
     return respond(c, await loadWorldResource(env, suspended!));
   });

@@ -1,6 +1,7 @@
 import { z } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { respondError } from "@/lib/error-response";
+import { findCause } from "@/lib/find-cause";
 import { ErrorRetryableSchema } from "@/lib/schemas";
 import type { Added } from "./size";
 
@@ -17,16 +18,6 @@ export class PlannedWrite extends Error {
   constructor(readonly plan: Added) {
     super("The write takes more than one batch.");
     this.name = "PlannedWrite";
-  }
-}
-
-/** Finds an error of a class in `error` or its causes. The engine may wrap it. */
-function findCause<T extends Error>(
-  error: unknown,
-  type: abstract new (...args: never[]) => T,
-): T | undefined {
-  for (let cause = error; cause instanceof Error; cause = cause.cause) {
-    if (cause instanceof type) return cause;
   }
 }
 

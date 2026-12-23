@@ -101,6 +101,10 @@ export type WorldResource = {
      */
     shacl: boolean;
     /**
+     * Where the world's facts are stored: WAZOO in Wazoo's own database, or CLOUDFLARE in the Cloudflare account that its owner connected. Set when the world is created, and never changes.
+     */
+    storageLocation: 'WAZOO' | 'CLOUDFLARE';
+    /**
      * ISO 8601 timestamp when the world was created.
      */
     createTime: string;
@@ -320,13 +324,17 @@ export type ImportRequest = {
      */
     data: string;
     /**
-     * MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (an array of quad rows, or the object a JSON export returns), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle. A blank node label means one node within a request and never joins nodes of two requests, so import the pages of one export together.
+     * MIME type of the import payload. Supported values: text/turtle, application/trig, application/n-triples, application/n-quads, text/n3, application/json (an array of quad rows, or the object a JSON export returns), text/plain or application/x-ndjson (text chunks). Defaults to text/turtle. A blank node label means one node within a request and never joins nodes of two requests, unless both name the same document.
      */
     contentType?: string;
     /**
      * Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, and ignored otherwise.
      */
     source?: string;
+    /**
+     * A name you choose for a document that is too large for one request. Send its parts with the same name, and a blank node label means the same node in all of them. Use a new name for each document. Only for application/n-quads and application/n-triples, where every blank node has a label.
+     */
+    document?: string;
 };
 
 export type ExportQuadsResponse = {
@@ -357,6 +365,27 @@ export type Quad = {
      * Named graph URI, or a blank node written as `_:label`. Null when the quad belongs to the default graph.
      */
     graph?: string;
+};
+
+export type VectorsErrorResponse = ErrorResponse & {
+    error?: {
+        /**
+         * Machine-readable error code.
+         */
+        code: 'CONCURRENT_WRITES' | 'EMBEDDING_BUDGET_EXCEEDED' | 'EMBEDDING_CREDENTIAL_REQUIRED' | 'EMBEDDING_FAILED' | 'EMBEDDINGS_NOT_CONFIGURED' | 'FORBIDDEN' | 'INFERENCE_NOT_ENABLED' | 'INFERENCE_SIZE_GUARD' | 'INFERENCE_UNAVAILABLE' | 'INTERNAL' | 'INVALID_ARGUMENT' | 'INVALID_SHAPES' | 'NOT_FOUND' | 'PAYLOAD_TOO_LARGE' | 'PROVENANCE_NOT_ENABLED' | 'QUERY_TIMEOUT' | 'QUERY_TOO_LARGE' | 'RATE_LIMITED' | 'SERVER_BUSY' | 'SERVICE_UNAVAILABLE' | 'SHACL_LIMIT_EXCEEDED' | 'SHACL_VIOLATION' | 'UNAUTHORIZED' | 'UNSUPPORTED_CONTENT_TYPE' | 'UNSUPPORTED_FORMAT' | 'UNSUPPORTED_QUERY_KIND' | 'WORLD_RESTORE_BLOCKED' | 'WRITE_BUDGET_EXCEEDED';
+        /**
+         * Human-readable error message describing what went wrong.
+         */
+        message: string;
+        /**
+         * Whether resending this request with bounded backoff may succeed. Honor Retry-After when present.
+         */
+        retryable?: boolean;
+        /**
+         * Set when the vectors can't be used: the world to export has none that are complete and current, or those to import are damaged, missing, or from another model than the world's.
+         */
+        reason?: 'VECTORS_UNUSABLE';
+    };
 };
 
 export type SearchResponse = {
@@ -1274,15 +1303,23 @@ export type ExportWorldData = {
          * Pagination offset (a non-negative integer). Use the X-Next-Offset header, or nextOffset in JSON bodies, from the previous response.
          */
         offset?: string;
+        /**
+         * Whether to export the vectors that semantic search uses. Defaults to false. Only for application/n-quads, where each fact with text is followed by comment lines: #wazoo-vector-1, the model, the vector's size, the SHA-256 of the text, and the vector as base64 of little-endian 32-bit floats. A vector takes about 8 KB. The world must be ready for semantic search.
+         */
+        vectors?: 'true' | 'false';
+        /**
+         * Whether to export the facts that the world inferred. Defaults to true. An import stores every fact it gets as a stated one, so use false for an export that you import into another world, and let that world infer them again.
+         */
+        includeInferred?: 'true' | 'false';
     };
     url: '/worlds/{worldId}/export';
 };
 
 export type ExportWorldErrors = {
     /**
-     * Bad request
+     * Bad request. With the reason VECTORS_UNUSABLE, only the vectors are the problem: move the facts without them.
      */
-    400: ErrorResponse;
+    400: VectorsErrorResponse;
 };
 
 export type ExportWorldError = ExportWorldErrors[keyof ExportWorldErrors];

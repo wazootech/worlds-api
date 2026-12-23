@@ -3,17 +3,11 @@ import {
   quadsToJsonLdGraphs,
   serializeQuadsToJsonLd,
 } from "@/lib/export-serializers";
+import type { FactsDatabase } from "@/lib/fact-store";
 import { serializeRdf, toJsonRow, toTextLine } from "./export-formats";
 import type { ExportPage } from "./export-page";
 import { type QuadRange, readQuads } from "./export-rows";
-
-type D1Database = import("@cloudflare/workers-types").D1Database;
-
-/**
- * The last line of an export that could not be read to its end. It is an error
- * in every format that has a syntax, so a parser refuses the file.
- */
-export const INCOMPLETE = "\n!export incomplete: the rest could not be read\n";
+import { textStream } from "./export-stream";
 
 /** Reads a page in parts: all of its quads, or those of one kind of graph. */
 type ReadParts = (graphs?: QuadRange["graphs"]) => AsyncGenerator<Quad[]>;
@@ -32,14 +26,9 @@ export function wholeBody({ format, first, nextOffset }: ExportPage): string {
   }
 }
 
-/**
- * streamedBody is the body of a longer page. It reads the next part when the
- * client has taken the one before. When a read fails, the status is long sent
- * and the runtime may end the body as if it were whole, so the body itself says
- * that it is not.
- */
+/** streamedBody is the body of a longer page. */
 export function streamedBody(
-  db: D1Database,
+  db: FactsDatabase,
   page: ExportPage,
   onExported: (quads: number) => void,
 ): ReadableStream<Uint8Array> {
@@ -49,34 +38,12 @@ export function streamedBody(
       yield quads;
     }
   });
-  const encoder = new TextEncoder();
-  let failure: { error: unknown } | undefined;
-  return new ReadableStream<Uint8Array>(
-    {
-      async pull(controller) {
-        if (failure) return controller.error(failure.error);
-        try {
-          const { done, value } = await texts.next();
-          if (done) controller.close();
-          else controller.enqueue(encoder.encode(value));
-        } catch (error) {
-          console.error("export stopped before its end", error);
-          // An error now would drop the line, so it follows with the next pull.
-          failure = { error };
-          controller.enqueue(encoder.encode(INCOMPLETE));
-        }
-      },
-      async cancel() {
-        await texts.return(undefined);
-      },
-    },
-    { highWaterMark: 0 },
-  );
+  return textStream(texts);
 }
 
 /** readParts skips empty parts, so every text it leads to has content. */
 async function* readParts(
-  db: D1Database,
+  db: FactsDatabase,
   { first, rest }: ExportPage,
   graphs?: QuadRange["graphs"],
 ): AsyncGenerator<Quad[]> {
