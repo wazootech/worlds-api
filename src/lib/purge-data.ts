@@ -34,6 +34,10 @@ async function pace(budget: PurgeBudget, elapsed: number): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve, elapsed));
 }
 
+/** CHUNKS_BY_WORLD is the index that indexChunksByWorld creates. */
+export const CHUNKS_BY_WORLD =
+  "CREATE INDEX IF NOT EXISTS idx_chunks_world_quad ON chunks(world_id, quad_id)";
+
 /**
  * indexChunksByWorld lets a round find the chunks of a world without reading
  * those of all others. Quads and provenance have such an index already. It has
@@ -42,11 +46,7 @@ async function pace(budget: PurgeBudget, elapsed: number): Promise<void> {
  */
 export async function indexChunksByWorld(db: D1Database): Promise<void> {
   try {
-    await db
-      .prepare(
-        "CREATE INDEX IF NOT EXISTS idx_chunks_world_quad ON chunks(world_id, quad_id)",
-      )
-      .run();
+    await db.prepare(CHUNKS_BY_WORLD).run();
   } catch (error) {
     if (!missingTable(error)) throw error;
   }
@@ -62,6 +62,16 @@ const BATCHED_DELETES = [
   // chunks_fts rows go with them through the chunks_ad trigger.
   "DELETE FROM chunks WHERE chunk_id IN (SELECT chunk_id FROM chunks WHERE world_id = ? LIMIT ?)",
   "DELETE FROM quads WHERE rowid IN (SELECT rowid FROM quads WHERE world_id = ? LIMIT ?)",
+] as const;
+
+/** WORLD_TABLES hold what our own database knows about a world, but its row. */
+export const WORLD_TABLES = [
+  "world_inference",
+  "world_provenance",
+  "world_shacl",
+  "world_embedding_state",
+  "world_usage",
+  "world_storage",
 ] as const;
 
 const missingTable = (error: unknown) =>
@@ -121,14 +131,7 @@ export async function deleteWorldData(
       // The engine creates world_versions when it first opens a world.
       if (!missingTable(error)) throw error;
     });
-  for (const table of [
-    "world_inference",
-    "world_provenance",
-    "world_shacl",
-    "world_embedding_state",
-    "world_usage",
-    "world_storage",
-  ]) {
+  for (const table of WORLD_TABLES) {
     await db
       .prepare(`DELETE FROM ${table} WHERE world_id = ?`)
       .bind(worldId)

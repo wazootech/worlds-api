@@ -1,7 +1,11 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { CONNECTION_ERRORS } from "@/lib/connections/error-list";
 import { ERROR_CATALOG, ERROR_CODES } from "@/lib/error-catalog";
 import { ErrorResponseSchema } from "@/lib/schemas";
+
+/** Only the setup endpoints of connections return these. */
+const SETUP_CODES = CONNECTION_ERRORS.map(({ code }) => code);
 
 const sourceDir = new URL("../src/", import.meta.url);
 
@@ -20,7 +24,7 @@ describe("Worlds API error contract", () => {
         used.add(match[1]!);
       }
     }
-    expect([...used].sort()).toEqual([...ERROR_CODES].sort());
+    expect([...used].sort()).toEqual([...ERROR_CODES, ...SETUP_CODES].sort());
     expect(ErrorResponseSchema.shape.error.shape.code.options).toEqual(
       ERROR_CODES,
     );
@@ -34,6 +38,14 @@ describe("Worlds API error contract", () => {
     const rows = [
       ...docs.matchAll(/^\| `([A-Z0-9_]+)` \| (\d+) \| ([^|]+) \| (.+) \|$/gm),
     ];
+    const setup = rows.splice(ERROR_CODES.length);
+    expect(setup.map((row) => [row[1], Number(row[2]), row[3]])).toEqual(
+      CONNECTION_ERRORS.map(({ code, status, retryable }) => [
+        code,
+        status,
+        String(retryable),
+      ]),
+    );
     expect(rows.map((row) => row[1])).toEqual(ERROR_CODES);
     expect(rows.map((row) => [Number(row[2]), row[3]])).toEqual(
       ERROR_CODES.map((code) => {

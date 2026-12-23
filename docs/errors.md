@@ -41,3 +41,22 @@ resending it, or replay only when the operation is safe to repeat.
 | `UNSUPPORTED_QUERY_KIND` | 400 | false | Use SELECT, ASK, or SPARQL UPDATE. |
 | `WORLD_RESTORE_BLOCKED` | 409 | false | Check the world's deletion state. A world whose purge has started cannot be restored. |
 | `WRITE_BUDGET_EXCEEDED` | 429 | false | Wait for the database write budget to reset at 00:00 UTC or ask for a higher budget. |
+
+Only the admin endpoints that connect a Cloudflare account return these:
+
+| Code | HTTP | Retryable | What to do |
+| --- | --- | --- | --- |
+| `CONNECTIONS_NOT_CONFIGURED` | 503 | false | Ask the operator to set the secret that protects connection keys. Nothing was created. |
+| `NAMESPACE_DELETED` | 410 | false | Stop. The account no longer exists. |
+| `CONNECTION_NOT_FOUND` | 404 | false | List the connections of the namespace. |
+| `CONNECTION_EXISTS` | 409 | false | Remove the other connection of this namespace first. |
+| `WORLDS_IN_OTHER_ACCOUNT` | 409 | false | Reconnect the earlier Cloudflare account, or delete its worlds first. |
+| `INVALID_ADDRESS` | 400 | false | Send the workers.dev address of the Worker that was prepared. |
+| `CONNECTOR_REFUSED` | 502 | false | Upload the connector again with the `keys` from preparing. |
+| `CONNECTOR_UNSUPPORTED` | 502 | false | Update the connector with the newest file. |
+| `CONNECTOR_UNREACHABLE` | 502 | true | Retry with backoff for up to a minute after an upload. Then check the address. |
+| `DAILY_LIMIT` | 502 | false | Wait until 00:00 UTC, or move the Cloudflare account to a paid plan. |
+| `DATABASE_LOST` | 409 | false | Restore the database, or start with an empty one after asking the user. |
+| `DATABASE_MISMATCH` | 409 | false | Use a database that no other connection has used, or restore the newest copy. |
+| `DATABASE_NOT_LOST` | 409 | false | Activate the connection as usual. |
+| `LOST_WORLDS_CHANGED` | 409 | false | Show the new number of worlds, and ask the user again. |
