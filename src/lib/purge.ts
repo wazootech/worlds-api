@@ -1,16 +1,25 @@
 import type { Env } from "@/env";
 import { execute, getDb, now, query } from "./db";
 import { deleteWorldData, indexChunksByWorld, purgeBudget } from "./purge-data";
+import { factStore } from "./fact-store";
+import { databaseUnavailable } from "./fact-store/unavailable";
 import { cleanupOk, cleanupWorldVectors } from "./embeddings/vectors";
 import { PAGE_SIZE } from "./embeddings/vectors/constants";
+import {
+  PLACE_COLUMNS,
+  PLACE_JOIN,
+  placeOf,
+  type PlaceRow,
+} from "./world-db/place";
 
 /** Queries a world takes besides its vectors and rows. */
 const QUERIES_PER_WORLD = 10;
 
 /**
  * Sweeps soft-deleted worlds whose 30-day grace period has elapsed and marks
- * them purged. With the single-D1 model, there's no external database to
- * destroy — purging is just marking the metadata row.
+ * them purged. Worlds in our own database go first. Those in connected ones
+ * follow in any order, so that one that never answers can't hold up the rest,
+ * and wait while their account is disconnected.
  *
  * Before marking a world purged the sweep deletes its vectors, then its
  * provenance records, chunks (with FTS entries), quads, inference setting and
@@ -22,20 +31,30 @@ export async function runPurgeSweep(
   limit = 100,
 ): Promise<{ purged: number; failed: number }> {
   const db = getDb(env);
-  const rows = await query<{ world_id: string }>(
+  const rows = await query<PlaceRow>(
     db,
-    "SELECT world_id FROM worlds WHERE state = 'deleted' AND purge_status != 'purged' AND expire_time IS NOT NULL AND expire_time <= ? ORDER BY expire_time ASC LIMIT ?",
+    `SELECT ${PLACE_COLUMNS} FROM worlds w ${PLACE_JOIN}
+     WHERE w.state = 'deleted' AND w.purge_status != 'purged' AND w.expire_time IS NOT NULL AND w.expire_time <= ?
+       AND (w.database_id IS NULL OR cd.state = 'connected')
+     ORDER BY w.database_id IS NOT NULL, CASE WHEN w.database_id IS NULL THEN w.expire_time END, RANDOM() LIMIT ?`,
     [now(), limit],
   );
 
   let purged = 0;
   let failed = 0;
   const budget = purgeBudget();
-  if (rows.length > 0) await indexChunksByWorld(db);
+  const indexed = new Set<string | undefined>();
+  const unreachable = new Set<string>();
   for (const row of rows) {
     if (budget.batches <= 0 || Date.now() >= budget.until) break; // the rest wait for the next sweep
-    const world = { worldId: row.world_id };
+    const world = placeOf(row);
+    const databaseId = world.database?.id;
+    if (databaseId && unreachable.has(databaseId)) continue;
     try {
+      if (!indexed.has(databaseId)) {
+        await indexChunksByWorld(factStore(env, world).db);
+        indexed.add(databaseId);
+      }
       // Remove the world's vectors (their metadata holds chunk text) before
       // marking it purged. A failed or incomplete cleanup leaves the world
       // pending so the next sweep retries it, and counts as failed.
@@ -61,6 +80,7 @@ export async function runPurgeSweep(
       purged++;
     } catch (err) {
       failed++;
+      if (databaseId && databaseUnavailable(err)) unreachable.add(databaseId);
       console.error(
         `purge failed for ${row.world_id}: ${
           err instanceof Error ? err.message : String(err)
