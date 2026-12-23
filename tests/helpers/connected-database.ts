@@ -13,21 +13,41 @@ import { db, FakeVectorize } from "./byok-cleanup-harness";
 export const DATABASE_ID = "cdb_1";
 export let other: Env["DB"];
 export let otherVectors: FakeVectorize;
-/** Makes every use of the second database fail. */
-export const outage = { on: false };
+const unreachable = () => new WorldDatabaseUnavailableError("unreachable");
+/** Makes every use of the second database fail, or only reads whose SQL matches. */
+export const outage: { on: boolean; sql?: RegExp } = { on: false };
 let store: FactStore | undefined;
+/** The SQL that the second database was asked to run. */
+export const asked: string[] = [];
+/** Runs once, just before the next batch of the second database. */
+export const interruption: { run?: () => Promise<unknown> } = {};
 
 export function openTestStore(_env: Env, id: string): FactStore {
   if (id !== DATABASE_ID) throw new Error(`no database ${id}`);
   const failing = <T>(run: () => T): T => {
-    if (outage.on) throw new WorldDatabaseUnavailableError("unreachable");
+    if (outage.on) throw unreachable();
     return run();
   };
   // One object for the database, as the real driver must return.
   store ??= {
     db: {
-      prepare: (sql: string) => failing(() => other.prepare(sql)),
-      batch: (list: never[]) => failing(() => other.batch(list)),
+      prepare: (sql: string) => {
+        asked.push(sql);
+        if (outage.sql?.test(sql)) {
+          const lost = {
+            bind: () => lost,
+            all: () => Promise.reject(unreachable()),
+          };
+          return lost;
+        }
+        return failing(() => other.prepare(sql));
+      },
+      batch: async (list: never[]) => {
+        const { run } = interruption;
+        interruption.run = undefined;
+        await run?.();
+        return failing(() => other.batch(list));
+      },
     } as unknown as FactsDatabase,
     vectorize: otherVectors as unknown as FactStore["vectorize"],
   };
@@ -80,7 +100,10 @@ export function useConnectedDatabase() {
   });
   beforeEach(async () => {
     outage.on = false;
+    outage.sql = undefined;
     store = undefined;
+    asked.length = 0;
+    interruption.run = undefined;
     otherVectors = new FakeVectorize();
     db.raw.exec("DELETE FROM connected_databases");
     const { results } = await other
