@@ -18,8 +18,11 @@ const NamespaceStorageLimitSchema = z
     effectiveWorldBytes: bytes(
       "Bytes each world may store now: the namespace's own limit, else the default.",
     ),
+    totalBytes: bytes(
+      "Bytes all worlds of the namespace may store together, set for this namespace. Null when it is ten times the limit of one world.",
+    ).nullable(),
     namespaceBytes: bytes(
-      "Bytes all worlds of the namespace may store together, deleted ones included until they are purged.",
+      "Bytes all worlds of the namespace may store together now, deleted ones included until they are purged.",
     ),
     storedBytes: bytes(
       "Estimated bytes its worlds store now, index entries included. Deletes and repeated imports show once a limit is reached, so it can be too high. Worlds not written since the limit exists are left out.",
@@ -27,13 +30,30 @@ const NamespaceStorageLimitSchema = z
   })
   .openapi("NamespaceStorageLimit");
 
+const newLimit = (description: string) =>
+  z
+    .number()
+    .int()
+    .min(1)
+    .max(10_000_000_000)
+    .nullable()
+    .optional()
+    .openapi({ description });
+
 const SetNamespaceStorageLimitSchema = z
   .object({
-    worldBytes: z.number().int().min(1).max(10_000_000_000).nullable().openapi({
-      description:
-        "Bytes each world may store. Null goes back to the default. A short fact takes about 2,400 bytes.",
-    }),
+    worldBytes: newLimit(
+      "Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,400 bytes.",
+    ),
+    totalBytes: newLimit(
+      "Bytes all worlds of the namespace may store together, deleted ones included until they are purged. Null goes back to ten times the limit of one world; leave it out to keep it.",
+    ),
   })
+  .refine(
+    ({ worldBytes, totalBytes }) =>
+      worldBytes !== undefined || totalBytes !== undefined,
+    "Send worldBytes, totalBytes or both.",
+  )
   .openapi("SetNamespaceStorageLimitRequest");
 
 const path = "/admin/namespaces/{namespace}/storage-limit";
@@ -66,7 +86,7 @@ export const setStorageLimitRoute = createRoute({
   operationId: "setNamespaceStorageLimit",
   summary: "Set a namespace's storage limit",
   description:
-    "Admin-only. Sets how many bytes each world of the namespace may store, for a plan with another limit than the default. Applies to the next write. Writes over it are refused with 413 and reason STORAGE_LIMIT_EXCEEDED; reads, exports and deletes are not.",
+    "Admin-only. Sets how many bytes each world of the namespace, and all of them together, may store, for a plan with another limit than the default. Applies to the next write. Writes over it are refused with 413 and reason STORAGE_LIMIT_EXCEEDED; reads, exports and deletes are not.",
   "x-mint": { metadata: { title: "Set namespace storage limit" } },
   security: [{ bearerWorldsToken: [] }],
   request: {
@@ -81,7 +101,7 @@ export const setStorageLimitRoute = createRoute({
   responses: {
     ...limitResponses,
     400: {
-      description: "worldBytes is missing or not in range.",
+      description: "No limit was sent, or one is not in range.",
       content: { "application/json": { schema: ErrorResponseSchema } },
     },
   },

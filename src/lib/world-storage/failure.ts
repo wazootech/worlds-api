@@ -48,7 +48,7 @@ export const storageLimitError = {
   code: "PAYLOAD_TOO_LARGE",
   reason: "STORAGE_LIMIT_EXCEEDED",
   message:
-    "Nothing from this request was stored: it would pass the storage limit of the world, or of all worlds of the account together. Deleted worlds count until they are purged. Write less, delete facts first in a request of their own, or ask for a higher limit. Reads, exports and deletes still work.",
+    "Nothing from this request was stored: your account or this world has no storage left for it. Deleted worlds still use storage for 30 days. Write less, delete facts first in a request of their own, or ask for a higher limit. Reads, exports and deletes still work.",
 } as const;
 
 const TooLargeResponseSchema = z
