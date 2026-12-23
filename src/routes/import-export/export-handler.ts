@@ -100,7 +100,7 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
       format: fmt as ExportFormat,
       offset,
       limit,
-      statedOnly: query.includeInferred === "false",
+      statedOnly: query.includeInferred !== "true",
     });
     if (fmt === "application/n-triples") {
       // Leaving out the graph names would merge the graphs without a word.
