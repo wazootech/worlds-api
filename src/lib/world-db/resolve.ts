@@ -2,6 +2,7 @@ import type { Env } from "@/env";
 import { queryOne } from "@/lib/db";
 import type { WorldPlace } from "@/lib/fact-store";
 import { clampInference, type InferenceSetting } from "@/lib/inference";
+import { withSchema } from "@/lib/schema-recovery";
 import { PLACE_COLUMNS, PLACE_JOIN, placeOf, type PlaceRow } from "./place";
 
 /**
@@ -45,9 +46,10 @@ export async function resolveWorldDatabase(
   env: Env,
   worldId: string,
 ): Promise<WorldDatabaseRef | null> {
-  const row = await queryOne<WorldMetadataRow>(
-    env.DB,
-    `SELECT ${PLACE_COLUMNS}, w.namespace, w.embedding_model, w.chunk_size, w.top_k, w.min_score,
+  const find = () =>
+    queryOne<WorldMetadataRow>(
+      env.DB,
+      `SELECT ${PLACE_COLUMNS}, w.namespace, w.embedding_model, w.chunk_size, w.top_k, w.min_score,
             i.enabled AS inference_enabled, i.graphs AS inference_graphs,
             i.max_asserted_quads AS inference_max_asserted_quads,
             p.enabled AS provenance_enabled, s.enabled AS shacl_enabled
@@ -56,8 +58,9 @@ export async function resolveWorldDatabase(
      LEFT JOIN world_shacl s ON s.world_id = w.world_id
      ${PLACE_JOIN}
      WHERE w.world_id = ? AND w.state = 'active'`,
-    [worldId],
-  );
+      [worldId],
+    );
+  const row = await withSchema(env.DB, find);
   if (!row) return null;
   return {
     ...placeOf(row),

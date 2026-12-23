@@ -7,6 +7,7 @@ import { ERROR_CATALOG } from "@/lib/error-catalog";
 import { probeError } from "@/lib/error-response";
 import { ErrorRetryableSchema } from "@/lib/schemas";
 import { respond } from "@/lib/respond";
+import { repairForReadiness } from "@/lib/schema-recovery";
 
 declare const BUILD_GIT_SHA: string;
 
@@ -116,6 +117,8 @@ export function registerHealthRoutes(app: OpenAPIHono<{ Bindings: Env }>) {
       return respond(c, { status: "ready" });
     } catch (error) {
       console.error("probe failed", error);
+      // This answer reports the problem, and the next one that it is repaired.
+      await repairForReadiness(getDb(env), error);
       return respond(
         c,
         {
