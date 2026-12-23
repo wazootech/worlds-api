@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ConnectorFailure } from "@/lib/connector/answer";
-import { type ConnectorAccess, ConnectorClient } from "@/lib/connector/client";
+import { ConnectorClient } from "@/lib/connector/client";
+import type { ConnectorAccess } from "@/lib/connector/send";
 import {
   databaseUnavailableResponse,
   WorldDatabaseUnavailableError,

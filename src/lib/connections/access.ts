@@ -1,5 +1,5 @@
 import type { Env } from "@/env";
-import type { ConnectorAccess } from "@/lib/connector/client";
+import type { ConnectorAccess } from "@/lib/connector/send";
 import { execute, getDb, queryOne } from "@/lib/db";
 import { WorldDatabaseUnavailableError } from "@/lib/fact-store/unavailable";
 import { type KeyPlace, openSigningKey, type SealedPrivateKey } from "./keys";

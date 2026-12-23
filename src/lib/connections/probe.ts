@@ -1,7 +1,7 @@
 import { ConnectorFailure, parseAnswer } from "@/lib/connector/answer";
 import { type Statement, statementsBody } from "@/lib/connector/arguments";
-import { type ConnectorAccess, sendOnce } from "@/lib/connector/client";
 import { resultsOf, type Row } from "@/lib/connector/results";
+import { type ConnectorAccess, sendOnce } from "@/lib/connector/send";
 import {
   foreignObjects,
   IDENTITY_TABLE,

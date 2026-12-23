@@ -18,6 +18,7 @@ const CODES = [
   "DAILY_LIMIT",
   "CPU_LIMIT",
   "ANSWER_TOO_LARGE",
+  "BUSY",
 ] as const;
 
 /** ConnectorFailure is a request that the connector did not do. */
@@ -33,7 +34,11 @@ export class ConnectorFailure extends Error {
 }
 
 /** Reads at most `limit` bytes. The user's account could send any amount. */
-async function readText(response: Response, limit: number): Promise<string> {
+async function readText(
+  response: Response,
+  limit: number,
+  grow?: (size: number) => void,
+): Promise<string> {
   const decoder = new TextDecoder();
   let text = "";
   let size = 0;
@@ -41,6 +46,7 @@ async function readText(response: Response, limit: number): Promise<string> {
     size += chunk.byteLength;
     // Leaving the loop cancels the rest of the answer.
     if (size > limit) throw new ConnectorFailure("ANSWER_TOO_LARGE");
+    grow?.(size);
     text += decoder.decode(chunk, { stream: true });
   }
   return text + decoder.decode();
@@ -76,11 +82,13 @@ function messageOf(code: string, message: unknown): string {
 
 /**
  * answerText returns the body of a good answer, and throws for any other. The
- * user controls the connector, so nothing in its answer is trusted.
+ * user controls the connector, so nothing in its answer is trusted. `grow` gets
+ * the size of the answer so far, and can stop it.
  */
 export async function answerText(
   response: Response,
   limit: number,
+  grow?: (size: number) => void,
 ): Promise<string> {
   if (!response.headers.has("X-Wazoo-Connector")) {
     const text = await readText(response, 16_384).catch(() => "");
@@ -89,7 +97,7 @@ export async function answerText(
     if (number === "1027") throw new ConnectorFailure("DAILY_LIMIT");
     throw new ConnectorFailure(number ? "CPU_LIMIT" : "UNREACHABLE");
   }
-  if (response.status === 200) return readText(response, limit);
+  if (response.status === 200) return readText(response, limit, grow);
   const { error } = parseAnswer(await readText(response, 16_384));
   const { code, message } = (error ?? {}) as Record<string, unknown>;
   const known = CODES.find((some) => some === code) ?? "UNREACHABLE";
