@@ -90,7 +90,8 @@ one.
   too when the address leaked, because strangers can then use up the account's
   daily requests.
 - After a disconnect, the same Cloudflare account gets its old connection back
-  with a new key.
+  with a new key and `workerName`. The Worker from before is in `oldWorkers` after
+  the activation, if it still answers.
 - With another Cloudflare account, it returns `409 CONNECTION_EXISTS` while the
   earlier connection isn't `disconnected`. Remove that one first, also when it
   was only prepared.
@@ -128,7 +129,8 @@ limits, and so does any other status request.
 
 It returns `{ "connection": {...} }`. **To finish a key replacement:**
 
-1. Delete the Workers in `oldWorkers`, with the same sign-in. When that fails, the
+1. Delete the Workers in `oldWorkers`, with the same sign-in, but only those that
+   setup tagged with this connection's ID. When that fails, the
    old key still works, for anyone who has it. Say so, and offer a retry, which
    needs a new sign-in.
 1. Activate again, without a sign-in. `worlds-api` asks each old address whether a
