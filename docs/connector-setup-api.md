@@ -41,6 +41,7 @@ All endpoints need the admin key, and are under
 - `address`, `version`, `vectors` and `activateTime` are missing until the first
   activation. Compare `version` with `latestVersion` to offer an update.
 - `worlds` is the number of worlds that belong to it, in every state.
+- `GET /` returns `{ "connections": [...] }`, with the disconnected ones.
 - Only `GET /{id}` and activation have `check`. When the connector can't be
   used, it is `{ "ok": false, "code": "..." }` with a code from the list below,
   and the request still returns 200.
