@@ -160,8 +160,10 @@ be slightly too low. Don't bill from it.
 
 Time runs left to right; the stroke shows who is acting and the red diamonds are
 the steps that cannot be undone. Deleting a world is a soft delete: the world
-enters a 30-day grace period during which `POST /worlds/{worldId}/undelete`
-restores it. After that, the daily purge sweep (the `0 0 * * *` cron, or
+enters a 30-day grace period during which its owner can restore it with the
+Platform API, `POST /v1/worlds/{worldId}/undelete`. Suspending and resuming go
+through the Platform API too. The calls here with the same names take the admin
+key. After the grace period, the daily purge sweep (the `0 0 * * *` cron, or
 `/admin/purge` to force it) deletes the world's vectors, then its quads, and
 marks it purged. Purged worlds cannot be restored.
 

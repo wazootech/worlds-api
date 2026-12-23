@@ -1,0 +1,11 @@
+# Only for building and testing. wazoo-api uploads the built file to the user's
+# account with their own database and index (docs/connector-setup-api.md).
+name = "wazoo-connector"
+main = "src/index.ts"
+compatibility_date = "2026-07-18"
+send_metrics = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "connector-test"
+database_id = "00000000-0000-0000-0000-000000000000"
