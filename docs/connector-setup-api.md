@@ -30,6 +30,7 @@ All endpoints need the admin key, and are under
   "version": "0.1.0",
   "latestVersion": "0.2.0",
   "vectors": true,
+  "worlds": 3,
   "createTime": "...",
   "activateTime": "...",
   "check": { "ok": true, "databaseBytes": 40960 }
@@ -39,6 +40,7 @@ All endpoints need the admin key, and are under
 - `state` is `prepared`, `active` or `disconnected`.
 - `address`, `version`, `vectors` and `activateTime` are missing until the first
   activation. Compare `version` with `latestVersion` to offer an update.
+- `worlds` is the number of worlds that belong to it, in every state.
 - Only `GET /{id}` and activation have `check`. When the connector can't be
   used, it is `{ "ok": false, "code": "..." }` with a code from the list below,
   and the request still returns 200.
@@ -140,9 +142,10 @@ Starting empty is a call of its own, after the user confirms it:
 
 - It makes the same checks as activation, but expects a database that isn't ours
   yet.
-- `lostWorlds` is the number the user saw. With another number it returns
+- `lostWorlds` is the connection's `worlds` that the user saw. With another number it returns
   `409 LOST_WORLDS_CHANGED` and changes nothing, so ask again.
 - When the database is not lost, it returns `409 DATABASE_NOT_LOST`.
+- When it belongs to another connection, it returns `409 DATABASE_MISMATCH`.
 - It activates the connection and removes the records of its worlds. It returns
   `{ "connection": {...}, "removedWorldIds": [...] }`. `wazoo-api` removes its own
   records of them and writes the audit log.
