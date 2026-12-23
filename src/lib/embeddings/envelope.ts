@@ -1,7 +1,9 @@
 import type { Env } from "@/env";
+import { deriveKey, type KekPurpose } from "./kek-purpose";
 
 /**
- * AES-256-GCM sealing of customer provider keys (design section 2.1).
+ * AES-256-GCM sealing of customer provider keys (design section 2.1), and of our
+ * keys to connected Cloudflare accounts, which use a key of their own.
  *
  * - The KEK is a Worker secret (`EMBEDDING_KEK_V<n>`, base64 of 32 bytes).
  * - Every record has its own random 96-bit IV.
@@ -41,18 +43,16 @@ function rawKek(env: Env, version: number): string | undefined {
   return undefined;
 }
 
-async function importKek(raw: string | undefined, version: number) {
+async function importKek(
+  raw: string | undefined,
+  version: number,
+  purpose: KekPurpose,
+) {
   if (!raw) return null;
   const bytes = fromBase64(raw);
   // A malformed KEK is treated as absent: fail closed, never throw.
   if (!bytes || bytes.length !== KEK_BYTES) return null;
-  const key = await crypto.subtle.importKey(
-    "raw",
-    bytes as BufferSource,
-    { name: "AES-GCM" },
-    false,
-    ["encrypt", "decrypt"],
-  );
+  const key = await deriveKey(bytes, purpose);
   return { version, key } satisfies KekRef;
 }
 
@@ -66,11 +66,14 @@ async function importKek(raw: string | undefined, version: number) {
  * secret is fixed. Older versions are only ever consulted per stored record
  * (kekForVersion), never as a write fallback.
  */
-export async function currentKek(env: Env): Promise<KekRef | null> {
+export async function currentKek(
+  env: Env,
+  purpose: KekPurpose = "embedding",
+): Promise<KekRef | null> {
   for (const version of KEK_VERSIONS) {
     const raw = rawKek(env, version);
     if (!raw) continue;
-    return importKek(raw, version);
+    return importKek(raw, version, purpose);
   }
   return null;
 }
@@ -79,8 +82,9 @@ export async function currentKek(env: Env): Promise<KekRef | null> {
 export async function kekForVersion(
   env: Env,
   version: number,
+  purpose: KekPurpose = "embedding",
 ): Promise<KekRef | null> {
-  return importKek(rawKek(env, version), version);
+  return importKek(rawKek(env, version), version, purpose);
 }
 
 export function credentialAad(

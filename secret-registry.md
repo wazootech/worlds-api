@@ -33,6 +33,13 @@ records only how worlds-api consumes it.
 | `EMBEDDING_KEK_V1`     | prod          | set (confirmed 2026-12-07) | retired | optional, own value, added to the preview folder only to exercise BYOK | own value | BYOK key-encryption key (worlds-api#1): base64 of 32 random bytes, one value per environment, QA and prod different. Required for embeddings: BYOK is the only embedding source and there is no mode switch, so this key is what turns it on. When absent the credential store fails closed (credential routes return 503, search stays keyword-only) and deploys are unaffected. Never rotate by overwriting: add `EMBEDDING_KEK_V2`; records re-wrap lazily on use; retire `_V1` only after a sweep. |
 | `EMBEDDING_KEK_V2`     | prod          | rotation only | rotation only | n/a | n/a | Optional next KEK. Writes use the highest configured version. |
 
+`EMBEDDING_KEK_V<n>` protects two kinds of keys: users' embedding keys, and the private
+keys that sign requests to connected Cloudflare accounts. Each kind has its own derived key,
+so neither can be opened as the other. A private key is encrypted again with the newest
+version when it is next used. **Before you remove an old version**, check that no row of
+`embedding_credentials` or `connection_keys` still has it as `kek_version`. A namespace whose
+private key can't be opened loses access to its worlds until its user replaces the key.
+
 Only `WORLDS_API_ADMIN_KEY` and the optional `EMBEDDING_KEK_V<n>` secrets are
 consumed by this service. The name is canonical
 platform-wide — it matches the vault, `wazoo-api`, and the console's registry.

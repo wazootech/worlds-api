@@ -13,8 +13,15 @@ export type FactsDatabase = Env["DB"] & { readonly [holdsFacts]: true };
 export type ConnectedDatabase = {
   /** The key of its row in `connected_databases`. */
   id: string;
-  /** Lost: the account is connected, but the database is gone from it. */
-  state: "connected" | "disconnected" | "lost";
+  /** The storage that the world was created in: see `connections.storage_id`. */
+  storageId: string;
+  /**
+   * Lost: the account is connected, but the database is gone from it. Blocked:
+   * the database holds something that isn't ours, which could change writes.
+   */
+  state: "connected" | "disconnected" | "lost" | "blocked";
+  /** False when the account has no vector index. Then search is by keyword. */
+  vectors?: boolean;
 };
 
 /** WorldPlace is what tells where a world's facts are. */

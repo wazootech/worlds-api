@@ -17,6 +17,7 @@ const schema = {
     { name: "create_time", pk: 0 },
     { name: "update_time", pk: 0 },
     { name: "database_id", pk: 0 },
+    { name: "storage_id", pk: 0 },
   ],
   api_keys: [
     { name: "uid", pk: 1 },

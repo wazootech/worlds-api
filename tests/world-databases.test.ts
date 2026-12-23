@@ -247,7 +247,11 @@ describe.each(["our database", "a connected database"])("in %s", (place) => {
     const world = {
       worldId: WORLD_A,
       ...(connected && {
-        database: { id: "cdb_1", state: "connected" as const },
+        database: {
+          id: "cdb_1",
+          storageId: "sto_1",
+          state: "connected" as const,
+        },
       }),
     };
     expect(await deleteWorldData(env, world, purgeBudget())).toBe(true);
