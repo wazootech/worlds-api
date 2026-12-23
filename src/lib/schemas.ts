@@ -627,7 +627,7 @@ export const exportQuery = z.object({
     .openapi({
       param: { name: "includeInferred", in: "query" },
       description:
-        "Whether to export the facts that the world inferred. Defaults to true. An import stores every fact it gets as a stated one, so use false for an export that you import into another world, and let that world infer them again.",
+        "Whether to export the facts that the world inferred. Defaults to false. An import stores every fact it gets as a stated one, so leave them out of an export that you import into another world, and let that world infer them again.",
     }),
 });
 

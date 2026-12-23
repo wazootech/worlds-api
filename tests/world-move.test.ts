@@ -49,7 +49,7 @@ async function load(worldId: string, data: string, contentType: string) {
   expect(res.status).toBe(200);
 }
 
-async function exported(format: string, query = "&includeInferred=false") {
+async function exported(format: string, query = "") {
   const path = `/worlds/${WORLD_A}/export?format=${encodeURIComponent(format)}`;
   const res = await http(makeEnv(), "w-token", path + query);
   expect(res.status).toBe(200);
@@ -99,8 +99,10 @@ describe.each(["application/n-quads", "application/trig", "text/turtle"])(
 it("stores inferred facts as stated ones when the export has them", async () => {
   await infer(WORLD_A);
   await load(WORLD_A, FACTS, "application/trig");
-  const all = await exported("application/n-quads", "");
+  const all = await exported("application/n-quads", "&includeInferred=true");
   const stated = await exported("application/n-quads");
+  const same = await exported("application/n-quads", "&includeInferred=false");
+  expect(same).toBe(stated);
   expect(all.trim().split("\n")).toHaveLength(
     stated.trim().split("\n").length + 1,
   );
@@ -118,7 +120,7 @@ it("leaves inferred facts out of every page and of the count", async () => {
   await load(WORLD_A, data, "text/turtle");
   const lines: string[] = [];
   for (const offset of [0, 2, 4]) {
-    const page = `&includeInferred=false&limit=2&offset=${offset}`;
+    const page = `&limit=2&offset=${offset}`;
     lines.push(
       ...(await exported("application/n-quads", page)).trim().split("\n"),
     );
