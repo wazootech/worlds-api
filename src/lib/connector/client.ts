@@ -84,7 +84,10 @@ export class ConnectorClient {
     /** What to throw instead of `error`, which can be from our own database. */
     const outcome = (error: unknown) =>
       unsure
-        ? new ConnectorFailure("UNKNOWN", undefined, { cause: error })
+        ? new ConnectorFailure("UNKNOWN", undefined, {
+            cause: error,
+            limit: error instanceof ConnectorFailure ? error.limit : undefined,
+          })
         : error;
     let access = await this.access(false);
     for (let tries = 0; ; tries++) {
@@ -95,7 +98,8 @@ export class ConnectorClient {
         if (SURE.includes(error.code)) throw error;
         unsure ||= isWrite && UNSURE.includes(error.code);
         const last = tries === pauses.length || Date.now() - start > LAST_START;
-        if (last) throw outcome(error);
+        // The next try would reach the same limit.
+        if (last || error.limit) throw outcome(error);
         // A replaced key has another address, and the old one stops answering.
         const before = access;
         if (error.code === "UNAUTHORIZED" || error.code === "UNREACHABLE") {

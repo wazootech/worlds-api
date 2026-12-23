@@ -1,3 +1,5 @@
+import { type Limit, limitOf } from "./limits";
+
 /** The connector's own codes, and those for when it is not the one answering. */
 const CODES = [
   "INVALID_REQUEST",
@@ -16,6 +18,10 @@ const CODES = [
   "UNKNOWN",
   "UNREACHABLE",
   "DAILY_LIMIT",
+  "ROWS_READ_LIMIT",
+  "ROWS_WRITTEN_LIMIT",
+  "DATABASE_FULL",
+  "STORAGE_FULL",
   "CPU_LIMIT",
   "ANSWER_TOO_LARGE",
   "BUSY",
@@ -23,13 +29,17 @@ const CODES = [
 
 /** ConnectorFailure is a request that the connector did not do. */
 export class ConnectorFailure extends Error {
+  /** The limit of Cloudflare that caused it, also when the result is unknown. */
+  readonly limit?: Limit;
+
   constructor(
     readonly code: (typeof CODES)[number],
     message: string = code,
-    options?: ErrorOptions,
+    options?: ErrorOptions & { limit?: Limit },
   ) {
     super(message, options);
     this.name = "ConnectorFailure";
+    this.limit = options?.limit ?? limitOf(code);
   }
 }
 
@@ -99,7 +109,13 @@ export async function answerText(
   }
   if (response.status === 200) return readText(response, limit, grow);
   const { error } = parseAnswer(await readText(response, 16_384));
-  const { code, message } = (error ?? {}) as Record<string, unknown>;
+  const {
+    code,
+    message,
+    limit: reached,
+  } = (error ?? {}) as Record<string, unknown>;
   const known = CODES.find((some) => some === code) ?? "UNREACHABLE";
-  throw new ConnectorFailure(known, messageOf(known, message));
+  throw new ConnectorFailure(known, messageOf(known, message), {
+    limit: known === "UNKNOWN" ? limitOf(reached) : undefined,
+  });
 }

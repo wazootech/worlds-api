@@ -41,7 +41,9 @@ export async function readPages(
   await runWrite(client, [{ sql, args: query.args }]).catch((cause) => {
     // Only pages were written, so the read can be repeated.
     if (cause instanceof ConnectorFailure && cause.code === "UNKNOWN") {
-      throw new ConnectorFailure("UNREACHABLE", undefined, { cause });
+      throw new ConnectorFailure(cause.limit ?? "UNREACHABLE", undefined, {
+        cause,
+      });
     }
     throw cause;
   });

@@ -1599,6 +1599,55 @@
           "connection"
         ]
       },
+      "ConnectorErrorResponse": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string",
+                "enum": [
+                  "INVALID_ARGUMENT",
+                  "SERVICE_UNAVAILABLE",
+                  "CONNECTIONS_NOT_CONFIGURED",
+                  "NAMESPACE_DELETED",
+                  "CONNECTION_NOT_FOUND",
+                  "CONNECTION_EXISTS",
+                  "WORLDS_IN_OTHER_ACCOUNT",
+                  "INVALID_ADDRESS",
+                  "CONNECTOR_REFUSED",
+                  "CONNECTOR_UNSUPPORTED",
+                  "CONNECTOR_UNREACHABLE",
+                  "DAILY_LIMIT",
+                  "DATABASE_LOST",
+                  "DATABASE_MISMATCH",
+                  "DATABASE_NOT_LOST",
+                  "LOST_WORLDS_CHANGED",
+                  "ROWS_READ_LIMIT",
+                  "ROWS_WRITTEN_LIMIT",
+                  "DATABASE_FULL",
+                  "STORAGE_FULL"
+                ]
+              },
+              "message": {
+                "type": "string"
+              },
+              "retryable": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "code",
+              "message",
+              "retryable"
+            ]
+          }
+        },
+        "required": [
+          "error"
+        ]
+      },
       "ActivateConnectionRequest": {
         "type": "object",
         "properties": {
@@ -4423,7 +4472,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                  "$ref": "#/components/schemas/ConnectorErrorResponse"
                 }
               }
             }
@@ -4552,7 +4601,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ConnectionErrorResponse"
+                  "$ref": "#/components/schemas/ConnectorErrorResponse"
                 }
               }
             }

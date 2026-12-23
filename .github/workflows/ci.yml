@@ -44,6 +44,8 @@ jobs:
           base: "origin/${{ github.base_ref }}:openapi/openapi.json"
           revision: "HEAD:openapi/openapi.json"
           fail-on: ERR
+          # Exact messages of changes that were made on purpose.
+          err-ignore: openapi/accepted-breaking-changes.txt
           # Keep both specs inside CI; skip the oasdiff.com review upload.
           review: false
 
