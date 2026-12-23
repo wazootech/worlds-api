@@ -363,6 +363,27 @@ export type Quad = {
     graph?: string;
 };
 
+export type VectorsErrorResponse = ErrorResponse & {
+    error?: {
+        /**
+         * Machine-readable error code.
+         */
+        code: 'CONCURRENT_WRITES' | 'EMBEDDING_BUDGET_EXCEEDED' | 'EMBEDDING_CREDENTIAL_REQUIRED' | 'EMBEDDING_FAILED' | 'EMBEDDINGS_NOT_CONFIGURED' | 'FORBIDDEN' | 'INFERENCE_NOT_ENABLED' | 'INFERENCE_SIZE_GUARD' | 'INFERENCE_UNAVAILABLE' | 'INTERNAL' | 'INVALID_ARGUMENT' | 'INVALID_SHAPES' | 'NOT_FOUND' | 'PAYLOAD_TOO_LARGE' | 'PROVENANCE_NOT_ENABLED' | 'QUERY_TIMEOUT' | 'QUERY_TOO_LARGE' | 'RATE_LIMITED' | 'SERVER_BUSY' | 'SERVICE_UNAVAILABLE' | 'SHACL_LIMIT_EXCEEDED' | 'SHACL_VIOLATION' | 'UNAUTHORIZED' | 'UNSUPPORTED_CONTENT_TYPE' | 'UNSUPPORTED_FORMAT' | 'UNSUPPORTED_QUERY_KIND' | 'WORLD_RESTORE_BLOCKED' | 'WRITE_BUDGET_EXCEEDED';
+        /**
+         * Human-readable error message describing what went wrong.
+         */
+        message: string;
+        /**
+         * Whether resending this request with bounded backoff may succeed. Honor Retry-After when present.
+         */
+        retryable?: boolean;
+        /**
+         * Set when the vectors can't be used: the world to export has none that are complete and current, or those to import are damaged, missing, or from another model than the world's.
+         */
+        reason?: 'VECTORS_UNUSABLE';
+    };
+};
+
 export type SearchResponse = {
     /**
      * Ranked search results, best first.
@@ -1267,6 +1288,10 @@ export type ExportWorldData = {
          */
         offset?: string;
         /**
+         * Whether to export the vectors that semantic search uses. Defaults to false. Only for application/n-quads, where each fact with text is followed by comment lines: #wazoo-vector-1, the model, the vector's size, the SHA-256 of the text, and the vector as base64 of little-endian 32-bit floats. A vector takes about 8 KB. The world must be ready for semantic search.
+         */
+        vectors?: 'true' | 'false';
+        /**
          * Whether to export the facts that the world inferred. Defaults to true. An import stores every fact it gets as a stated one, so use false for an export that you import into another world, and let that world infer them again.
          */
         includeInferred?: 'true' | 'false';
@@ -1276,9 +1301,9 @@ export type ExportWorldData = {
 
 export type ExportWorldErrors = {
     /**
-     * Bad request
+     * Bad request. With the reason VECTORS_UNUSABLE, only the vectors are the problem: move the facts without them.
      */
-    400: ErrorResponse;
+    400: VectorsErrorResponse;
 };
 
 export type ExportWorldError = ExportWorldErrors[keyof ExportWorldErrors];

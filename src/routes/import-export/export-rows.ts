@@ -4,7 +4,10 @@ import {
   type QuadRowReader,
 } from "@wazootech/worlds-sdk/quad-store";
 import { query, queryOne } from "@/lib/db";
+import { conditions, type QuadRange } from "./export-range";
 import { withDirection } from "./row-direction";
+
+export type { QuadRange } from "./export-range";
 
 type D1Database = import("@cloudflare/workers-types").D1Database;
 
@@ -21,23 +24,10 @@ const QUAD_COLUMNS = `s, s_type AS sType, p, o, o_type AS oType,
   o_datatype AS oDatatype, o_lang AS oLang, o_direction AS oDirection, g,
   g_type AS gType`;
 
-/** Quads of one world, in the order of their IDs. */
-export interface QuadRange {
-  worldId: string;
-  /** Only quads whose ID follows this one. */
-  after?: string;
-  /** Only quads up to this ID, which is included. */
-  through?: string;
-  predicate?: string;
-  /** Narrow bounded reads to the terms needed for an MCP preview. */
-  terms?: { column: "s" | "g" | "o"; values: string[] };
-  graphs?: "default" | "named";
-  /** Leave out the facts that the world inferred. */
-  statedOnly?: boolean;
-}
-
 export interface QuadRead {
   quads: Quad[];
+  /** The ID of each of the quads. */
+  ids: string[];
   /** How many places of the range were read. */
   size: number;
   /** The ID of the last quad read, to continue after. */
@@ -69,16 +59,19 @@ export async function readQuads(
     [...args, wanted + 1, Math.min(offset, Number.MAX_SAFE_INTEGER)],
   );
   const ids = idsThatFit(measured, wanted);
-  if (ids.length === 0) return { quads: [], size: 0, more: false };
-  const found = await query<QuadRowReader & { oDirection?: string | null }>(
+  if (ids.length === 0) return { quads: [], ids: [], size: 0, more: false };
+  const found = await query<
+    QuadRowReader & { id: string; oDirection?: string | null }
+  >(
     db,
-    `SELECT ${QUAD_COLUMNS} FROM quads
+    `SELECT quad_id AS id, ${QUAD_COLUMNS} FROM quads
      WHERE world_id = ? AND quad_id IN (SELECT value FROM json_each(?))
      ORDER BY quad_id`,
     [range.worldId, JSON.stringify(ids)],
   );
   return {
     quads: found.map((row) => withDirection(quadFromRow(row), row.oDirection)),
+    ids: found.map(({ id }) => id),
     size: ids.length,
     last: ids.at(-1),
     more: measured.length > ids.length,
@@ -130,38 +123,4 @@ export async function findNamedGraphQuad(
     args,
   );
   return row ? quadFromRow(row) : undefined;
-}
-
-/**
- * conditions selects a range. The `+` keeps SQLite on the primary key
- * (world_id, quad_id): an index on the predicate or the graph would read other
- * worlds' rows too, and sort them.
- */
-function conditions(range: QuadRange): { where: string; args: unknown[] } {
-  const where = ["world_id = ?"];
-  const args: unknown[] = [range.worldId];
-  if (range.after !== undefined) {
-    where.push("quad_id > ?");
-    args.push(range.after);
-  }
-  if (range.through !== undefined) {
-    where.push("quad_id <= ?");
-    args.push(range.through);
-  }
-  if (range.predicate !== undefined) {
-    where.push("+p = ?");
-    args.push(range.predicate);
-  }
-  if (range.terms) {
-    const { column, values } = range.terms;
-    where.push(`+${column} IN (SELECT value FROM json_each(?))`);
-    args.push(JSON.stringify(values));
-  }
-  if (range.graphs) {
-    where.push(
-      `+g_type ${range.graphs === "default" ? "=" : "<>"} 'DefaultGraph'`,
-    );
-  }
-  if (range.statedOnly) where.push("+derived IS NOT 1");
-  return { where: where.join(" AND "), args };
 }

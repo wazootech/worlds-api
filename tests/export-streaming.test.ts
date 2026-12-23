@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { parseTurtleQuads } from "@wazootech/sparql-engine";
-import { INCOMPLETE } from "@/routes/import-export/export-body";
+import { INCOMPLETE } from "@/routes/import-export/export-stream";
 import {
   exportWorld,
   FORMATS,

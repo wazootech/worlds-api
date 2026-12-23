@@ -602,6 +602,14 @@ export const exportQuery = z.object({
       description:
         "Pagination offset (a non-negative integer). Use the X-Next-Offset header, or nextOffset in JSON bodies, from the previous response.",
     }),
+  vectors: z
+    .enum(["true", "false"])
+    .optional()
+    .openapi({
+      param: { name: "vectors", in: "query" },
+      description:
+        "Whether to export the vectors that semantic search uses. Defaults to false. Only for application/n-quads, where each fact with text is followed by comment lines: #wazoo-vector-1, the model, the vector's size, the SHA-256 of the text, and the vector as base64 of little-endian 32-bit floats. A vector takes about 8 KB. The world must be ready for semantic search.",
+    }),
   includeInferred: z
     .enum(["true", "false"])
     .optional()
