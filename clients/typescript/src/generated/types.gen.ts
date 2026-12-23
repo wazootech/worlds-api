@@ -101,6 +101,10 @@ export type WorldResource = {
      */
     shacl: boolean;
     /**
+     * Where the world's facts are stored: WAZOO in Wazoo's own database, or CLOUDFLARE in the Cloudflare account that its owner connected. Set when the world is created, and never changes.
+     */
+    storageLocation: 'WAZOO' | 'CLOUDFLARE';
+    /**
      * ISO 8601 timestamp when the world was created.
      */
     createTime: string;
