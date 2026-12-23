@@ -75,7 +75,8 @@ A request with a query string is refused.
 
 The connector checks the headers, the time and the signature **before** it reads
 the body, so a stranger's request costs almost nothing. Then it compares the
-body with its checksum.
+body with its checksum, and checks the time again, because a body can arrive
+slowly.
 
 ### Clocks and replays
 
@@ -88,7 +89,10 @@ body with its checksum.
   while the ID is valid. `ALREADY_APPLIED` then means that it had worked.
 - Repeat it for less than 5 minutes. A later `REQUEST_EXPIRED` doesn't say
   whether the first one had worked.
-- IDs that are no longer valid are deleted by later writes.
+- Later writes delete IDs that are over 6 minutes old. **The statement that stores
+  an ID also refuses one over 5 minutes old.** Both use the database's clock, so a
+  write that waited, for its body or in the database's queue, can't happen again
+  after its ID was deleted.
 - Pieces and vector changes give the same result when repeated. A replayed read
   or vector change is possible for 5 minutes, but only for someone who can
   already read our encrypted traffic.
@@ -100,9 +104,11 @@ body with its checksum.
 - **`worlds-api` creates the pair and keeps the private key**, encrypted as
   [#192](https://github.com/wazootech/worlds-api/issues/192) decides.
   `wazoo-api` only ever sees the public one.
-- **To replace a key:** deploy the connector with the old and the new public key,
-  switch `worlds-api` to the new one, check the status with it, then deploy with
-  the new one only. The connection works at every step.
+- **To replace a key:** deploy a second connector for the same database, with a new
+  random name and only the new key. Switch `worlds-api` to it, then delete the old
+  one. The connection works at every step.
+- **The old key works until the old connector is deleted.** Until then, the
+  replacement counts as unfinished.
 - **This needs a new Cloudflare sign-in from the user**, as any update does,
   because we keep no lasting access (decided 2026-12-23).
 - The user can end our access at once, by deleting the connector.
@@ -111,6 +117,14 @@ body with its checksum.
 
 Full access to that one database and index: reading, changing and deleting. The
 connector doesn't limit the SQL, because it can't tell ours from someone else's.
+
+- **It can last longer than the key.** Someone can leave a trigger or a view in the
+  database that changes what we write later, with the new key too. So after a
+  replacement, `worlds-api` [checks the database](connector-setup-api.md#activate)
+  for anything that isn't ours. It can't tell which facts were changed.
+- **It can use up the account's daily limits** for requests and for D1, and its
+  storage. These are shared with everything else in that Cloudflare account.
+
 What stops it there:
 
 - The connector has no other bindings, no Cloudflare token and no secret.
@@ -193,10 +207,20 @@ for the status of each connection daily.
 | `PIECE_CONFLICT`      | 409  | Another body has this number                                         |
 | `TOO_LARGE`           | 413  | The body is over the limit                                           |
 | `CHECKSUM_MISMATCH`   | 422  | The body was changed on the way                                      |
-| `DATABASE_ERROR`      | 500  | D1's own message, which the engine reads                             |
-| `VECTOR_ERROR`        | 500  | Vectorize's own message                                              |
+| `DATABASE_ERROR`      | 500  | D1 refused a statement. See below                                    |
+| `VECTOR_ERROR`        | 500  | Vectorize refused, with its error number if it gave one              |
 | `INTERNAL`            | 500  | Anything else, without details                                       |
 | `NO_VECTOR_INDEX`     | 501  | No index is connected                                                |
+
+**Error texts never repeat D1's or Vectorize's own**, because those can contain an
+argument, and so a fact. `DATABASE_ERROR` says `The database refused a statement`,
+except for these, which the engine reads: `no such table: <name>`,
+`no such column: <name>` if the name is in the SQL that was sent,
+`<table> has no column named <name>`, and `<kind> constraint failed: <names>`.
+
+After a failed write, the connector looks in its tables to tell `ALREADY_APPLIED`,
+`REQUEST_EXPIRED` and `TRANSFER_INCOMPLETE` apart. It doesn't use D1's message for
+that, because a statement could imitate it.
 
 An answer from Cloudflare itself says nothing about whether a write happened.
 Send it again with the same request ID.
@@ -221,8 +245,8 @@ on our own account. **They still need checking on a real Workers Free account.**
 ## Privacy
 
 - The connector writes no logs, and catches every error so that Cloudflare
-  doesn't log one. D1's error messages name tables and columns, but can also
-  repeat a part of the SQL, so facts must always be arguments, never SQL text.
+  doesn't log one. Facts must always be arguments, never SQL text, because an
+  error can name a table or column from the SQL.
 - Addresses contain only IDs. Cloudflare's own request logs show the address and
   headers, never the body. Setup turns these logs off.
 
@@ -237,7 +261,8 @@ published anywhere, so the driver and the file always come from one deployment.
 - Create a new database, and an index if the user allows it: 1,536 dimensions,
   cosine, with a metadata index on `world_id` before the first vector.
 - Upload one file as a module Worker, with a random part in its name, so that
-  strangers can't guess the address and use up the user's daily requests.
+  strangers can't guess the address and use up the user's daily requests. When
+  an address leaks, replace the key: the new connector has another address.
 - Bindings: `DB` (D1), `VECTORS` (Vectorize, optional), `KEYS` (plain text).
   Nothing else, and no compatibility flags.
 - Turn on the `workers.dev` address. Turn off preview addresses and logs.

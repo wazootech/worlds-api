@@ -31,13 +31,19 @@ All endpoints need the admin key, and are under
   "latestVersion": "0.2.0",
   "vectors": true,
   "worlds": 3,
+  "oldWorkers": [],
   "createTime": "...",
   "activateTime": "...",
   "check": { "ok": true, "databaseBytes": 40960 }
 }
 ```
 
-- `state` is `prepared`, `active` or `disconnected`.
+- `state` is `prepared`, `active`, `blocked` or `disconnected`. While it is
+  `blocked`, the database holds something that isn't ours, and no world in it is
+  read or written.
+- `oldWorkers` names the Workers of replaced keys that still answer. **Each one
+  still accepts its old key**, so show the replacement as unfinished until the
+  list is empty.
 - `address`, `version`, `vectors` and `activateTime` are missing until the first
   activation. Compare `version` with `latestVersion` to offer an update.
 - `worlds` is the number of worlds that belong to it, in every state.
@@ -59,6 +65,7 @@ one.
 {
   "connection": { "id": "con_4f0c...", "state": "prepared" },
   "name": "wazoo-7c1e...",
+  "workerName": "wazoo-e05b...",
   "keys": "{\"k1\":\"...\"}",
   "worker": {
     "file": "connector.js",
@@ -70,15 +77,18 @@ one.
 }
 ```
 
-- Use `name` for the Worker, the database and the index. It is random but never
-  changes, so a setup that failed halfway finds what it already made.
+- Use `name` for the database and the index. It is random but never changes, so a
+  setup that failed halfway finds what it already made.
+- Use `workerName` for the Worker. It is random too, and changes only with the key.
 - Upload `content` as it is, with `keys` as the variable `KEYS`. `sha256` is of
   its bytes in UTF-8.
 - **Preparing again is safe.** The same Cloudflare account returns the same
   connection, name and keys, with the newest file. An active connection stays
   active, so this is also how an update starts.
-- `replaceKey: true` adds one new key next to the current one. Asking again
-  returns that same new key until it is activated.
+- `replaceKey: true` returns a new key and a new `workerName`, for the same
+  database. Asking again returns the same ones until they are activated. Use it
+  too when the address leaked, because strangers can then use up the account's
+  daily requests.
 - After a disconnect, the same Cloudflare account gets its old connection back
   with a new key.
 - With another Cloudflare account, it returns `409 CONNECTION_EXISTS` while the
@@ -102,14 +112,28 @@ one.
 1. **The database** must be ours. The first activation writes the connection's ID
    into it. A later one must find the same ID there.
 
-When all three pass, the connection is `active`, uses the newest key, and the
-private half of the old key is erased. Otherwise nothing changes, and a
-connection that was active keeps working as before.
+When all three pass, the connection uses the newest key, and the private half of
+the old key is erased. Otherwise nothing changes, and a connection that was active
+keeps working as before.
 
-It returns `{ "connection": {...}, "keys": "..." }`. After a key replacement,
-`keys` has only the new key: upload the Worker once more with it, using the same
-sign-in. If that fails, the old public key stays there, but nobody has its
-private half.
+Then `worlds-api` compares the database with what our setup creates: tables and
+indexes by name, columns by table, triggers and views by their whole definition.
+With anything else in it, the connection becomes `blocked` instead of `active`,
+with `check.code` `DATABASE_CHANGED` and the names in `check.objects`. The user
+removes them, or restores the database with D1 Time Travel, and activates again.
+
+**The limits of a check:** 10 seconds in all, 16 KB of answer, and no redirects. An
+answer must be JSON and have the connector's header. `GET /{id}` keeps to the same
+limits, and so does any other status request.
+
+It returns `{ "connection": {...} }`. **To finish a key replacement:**
+
+1. Delete the Workers in `oldWorkers`, with the same sign-in. When that fails, the
+   old key still works, for anyone who has it. Say so, and offer a retry, which
+   needs a new sign-in.
+1. Activate again, without a sign-in. `worlds-api` asks each old address whether a
+   connector still answers, and compares the database once more, because the old
+   key could still change it until then.
 
 Activating again with the same address is safe. Right after an upload, an address
 can take a moment to work, so retry `CONNECTOR_UNREACHABLE` for up to a minute.
@@ -123,16 +147,17 @@ can take a moment to work, so retry `CONNECTOR_UNREACHABLE` for up to a minute.
 | `CONNECTOR_REFUSED`     | 502  | It answered, but doesn't accept our key                          |
 | `CONNECTOR_UNSUPPORTED` | 502  | It speaks another protocol version                               |
 | `DAILY_LIMIT`           | 502  | Cloudflare says that the account used up its free daily requests |
-| `CONNECTOR_UNREACHABLE` | 502  | No answer, a redirect, or not a connector                        |
+| `CONNECTOR_UNREACHABLE` | 502  | No answer in time, one too large, a redirect, or not a connector |
 
 `check.code` in `GET /{id}` can be any code that starts with `DATABASE_`,
-`CONNECTOR_` or `DAILY_`.
+`CONNECTOR_` or `DAILY_`. `DATABASE_CHANGED` appears only there.
 
 ## Remove
 
 `DELETE /{id}` erases both halves of the keys and sets `disconnected`. It works
 without the connector, changes nothing in the user's account, and is safe to
-repeat. It returns the connection, so that `wazoo-api` can say what is left there.
+repeat. The Worker in the user's account still accepts the key it has, so tell them
+to delete it if the key leaked. It returns the connection, so that `wazoo-api` can say what is left there.
 
 `POST /admin/namespaces/{namespace}/delete`, which deletes an account, also
 erases its connections.
