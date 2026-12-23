@@ -1,19 +1,39 @@
 import type { Env } from "@/env";
+import { connectorAccess } from "@/lib/connections/access";
+import { ConnectorClient } from "@/lib/connector/client";
+import { connectorDatabase } from "@/lib/connector/database";
+import { connectorVectors } from "@/lib/connector/vectors";
 import type { FactStore } from "./types";
-import { WorldDatabaseUnavailableError } from "./unavailable";
+
+/** The stores of this isolate, under our own database and by both IDs. */
+const stores = new WeakMap<object, Map<string, FactStore>>();
 
 /**
- * openConnectedStore returns the store of a connected database. Nothing can
- * connect one yet: the driver comes with worlds-api#334, and must
+ * openConnectedStore returns the store of a connected database. It makes no
+ * request until a statement runs. It always returns the same one, also after its
+ * key was replaced, because the engine remembers under `db` that setup is done.
  *
- * - make no request until a statement runs, since this can't wait for one;
- * - return the same `db` object for a database while its key and address stay
- *   the same, because the engine remembers under it that setup is done;
- * - run a `batch` of any size whole or not at all, and report `meta.changes`;
- * - keep D1's error texts, which the engine reads;
- * - throw WorldDatabaseUnavailableError("unreachable") when it gets no answer,
- *   and ("lost") when the database itself is gone.
+ * When there is no answer, its methods throw WorldDatabaseUnavailableError.
  */
-export function openConnectedStore(_env: Env, _databaseId: string): FactStore {
-  throw new WorldDatabaseUnavailableError("unreachable");
+export function openConnectedStore(
+  env: Env,
+  databaseId: string,
+  storageId: string,
+): FactStore {
+  const known = stores.get(env.DB) ?? new Map<string, FactStore>();
+  stores.set(env.DB, known);
+  const name = JSON.stringify([databaseId, storageId]);
+  let store = known.get(name);
+  if (!store) {
+    const client = new ConnectorClient(
+      connectorAccess(env, databaseId),
+      storageId,
+    );
+    store = {
+      db: connectorDatabase(client),
+      vectorize: connectorVectors(client),
+    };
+    known.set(name, store);
+  }
+  return store;
 }

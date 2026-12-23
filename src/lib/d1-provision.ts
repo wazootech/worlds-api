@@ -28,11 +28,12 @@ export interface WorldMetadata {
   update_time: string;
   /** The connected database that holds its facts; null means ours. */
   database_id?: string | null;
+  storage_id?: string | null;
 }
 
-/** The namespace's database, also when it is lost: then no world is created. */
+/** The namespace's database, also when it can't be used: then no world is created. */
 const CONNECTED_DATABASE =
-  "SELECT database_id FROM connected_databases WHERE namespace = ? AND state IN ('connected', 'lost')";
+  "SELECT database_id FROM connected_databases WHERE namespace = ? AND state IN ('connected', 'lost', 'blocked')";
 
 /** Whether the connected database answers. It throws the reason when not. */
 async function checkDatabase(env: Env, row: WorldMetadata): Promise<void> {
@@ -73,8 +74,9 @@ export async function provisionWorld(
 
   const row = await queryOne<WorldMetadata>(
     db,
-    `INSERT INTO worlds (world_id, namespace, display_name, state, embedding_model, chunk_size, top_k, min_score, create_time, update_time, database_id)
-     VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, (${CONNECTED_DATABASE}))
+    `INSERT INTO worlds (world_id, namespace, display_name, state, embedding_model, chunk_size, top_k, min_score, create_time, update_time, database_id, storage_id)
+     VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, (${CONNECTED_DATABASE}),
+       (SELECT storage_id FROM connections WHERE connection_id = (${CONNECTED_DATABASE})))
      RETURNING *`,
     [
       worldId,
@@ -86,6 +88,7 @@ export async function provisionWorld(
       minScore,
       ts,
       ts,
+      namespace,
       namespace,
     ],
   );

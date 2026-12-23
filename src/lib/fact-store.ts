@@ -28,5 +28,8 @@ export function factStore(env: Env, { database }: WorldPlace): FactStore {
   if (database.state !== "connected") {
     throw new WorldDatabaseUnavailableError(database.state);
   }
-  return openConnectedStore(env, database.id);
+  const store = openConnectedStore(env, database.id, database.storageId);
+  return database.vectors === false
+    ? { db: store.db, vectorize: undefined }
+    : store;
 }

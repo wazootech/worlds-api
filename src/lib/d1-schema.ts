@@ -1,4 +1,5 @@
 import type { D1Database } from "@cloudflare/workers-types";
+import { CONNECTION_DDL } from "./connections/schema";
 
 /**
  * Control-plane D1 schema for worlds-api.
@@ -24,7 +25,9 @@ export const CONTROL_PLANE_DDL = [
     update_time TEXT NOT NULL DEFAULT (datetime('now')),
     -- The connected database that holds the facts; NULL means this one. Set when
     -- the world is created and never changed: a world does not move.
-    database_id TEXT
+    database_id TEXT,
+    -- The storage_id that its connection had then.
+    storage_id TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS idx_worlds_namespace ON worlds(namespace, state)`,
   `CREATE INDEX IF NOT EXISTS idx_worlds_purge ON worlds(state, purge_status, expire_time)`,
@@ -175,6 +178,7 @@ export const CONTROL_PLANE_DDL = [
     update_time TEXT NOT NULL
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_connected_databases_namespace ON connected_databases(namespace) WHERE state IN ('connected', 'lost')`,
+  ...CONNECTION_DDL,
 ] as const;
 
 const REQUIRED_COLUMNS = {
@@ -194,6 +198,7 @@ const REQUIRED_COLUMNS = {
     "create_time",
     "update_time",
     "database_id",
+    "storage_id",
   ],
   api_keys: [
     "uid",
@@ -311,6 +316,7 @@ export async function ensureControlPlaneSchema(db: D1Database): Promise<void> {
   await ensureApiKeyExpiry(db);
   await ensureColumn(db, "world_embedding_state", "stale_reason");
   await ensureColumn(db, "worlds", "database_id");
+  await ensureColumn(db, "worlds", "storage_id");
 }
 
 /** Checks the control-plane columns and primary keys used by this API. */

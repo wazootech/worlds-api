@@ -29,7 +29,8 @@ afterAll(() => dispose());
 const before = CONTROL_PLANE_DDL.filter(
   (ddl) => !ddl.includes("connected_databases"),
 ).map((ddl) =>
-  ddl.replace(/,\s*--[^\n]*\n\s*--[^\n]*\n\s*database_id TEXT/, ""),
+  // From the comment above database_id to the end of the table.
+  ddl.replace(/,\s*--[^\n]*\n\s*--[^\n]*\n\s*database_id TEXT[^)]*/, ""),
 );
 const addWorld = (id: string) =>
   DB.prepare(
@@ -39,8 +40,8 @@ const addWorld = (id: string) =>
     .bind(id)
     .first();
 
-it("adds the column to a live database, which the release before still uses", async () => {
-  expect(before.join()).not.toContain("database_id");
+it("adds the columns to a live database, which the release before still uses", async () => {
+  expect(before[0]).not.toMatch(/(database|storage)_id/);
   for (const ddl of before) await DB.prepare(ddl).run();
   await addWorld("w_old");
 
