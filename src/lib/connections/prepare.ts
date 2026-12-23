@@ -10,7 +10,9 @@ import {
   NOT_DELETED,
   newStorageId,
   random,
+  retireKey,
 } from "./new-key";
+import { openStoredKey } from "./open-key";
 import { type ConnectionRow, findConnection, listConnections } from "./view";
 
 /** Whether namespace ?1 may start using connection ?2: no other is in its way. */
@@ -76,7 +78,8 @@ async function openConnection(
 
 /**
  * prepareConnection returns the connection of a Cloudflare account, with the key
- * and the name for its Worker. Asking again returns the same ones.
+ * and the name for its Worker. Asking again returns the same ones, unless their
+ * key can't be opened any more.
  */
 export async function prepareConnection(
   env: Env,
@@ -94,7 +97,10 @@ export async function prepareConnection(
       ? known.connection_id
       : await openConnection(env, kek, namespace, account, known);
   let [key] = await currentKeys(env, id);
-  if (!key || (replaceKey && key.state === "active")) {
+  // Nobody can use a key after its secret is gone.
+  const usable = key && (await openStoredKey(env, key)) !== null;
+  if (!usable || (replaceKey && key.state === "active")) {
+    if (key?.state === "new") await retireKey(env, key);
     await (await addKey(env, kek, namespace, id)).run();
     [key] = await currentKeys(env, id);
   }

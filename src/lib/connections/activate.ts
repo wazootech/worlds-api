@@ -77,13 +77,15 @@ export async function startEmpty(
     throw new ConnectionError("DATABASE_NOT_LOST");
   }
   const objects = await probe.foreign();
-  if (!again) {
-    const nothing = { deletedWorkers: [], removedWorldIds: [] };
-    const found = { key, storage, address, status, lostWorlds, ...nothing };
-    const change: Change = { ...found, state: "lost" };
-    if (!(await storeChange(env, id, change))) {
-      throw await refusedChange(env, change);
-    }
+  const nothing = { deletedWorkers: [], removedWorldIds: [] };
+  const found = { key, storage, address, status, ...nothing };
+  const giveUp = { worlds: lostWorlds, activated: row.activate_time };
+  // When it is done already, this can still bring a new key.
+  const change: Change = again
+    ? { ...found, state: objects.length > 0 ? "blocked" : "connected" }
+    : { ...found, state: "lost", giveUp };
+  if (!(await storeChange(env, id, change))) {
+    throw await refusedChange(env, change);
   }
   const { storage_id } = await findConnection(env, namespace, id);
   if (!again && (await probe.claim(storage_id)) !== storage_id) {

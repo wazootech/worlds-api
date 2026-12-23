@@ -8,7 +8,7 @@ import { NOT_DELETED, newStorageId } from "./new-key";
 import type { ConnectorStatus } from "./probe";
 import { findConnection, GIVEN_UP, WORLDS_OF } from "./view";
 
-/** Change is what activation stores, in one transaction that `lostWorlds` can stop. */
+/** Change is what activation stores, in one transaction that `giveUp` can stop. */
 export type Change = {
   key: StoredKey;
   /** The storage of the connection when its database was looked at. */
@@ -19,8 +19,11 @@ export type Change = {
   /** What wazoo-api finished: Workers it deleted, and worlds it removed. */
   deletedWorkers: string[];
   removedWorldIds: string[];
-  /** The number of worlds to give up, which must still be right. */
-  lostWorlds?: number;
+  /**
+   * The number of worlds to give up, and when the connection was activated last.
+   * Both must still be right, so that only one of two such requests does it.
+   */
+  giveUp?: { worlds: number; activated: string | null };
 };
 
 /** storeChange stores all of it, or nothing when something else happened first. */
@@ -29,7 +32,7 @@ export async function storeChange(
   id: string,
   change: Change,
 ): Promise<boolean> {
-  const { key, storage, address, status, state, lostWorlds } = change;
+  const { key, storage, address, status, state, giveUp } = change;
   const db = getDb(env);
   const { namespace, key_id } = key;
   const time = now();
@@ -50,6 +53,7 @@ export async function storeChange(
          WHERE connection_id = ?2 AND storage_id = ?8 AND ${NOT_DELETED}
            AND EXISTS (SELECT 1 FROM connected_databases WHERE database_id = ?2 AND state != 'disconnected')
            AND EXISTS (SELECT 1 FROM connection_keys WHERE connection_id = ?2 AND key_id = ?6 AND state != 'old')
+           AND (?7 IS NULL OR activate_time IS ?10)
            AND (?7 IS NULL OR ?7 = ${WORLDS_OF("?2")}
              OR (${WORLDS_OF("?2")} = 0 AND ${GIVEN_UP("?2")} != '[]'))`,
       )
@@ -60,10 +64,11 @@ export async function storeChange(
         status.vectors ? 1 : 0,
         time,
         key_id,
-        lostWorlds ?? null,
+        giveUp?.worlds ?? null,
         storage,
         // An unused one stays, because another request may be writing it now.
-        lostWorlds === undefined ? null : newStorageId(),
+        giveUp ? newStorageId() : null,
+        giveUp?.activated ?? null,
       ),
     on(
       `UPDATE connection_keys SET state = 'old', ciphertext = NULL, iv = NULL
@@ -90,7 +95,7 @@ export async function storeChange(
          AND world_id IN (SELECT value FROM json_each(?3)) AND ${mine}`,
       JSON.stringify(change.removedWorldIds),
     ),
-    ...(lostWorlds === undefined
+    ...(!giveUp
       ? []
       : [
           on(

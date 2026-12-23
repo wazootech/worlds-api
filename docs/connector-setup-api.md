@@ -90,8 +90,11 @@ one.
 - **Without the secret that protects private keys, it returns
   `503 CONNECTIONS_NOT_CONFIGURED`** and creates nothing. So prepare before anything is
   created in the user's account.
-- Use `name` for the database and the index. It is random but never changes, so a
-  setup that failed halfway finds what it already made.
+- Use `name` for the index, and `<name>-<8 random hex characters>` for each database,
+  so that a restored database never clashes with a newer one. `name` is random but
+  never changes, so a setup that failed halfway finds what it already made.
+- The storage ID in the column `id` of the table `wazoo_connection` tells which
+  database is the right one. wazoo-api reads it, so update it before renaming either.
 - Use `workerName` for the Worker. It is random too, and changes only with the key.
 - Upload `content` as it is, with `keys` as the variable `KEYS`. `sha256` is of
   its bytes in UTF-8.

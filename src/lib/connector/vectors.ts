@@ -17,7 +17,12 @@ function* slices<T>(items: readonly T[], size: number) {
   }
 }
 
-/** connectorVectors does what a Vectorize binding does, for what we use of it. */
+/**
+ * connectorVectors does what a Vectorize binding does, for what we use of it. An
+ * index can't tell whose it is, and asking the database would be one more request
+ * each time. It is safe without: a hit counts only if the database, which is
+ * checked, has its fact, and vectors are stored only after a write to it.
+ */
 export function connectorVectors(client: ConnectorClient): Index {
   const call = async (operation: string, body: unknown) => {
     const path = `/v1/vectors/${operation}`;

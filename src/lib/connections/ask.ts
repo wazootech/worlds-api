@@ -1,7 +1,8 @@
 import type { Env } from "@/env";
 import { getDb, query } from "@/lib/db";
 import { ConnectionError } from "./errors";
-import { type KeyPlace, openSigningKey, type SealedPrivateKey } from "./keys";
+import type { KeyPlace, SealedPrivateKey } from "./keys";
+import { openStoredKey } from "./open-key";
 import { type ConnectorStatus, Probe } from "./probe";
 import type { ConnectionCheck } from "./view";
 
@@ -23,9 +24,9 @@ function storedKeys(env: Env, id: string): Promise<StoredKey[]> {
 }
 
 async function probeWith(env: Env, key: StoredKey, address: string) {
-  const opened = await openSigningKey(env, key, key);
-  if (!opened) throw new ConnectionError("CONNECTIONS_NOT_CONFIGURED");
-  return new Probe({ address, signing: opened.signing });
+  const signing = await openStoredKey(env, key);
+  if (!signing) throw new ConnectionError("CONNECTIONS_NOT_CONFIGURED");
+  return new Probe({ address, signing });
 }
 
 /** askConnector finds the key of the Worker at an address, and asks its status. */
