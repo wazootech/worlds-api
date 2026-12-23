@@ -1,16 +1,24 @@
 import { SHAPES_GRAPH } from "@wazootech/worlds-sdk/shacl";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  getWorldState,
+  setCredential,
+  setWorldState,
+} from "@/lib/embeddings/store";
 import { deleteWorldData, purgeBudget } from "@/lib/purge-data";
 import { runPurgeSweep } from "@/lib/purge";
 import {
   db,
   deleteQuokka,
+  fetchMock,
   http,
   importTurtle,
   KEPT,
   makeEnv,
+  MODEL,
   REMOVED,
   search,
+  SECRET_KEY,
   seedReadyWorld,
   sparql,
   useCleanupHarness,
@@ -27,6 +35,7 @@ import {
   rowsIn,
   useConnectedDatabase,
 } from "./helpers/connected-database";
+import { readJson, type ErrorBody } from "./helpers/json";
 
 vi.mock("@/lib/fact-store/connected", () => ({
   openConnectedStore: (env: any, id: string) => openTestStore(env, id),
@@ -111,6 +120,36 @@ describe.each(["our database", "a connected database"])("in %s", (place) => {
     // A text without a vector is noticed where the world is.
     await store().prepare("UPDATE chunks SET vector = NULL").run();
     expect((await post(path, undefined, "GET")).status).toBe(400);
+  });
+
+  it("imports vectors with their facts, into a world without text", async () => {
+    await seedVectors(makeEnv());
+    const path = "/export?format=application%2Fn-quads&vectors=true";
+    const data = await (await post(path, undefined, "GET")).text();
+    const body = { data, contentType: "application/n-quads", vectors: true };
+    const forget = () => db.raw.exec("DELETE FROM world_embedding_state");
+    fetchMock.mockClear();
+
+    forget();
+    const refused = await post("/import", body);
+    expect(refused.status).toBe(400);
+    expect((await readJson<ErrorBody>(refused)).error.message).toContain(
+      "The world has text without usable vectors",
+    );
+
+    // A delete removes vectors only from a world with a state.
+    await setWorldState(makeEnv(), WORLD_A, "ready", MODEL);
+    await ok(sparql(makeEnv(), WORLD_A, "DELETE WHERE { ?s ?p ?o }"));
+    expect(here().store.size).toBe(0);
+    forget();
+    const state = async () => (await getWorldState(makeEnv(), WORLD_A))?.state;
+    const bare = data.replace(/^#.*\n/gm, "");
+    expect((await post("/import", { ...body, data: bare })).status).toBe(400);
+    expect(await state()).toBeUndefined();
+    await ok(post("/import", body));
+    expect(here().texts(WORLD_A).sort()).toEqual([KEPT, REMOVED].sort());
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(await state()).toBe("ready");
   });
 
   it("falls back to a plain query on the same database", async () => {
@@ -217,10 +256,6 @@ describe.each(["our database", "a connected database"])("in %s", (place) => {
   /** seedReadyWorld checks our index, so import again into the right one. */
   async function seedVectors(env: ReturnType<typeof makeEnv>) {
     if (!connected) return seedReadyWorld(env);
-    const { setCredential, setWorldState } =
-      await import("@/lib/embeddings/store");
-    const { MODEL, SECRET_KEY } =
-      await import("./helpers/byok-cleanup-harness");
     await setCredential(env, "ns-1", "openai", SECRET_KEY);
     await setWorldState(env, WORLD_A, "ready", MODEL);
     await ok(importTurtle(env, WORLD_A, REMOVED, KEPT));

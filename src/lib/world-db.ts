@@ -70,7 +70,7 @@ export async function getWorldSdk(
   if (!ref.database) await namespaceWriteBudget(env, ref.namespace);
   const { db, vectorize } = factStore(env, ref);
   const windowed = options.includeSubjects !== undefined;
-  const oneUse = windowed || options.guard || options.plan;
+  const oneUse = windowed || options.guard || options.plan || options.embedder;
   // Part of the key, so changing one of these settings applies to the next
   // request in every isolate, not when a cached SDK expires.
   const key =

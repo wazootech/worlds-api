@@ -7,6 +7,7 @@ import {
   worldIdParam,
 } from "@/lib/schemas";
 import { EmbeddingFailureResponseSchema } from "@/lib/embeddings/failure";
+import { vectorsBadRequest } from "@/lib/embeddings/vectors-unusable";
 import { concurrentWriteResponses } from "@/lib/concurrent-writes";
 import { shaclFailureResponses } from "@/lib/shacl-failure";
 import { WarningFieldsSchema } from "@/lib/shacl-warnings";
@@ -41,14 +42,7 @@ export const importRoute = createRoute({
         "application/json": { schema: ImportResponseSchema },
       },
     },
-    400: {
-      description: "Bad request",
-      content: {
-        "application/json": {
-          schema: ErrorResponseSchema,
-        },
-      },
-    },
+    ...vectorsBadRequest,
     415: {
       description:
         "The request body isn't application/json, or its contentType isn't supported (UNSUPPORTED_CONTENT_TYPE). Nothing was written.",
@@ -56,7 +50,10 @@ export const importRoute = createRoute({
         "application/json": { schema: ErrorResponseSchema },
       },
     },
-    ...concurrentWriteResponses,
+    409: {
+      ...concurrentWriteResponses[409],
+      description: `${concurrentWriteResponses[409].description} Or the import has vectors and the namespace has no active key for the world's embedding model (EMBEDDING_CREDENTIAL_REQUIRED).`,
+    },
     ...storageLimitResponses,
     ...shaclFailureResponses,
     429: {
