@@ -141,6 +141,7 @@ describe("reading", () => {
     '{"statements":[{"sql":1}]}',
     '{"statements":[{"sql":"SELECT ?","args":[true]}]}',
     '{"statements":[{"sql":"SELECT ?","args":[{"base64":"*"}]}]}',
+    '{"statements":[{"sql":"SELECT 1"}],"transfer":{"pieces":0}}',
   ])("refuses the body %s", async (body) => {
     const answer = await c.send("POST", "/v1/write", body);
     expect([answer.status, answer.code]).toEqual([400, "INVALID_REQUEST"]);

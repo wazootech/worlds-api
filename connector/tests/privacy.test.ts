@@ -27,6 +27,11 @@ it("logs nothing, whether a request works or fails", async () => {
   expect(c.server.getLogs()).toEqual([]);
 });
 
+it("says that no index is connected", async () => {
+  const answer = await c.send("POST", "/v1/vectors/get", '{"ids":[]}');
+  expect([answer.status, answer.code]).toEqual([501, "NO_VECTOR_INDEX"]);
+});
+
 it("has no code that sends requests or writes logs", () => {
   const folder = resolve(__dirname, "../src");
   for (const name of readdirSync(folder)) {
