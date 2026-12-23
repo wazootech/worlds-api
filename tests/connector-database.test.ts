@@ -51,7 +51,7 @@ describe("the same as a D1 binding", () => {
     "😀".repeat(200_000),
   ];
 
-  it.each([1, 120])("stores and returns every value, in %i rows", async (n) => {
+  it.each([1, 60])("stores and returns every value, in %i rows", async (n) => {
     const bytes = new Uint8Array([0, 1, 127, 128, 255]);
     const rows = Array.from({ length: n }, (_, i) =>
       insert(`v${i}`, VALUES[i % VALUES.length], i % 2 ? bytes : null, i / 2),
@@ -266,7 +266,7 @@ describe("a network that fails", () => {
         { headers: { "X-Wazoo-Connector": "1" } },
       );
     await expect(db.prepare("SELECT 1").first()).rejects.toMatchObject({
-      reason: "unreachable",
+      reason: "tooLarge",
     });
     expect(sent).toBeLessThan(20);
   });

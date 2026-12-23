@@ -20,15 +20,26 @@ function valueOf(value: unknown): unknown {
   if (typeof value !== "string") return value;
   if (value[0] !== "b") return value.slice(1);
   // D1 returns bytes as a list of numbers.
-  return (value.slice(1).match(/../g) ?? []).map((pair) => parseInt(pair, 16));
+  return Array.from({ length: (value.length - 1) / 2 }, (_, i) =>
+    parseInt(value.slice(2 * i + 1, 2 * i + 3), 16),
+  );
 }
+
+/** Whether these are the values of one row. The user's account sent them. */
+const isRow = (values: unknown, length: number): values is unknown[] =>
+  Array.isArray(values) &&
+  values.length === length &&
+  values.every((value) => value === null || typeof value !== "object");
 
 /** toRows reads a JSON list of what rowsAsJson made. */
 export function toRows(text: string, columns: readonly string[]): Row[] {
   try {
-    return (JSON.parse(text) as unknown[][]).map((values) =>
-      Object.fromEntries(columns.map((name, i) => [name, valueOf(values[i])])),
-    );
+    return (JSON.parse(text) as unknown[]).map((values) => {
+      if (!isRow(values, columns.length)) throw new Error("Not a row");
+      return Object.fromEntries(
+        columns.map((name, i) => [name, valueOf(values[i])]),
+      );
+    });
   } catch {
     throw new ConnectorFailure("UNREACHABLE", "Not a list of rows");
   }

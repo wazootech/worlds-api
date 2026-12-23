@@ -12,6 +12,9 @@ const MESSAGES = {
     "The database of the connected Cloudflare account holds something that Wazoo did not create. Remove it or restore the database, then check the connection again.",
   unreachable:
     "The connected Cloudflare account that stores this world did not answer.",
+  busy: "Wazoo is reading too much from connected Cloudflare accounts at once. Try again in a few seconds.",
+  tooLarge:
+    "The connected Cloudflare account that stores this world returned more than Wazoo can read at once. Ask for less.",
   unknown:
     "The connected Cloudflare account that stores this world did not say whether it did this write. Check the world before you repeat it.",
 } as const;
@@ -44,6 +47,6 @@ export function databaseUnavailableResponse(
   return respondError(
     c,
     { code: "SERVICE_UNAVAILABLE", message },
-    reason === "unreachable",
+    reason === "unreachable" || reason === "busy",
   );
 }

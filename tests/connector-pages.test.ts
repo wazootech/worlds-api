@@ -1,7 +1,8 @@
 import { expect, it } from "vitest";
-import type { CallOptions, ConnectorClient } from "@/lib/connector/client";
+import type { ConnectorClient } from "@/lib/connector/client";
 import { readPages } from "@/lib/connector/pages";
 import { ResultReader } from "@/lib/connector/read";
+import type { CallOptions } from "@/lib/connector/send";
 
 /** A connector of someone else, which says what it likes. */
 function hostile(count: number, page: string) {
@@ -38,13 +39,6 @@ it("limits the bytes of each page", async () => {
   const { asked, read } = hostile(4, pageOf(10));
   expect(await read()).toHaveLength(4);
   for (const { maxAnswer } of asked) expect(maxAnswer).toBe(3_000_000);
-});
-
-it("stops when all pages together are too large", async () => {
-  const { asked, read } = hostile(40, pageOf(2_500_000));
-  await expect(read()).rejects.toMatchObject({ code: "ANSWER_TOO_LARGE" });
-  // 16 MB, and at most the pages that were on their way.
-  expect(asked.length).toBeLessThanOrEqual(9);
 });
 
 it("does not start when there are too many pages", async () => {

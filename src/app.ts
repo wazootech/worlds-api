@@ -10,6 +10,7 @@ import {
   rateLimitMiddleware,
   schemaInitMiddleware,
 } from "./lib/app-middleware";
+import { withinRequest } from "./lib/connector/memory";
 import { validationHook } from "./lib/validation-hook";
 import { registerHealthRoutes } from "./routes/health";
 import { registerWorldsRoutes } from "./routes/worlds";
@@ -64,6 +65,8 @@ app.notFound(onNotFound);
 app.use("*", schemaInitMiddleware);
 
 app.use("*", flushUsageMiddleware);
+
+app.use("*", (_, next) => withinRequest(next));
 
 registerHealthRoutes(app);
 registerWorldsRoutes(app);

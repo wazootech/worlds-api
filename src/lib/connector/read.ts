@@ -11,6 +11,7 @@ import {
 import { readPages } from "./pages";
 import { type Result, resultOf, resultsOf } from "./results";
 import { rowsAsJson, toRows } from "./row-text";
+import type { CallOptions } from "./send";
 
 /** The connector turns this many rows into JSON itself. */
 const SMALL = 100;
@@ -46,15 +47,14 @@ export class ResultReader {
     maxAnswer?: number,
   ): Promise<Result[]> {
     const body = statementsBody([guardRead(), ...statements]);
-    const text = await this.send(body, maxAnswer);
+    const text = await this.send(body, { maxAnswer });
     const [guard, ...results] = resultsOf(text, statements.length + 1);
     checkRead(this.client.storage, guard.results);
     return results;
   }
 
-  private async send(body: string, maxAnswer?: number): Promise<string> {
+  private async send(body: string, options: CallOptions): Promise<string> {
     try {
-      const options = { maxAnswer };
       return await this.client.call("POST", "/v1/read", body, options);
     } catch (error) {
       throw guardError(error);
@@ -103,14 +103,15 @@ export class ResultReader {
     }
   }
 
-  /** text returns the one text that a query gives. */
+  /** text returns the rows as one text, by default up to ONE_TEXT bytes. */
   async text(
     sql: string,
     args: Argument[],
-    maxAnswer = ONE_TEXT,
+    options: CallOptions = {},
   ): Promise<string> {
     const guarded = guardText(this.client.storage, sql);
     const body = statementsBody([{ sql: guarded, args }], { text: true });
-    return checkText(await this.send(body, maxAnswer));
+    const limits = { maxAnswer: ONE_TEXT, rows: true, ...options };
+    return checkText(await this.send(body, limits));
   }
 }
