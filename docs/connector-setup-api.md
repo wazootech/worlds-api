@@ -10,13 +10,14 @@ All endpoints need the admin key, and are under
 `/admin/namespaces/{namespace}/connections`. Errors have the usual
 [form](errors.md).
 
-| Endpoint              | What it does                                    |
-| --------------------- | ----------------------------------------------- |
-| `POST /`              | Prepare a connection, an update or a new key    |
-| `POST /{id}/activate` | Check the uploaded connector and start using it |
-| `GET /`               | List the connections, without contacting them   |
-| `GET /{id}`           | One connection, after asking its connector      |
-| `DELETE /{id}`        | Forget its keys and stop using it               |
+| Endpoint                 | What it does                                    |
+| ------------------------ | ----------------------------------------------- |
+| `POST /`                 | Prepare a connection, an update or a new key    |
+| `POST /{id}/activate`    | Check the uploaded connector and start using it |
+| `GET /`                  | List the connections, without contacting them   |
+| `GET /{id}`              | One connection, after asking its connector      |
+| `POST /{id}/start-empty` | Give up the worlds of a lost database           |
+| `DELETE /{id}`           | Forget its keys and stop using it               |
 
 ## The connection
 
@@ -103,14 +104,15 @@ private half.
 Activating again with the same address is safe. Right after an upload, an address
 can take a moment to work, so retry `CONNECTOR_UNREACHABLE` for up to a minute.
 
-| Code                    | HTTP | Meaning                                                     |
-| ----------------------- | ---- | ----------------------------------------------------------- |
-| `INVALID_ADDRESS`       | 400  | Not a `workers.dev` address as described above              |
-| `CONNECTION_NOT_FOUND`  | 404  | Not a connection of this namespace                          |
-| `DATABASE_MISMATCH`     | 409  | The database belongs to another connection, or is a new one |
-| `CONNECTOR_REFUSED`     | 502  | It answered, but doesn't accept our key                     |
-| `CONNECTOR_UNSUPPORTED` | 502  | It speaks another protocol version                          |
-| `CONNECTOR_UNREACHABLE` | 502  | No answer, a redirect, or not a connector                   |
+| Code                    | HTTP | Meaning                                                 |
+| ----------------------- | ---- | ------------------------------------------------------- |
+| `INVALID_ADDRESS`       | 400  | Not a `workers.dev` address as described above          |
+| `CONNECTION_NOT_FOUND`  | 404  | Not a connection of this namespace                      |
+| `DATABASE_LOST`         | 409  | The database is new, but this connection had one before |
+| `DATABASE_MISMATCH`     | 409  | The database belongs to another connection              |
+| `CONNECTOR_REFUSED`     | 502  | It answered, but doesn't accept our key                 |
+| `CONNECTOR_UNSUPPORTED` | 502  | It speaks another protocol version                      |
+| `CONNECTOR_UNREACHABLE` | 502  | No answer, a redirect, or not a connector               |
 
 ## Remove
 
@@ -121,8 +123,22 @@ repeat. It returns the connection, so that `wazoo-api` can say what is left ther
 `POST /admin/namespaces/{namespace}/delete`, which deletes an account, also
 erases its connections.
 
-## Open question
+## A lost database
 
-When the user deletes the database themselves and connects again, activation
-returns `DATABASE_MISMATCH`, so that their worlds don't look empty. How they then
-give up those worlds is still to be decided.
+When the user deletes the database in Cloudflare, its facts are gone. Activation
+with a new one returns `DATABASE_LOST` and changes nothing, so a normal reconnect
+can never drop worlds. In `GET /{id}`, `check` has the same code when the
+connector works but its database is a new one.
+
+Starting empty is a call of its own, after the user confirms it:
+
+`POST /{id}/start-empty` with `{ "address": "https://...", "lostWorlds": 3 }`
+
+- It makes the same checks as activation, but expects a database that isn't ours
+  yet.
+- `lostWorlds` is the number the user saw. With another number it returns
+  `409 LOST_WORLDS_CHANGED` and changes nothing, so ask again.
+- When the database is not lost, it returns `409 DATABASE_NOT_LOST`.
+- It activates the connection and removes the records of its worlds. It returns
+  `{ "connection": {...}, "removedWorldIds": [...] }`. `wazoo-api` removes its own
+  records of them and writes the audit log.
