@@ -1,3 +1,4 @@
+import { isLimit } from "./database-error";
 import { ConnectorError, unknownResult } from "./errors";
 import { prepareAll, resultsOf, sqlOf } from "./statements";
 import { cleanUp, runBatch } from "./tables";
@@ -62,7 +63,8 @@ const EXPLAIN = `SELECT ${EXPIRED} AS expired, ${COMPLETE} AS complete,
  * imitate D1's message about CLAIM. It looks for the ID first: a repeated
  * commit must never hear that pieces are missing, because the caller would then
  * import everything again. When the look fails too, nobody knows whether the
- * write was done, whatever the first error said.
+ * write was done, whatever the first error said. That can be when a daily limit
+ * is reached, so the answer names the limit.
  */
 async function reasonOf(
   db: D1Database,
@@ -70,7 +72,7 @@ async function reasonOf(
   error: unknown,
 ): Promise<unknown> {
   const [{ results }] = await runBatch(db, [explain]).catch(() => {
-    throw unknownResult();
+    throw unknownResult(isLimit(error) ? error.code : undefined);
   });
   const [found] = results as Array<
     Record<"applied" | "expired" | "complete", number>
