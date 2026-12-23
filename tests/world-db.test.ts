@@ -31,6 +31,9 @@ const meteredDb = expect.objectContaining({
 /** The engine hands over each write whole, so that its size is known first. */
 const whole = { maxWriteBatchSize: Infinity, maxBatchWeight: Infinity };
 
+/** The SDK is also handed the key that stands for the binding. */
+const keyed = { databaseKey: expect.any(Object) };
+
 const worldRef = {
   worldId: "w_00000000000000000000000001",
   namespace: "ns",
@@ -52,6 +55,7 @@ describe("getWorldSdk", () => {
 
     expect(createSdkMock).toHaveBeenCalledWith({
       ...whole,
+      ...keyed,
       database: meteredDb,
       worldId: "w_00000000000000000000000001",
       candidateCount: 40,
@@ -66,6 +70,20 @@ describe("getWorldSdk", () => {
     const { database } = createSdkMock.mock.calls[0]![0] as any;
     database.prepare("SELECT 1");
     expect(db.prepare).toHaveBeenCalledWith("SELECT 1");
+  });
+
+  it("keeps one database key per binding until the cache is cleared", async () => {
+    const keyOf = async (of: unknown) => {
+      clearSdkCacheForWorld(worldRef.worldId);
+      createSdkMock.mockClear();
+      await getWorldSdk(of as never, worldRef);
+      return createSdkMock.mock.calls[0]![0].databaseKey;
+    };
+    const key = await keyOf(env);
+    expect(await keyOf({ ...env })).toBe(key);
+    expect(await keyOf({ ...env, DB: { prepare: vi.fn() } })).not.toBe(key);
+    clearSdkCache();
+    expect(await keyOf(env)).not.toBe(key);
   });
 
   it("passes inference only for a world that opted in", async () => {
@@ -94,6 +112,7 @@ describe("getWorldSdk", () => {
 
     expect(createSdkMock).toHaveBeenCalledWith({
       ...whole,
+      ...keyed,
       database: meteredDb,
       worldId: "w_00000000000000000000000001",
     });
@@ -104,6 +123,7 @@ describe("getWorldSdk", () => {
 
     expect(createSdkMock).toHaveBeenCalledWith({
       ...whole,
+      ...keyed,
       database: meteredDb,
       worldId: "w_00000000000000000000000001",
       vectorize: env.VECTORIZE_INDEX,
