@@ -8,6 +8,7 @@ import {
   useCleanupHarness,
   WORLD_A,
 } from "./helpers/byok-cleanup-harness";
+import { envWith } from "./helpers/overlap";
 
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
 
@@ -21,34 +22,6 @@ const run = (sql: string) => db.raw.exec(sql);
 const worlds = () =>
   db.raw.prepare("SELECT world_id, state, display_name FROM worlds").all();
 const GONE = [{ world_id: WORLD_A, state: "deleted", display_name: WORLD_A }];
-
-/** An env that runs `other` once, just before the statement with `sql` runs. */
-function envWith(sql: string, other: () => Promise<unknown>) {
-  let pending = true;
-  type Statement = ReturnType<typeof db.prepare>;
-  const wrap = (statement: Statement): Statement => {
-    const first =
-      (method: "all" | "first" | "run") =>
-      async (...args: unknown[]) => {
-        if (pending) {
-          pending = false;
-          await other();
-        }
-        return statement[method](...args);
-      };
-    return {
-      ...statement,
-      bind: (...values: unknown[]) => wrap(statement.bind(...values)),
-      all: first("all"),
-      first: first("first"),
-      run: first("run"),
-    };
-  };
-  const prepare = (text: string) =>
-    text.includes(sql) ? wrap(db.prepare(text)) : db.prepare(text);
-  const env = makeEnv({ DB: { ...db, prepare } as unknown as Env["DB"] });
-  return { env, ran: () => !pending };
-}
 
 const post = (env: Env, path: string) =>
   http(env, "admin-key", path, { method: "POST" });

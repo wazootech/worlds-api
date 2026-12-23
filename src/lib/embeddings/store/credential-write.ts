@@ -1,5 +1,5 @@
 import type { Env } from "@/env";
-import { execute, getDb, now, uid } from "@/lib/db";
+import { ACCOUNT_EXISTS, execute, getDb, now, uid } from "@/lib/db";
 import { sha256Hex } from "@/lib/crypto";
 import {
   modelIdsForProvider,
@@ -12,12 +12,13 @@ import { getCredential } from "./credentials";
 import { invalidateKeyCache } from "./key-cache";
 
 export type SetCredentialResult =
-  { ok: true; row: CredentialRow } | { ok: false; reason: "kek_unavailable" };
+  | { ok: true; row: CredentialRow }
+  | { ok: false; reason: "kek_unavailable" | "account_deleted" };
 
 /**
  * Stores or rotates a namespace's provider key. The same credential_id is kept
  * across rotations so the AAD binding stays stable. Fails closed (no write)
- * when no KEK is configured.
+ * when no KEK is configured, and for a deleted account: its keys are erased.
  */
 export async function setCredential(
   env: Env,
@@ -38,19 +39,19 @@ export async function setCredential(
   // no row; the loser's INSERT hits the unique (namespace, provider) index and
   // falls back to rotating the winner's row, so the result is deterministic
   // (last writer wins) instead of a 500.
-  async function rotate(existing: CredentialRow): Promise<void> {
+  async function rotate(existing: CredentialRow): Promise<number> {
     const sealed = await sealKey(
       kek!,
       apiKey,
       credentialAad(namespace, existing.credential_id, provider),
     );
-    await execute(
+    const { rowsAffected } = await execute(
       db,
       `UPDATE embedding_credentials
          SET ciphertext = ?, iv = ?, kek_version = ?, fingerprint = ?, last4 = ?,
              status = 'active', consecutive_auth_failures = 0,
              rotate_time = ?, revoke_time = NULL
-       WHERE credential_id = ?`,
+       WHERE credential_id = ? AND ${ACCOUNT_EXISTS}`,
       [
         sealed.ciphertext,
         sealed.iv,
@@ -59,13 +60,16 @@ export async function setCredential(
         last4,
         now(),
         existing.credential_id,
+        namespace,
       ],
     );
+    return rowsAffected;
   }
 
   const existing = await getCredential(env, namespace, provider);
+  let stored: number;
   if (existing) {
-    await rotate(existing);
+    stored = await rotate(existing);
   } else {
     const credentialId = uid();
     const sealed = await sealKey(
@@ -74,12 +78,12 @@ export async function setCredential(
       credentialAad(namespace, credentialId, provider),
     );
     try {
-      await execute(
+      const inserted = await execute(
         db,
         `INSERT INTO embedding_credentials
            (credential_id, namespace, provider, ciphertext, iv, kek_version,
             fingerprint, last4, status, consecutive_auth_failures, create_time)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, ?)`,
+         SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'active', 0, ? WHERE ${ACCOUNT_EXISTS}`,
         [
           credentialId,
           namespace,
@@ -90,15 +94,18 @@ export async function setCredential(
           fingerprint,
           last4,
           now(),
+          namespace,
         ],
       );
+      stored = inserted.rowsAffected;
     } catch (error) {
       const winner = await getCredential(env, namespace, provider);
       if (!winner) throw error;
-      await rotate(winner);
+      stored = await rotate(winner);
     }
   }
   invalidateKeyCache(namespace);
+  if (stored === 0) return { ok: false, reason: "account_deleted" };
   const row = await getCredential(env, namespace, provider);
   return { ok: true, row: row! };
 }

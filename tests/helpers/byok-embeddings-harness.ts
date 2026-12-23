@@ -148,6 +148,7 @@ export function useEmbeddingsHarness() {
   beforeEach(async () => {
     for (const table of [
       "worlds",
+      "deleted_namespaces",
       "api_keys",
       "embedding_credentials",
       "world_embedding_state",
