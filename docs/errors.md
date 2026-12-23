@@ -23,7 +23,7 @@ resending it, or replay only when the operation is safe to repeat.
 | `INFERENCE_SIZE_GUARD` | 422 | false | Reduce the work per request or disable inference temporarily to make the world smaller. |
 | `INFERENCE_UNAVAILABLE` | 409 | false | Ask the operator to finish provisioning inference for the world. |
 | `INTERNAL` | 500 | false | Reconcile state before retrying a write. Report persistent failures. |
-| `INVALID_ARGUMENT` | 400 | false | Correct the request using the error message. |
+| `INVALID_ARGUMENT` | 400 | false | Correct the request using the error message. When `reason` is `VECTORS_UNUSABLE`, move the facts without their vectors and reindex the new world, or reindex the world that you export first. |
 | `INVALID_SHAPES` | 422 | false | Fix the world's SHACL shapes before resubmitting the write. |
 | `NOT_FOUND` | 404 | false | Check the route or resource identifier and the resource's lifecycle state. |
 | `PAYLOAD_TOO_LARGE` | 413 | false | Send a smaller payload or split the import. When `reason` is `STORAGE_LIMIT_EXCEEDED`, the write would pass the limit of the world, or of the account's worlds together, and nothing was stored. Write less, delete facts first in a request of their own, or ask for a higher limit. Reads, exports and deletes still work. A deleted world counts until it is purged, after 30 days; to free its space sooner, restore it, delete its facts, and delete it again. |

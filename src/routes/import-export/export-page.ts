@@ -15,6 +15,8 @@ export interface ExportPage {
   format: ExportFormat;
   /** The first quads of the page. All of them, unless `rest` is set. */
   first: Quad[];
+  /** The ID of each of the first quads. */
+  firstIds: string[];
   /** The quads that follow, when one read does not hold the page. */
   rest?: QuadRange;
   /** Where the next page starts, when quads remain after this one. */
@@ -55,7 +57,7 @@ export async function readExportPage(
     ...(format === "text/plain" && { predicate: TEXT_PREDICATE }),
   };
   const start = await readQuads(db, range, { rows: limit, offset });
-  const page = { format, first: start.quads };
+  const page = { format, first: start.quads, firstIds: start.ids };
   if (!start.more) return page;
   if (start.size === limit) return { ...page, nextOffset: offset + limit };
 
