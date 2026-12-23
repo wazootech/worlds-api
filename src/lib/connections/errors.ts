@@ -29,9 +29,7 @@ export function connectorProblem(error: unknown): ConnectionError {
   const code =
     error.code === "UNAUTHORIZED" || error.code === "REQUEST_EXPIRED"
       ? "CONNECTOR_REFUSED"
-      : error.code === "DAILY_LIMIT"
-        ? "DAILY_LIMIT"
-        : "CONNECTOR_UNREACHABLE";
+      : (error.limit ?? "CONNECTOR_UNREACHABLE");
   return new ConnectionError(code, { cause: error });
 }
 

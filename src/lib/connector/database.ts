@@ -17,10 +17,9 @@ export function asDatabaseError(error: unknown): unknown {
   if (error.code === "DATABASE_ERROR") {
     return new Error(`D1_ERROR: ${error.message}`, { cause: error });
   }
-  return new WorldDatabaseUnavailableError(
-    REASONS[error.code] ?? "unreachable",
-    { cause: error },
-  );
+  const { code, limit } = error;
+  const reason = REASONS[code] ?? (limit ? "limit" : "unreachable");
+  return new WorldDatabaseUnavailableError(reason, { cause: error, limit });
 }
 
 /** ConnectedStatement does what a D1PreparedStatement does. */

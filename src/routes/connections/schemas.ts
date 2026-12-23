@@ -2,20 +2,40 @@ import { z } from "@hono/zod-openapi";
 import { CONNECTION_ERRORS } from "@/lib/connections/error-list";
 import { namespaceParam } from "@/routes/namespace-budget/shared";
 
-/** ConnectionErrorSchema is an error of the setup, or one that any request can have. */
-export const ConnectionErrorSchema = z
-  .object({
+type Code = (typeof CONNECTION_ERRORS)[number]["code"];
+/** What only a connector says, when its account has reached a limit of D1. */
+const ACCOUNT_LIMITS = [
+  "ROWS_READ_LIMIT",
+  "ROWS_WRITTEN_LIMIT",
+  "DATABASE_FULL",
+  "STORAGE_FULL",
+] as const satisfies readonly Code[];
+type AccountLimit = (typeof ACCOUNT_LIMITS)[number];
+
+const CODES = CONNECTION_ERRORS.map(({ code }) => code).filter(
+  (code): code is Exclude<Code, AccountLimit> =>
+    !ACCOUNT_LIMITS.some((limit) => limit === code),
+);
+
+const errorWith = <T extends string>(codes: readonly T[]) =>
+  z.object({
     error: z.object({
-      code: z.enum([
-        "INVALID_ARGUMENT",
-        "SERVICE_UNAVAILABLE",
-        ...CONNECTION_ERRORS.map(({ code }) => code),
-      ]),
+      code: z.enum(["INVALID_ARGUMENT", "SERVICE_UNAVAILABLE", ...codes]),
       message: z.string(),
       retryable: z.boolean(),
     }),
-  })
-  .openapi("ConnectionErrorResponse");
+  });
+
+/** ConnectionErrorSchema is an error of the setup, or one that any request can have. */
+export const ConnectionErrorSchema = errorWith(CODES).openapi(
+  "ConnectionErrorResponse",
+);
+
+/** ConnectorErrorSchema is the same after a connector was asked. */
+export const ConnectorErrorSchema = errorWith([
+  ...CODES,
+  ...ACCOUNT_LIMITS,
+]).openapi("ConnectorErrorResponse");
 
 const CheckSchema = z
   .object({

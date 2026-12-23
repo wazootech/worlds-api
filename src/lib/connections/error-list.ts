@@ -1,3 +1,5 @@
+import { LIMIT_MESSAGES } from "@/lib/connector/limits";
+
 /**
  * CONNECTION_ERRORS are the errors of the setup. They aren't in ERROR_CATALOG,
  * because every other endpoint would then declare them, too.
@@ -66,8 +68,31 @@ export const CONNECTION_ERRORS = [
     code: "DAILY_LIMIT",
     status: 502,
     retryable: false,
-    message:
-      "The Cloudflare account used up its free requests of today. They start again at midnight UTC.",
+    message: LIMIT_MESSAGES.DAILY_LIMIT,
+  },
+  {
+    code: "ROWS_READ_LIMIT",
+    status: 502,
+    retryable: false,
+    message: LIMIT_MESSAGES.ROWS_READ_LIMIT,
+  },
+  {
+    code: "ROWS_WRITTEN_LIMIT",
+    status: 502,
+    retryable: false,
+    message: LIMIT_MESSAGES.ROWS_WRITTEN_LIMIT,
+  },
+  {
+    code: "DATABASE_FULL",
+    status: 502,
+    retryable: false,
+    message: LIMIT_MESSAGES.DATABASE_FULL,
+  },
+  {
+    code: "STORAGE_FULL",
+    status: 502,
+    retryable: false,
+    message: LIMIT_MESSAGES.STORAGE_FULL,
   },
   {
     code: "DATABASE_LOST",

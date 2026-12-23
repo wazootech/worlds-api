@@ -171,10 +171,15 @@ can take a moment to work, so retry `CONNECTOR_UNREACHABLE` for up to a minute.
 | `CONNECTOR_REFUSED`     | 502  | It answered, but doesn't accept our key                                |
 | `CONNECTOR_UNSUPPORTED` | 502  | It speaks another protocol version                                     |
 | `DAILY_LIMIT`           | 502  | Cloudflare says that the account used up its free daily requests       |
+| `ROWS_READ_LIMIT`       | 502  | The account used up its free rows read of the day                      |
+| `ROWS_WRITTEN_LIMIT`    | 502  | The account used up its free rows written of the day                   |
+| `DATABASE_FULL`         | 502  | The database has reached D1's size limit                               |
+| `STORAGE_FULL`          | 502  | All databases of the account together have reached D1's limit          |
 | `CONNECTOR_UNREACHABLE` | 502  | No answer in time, one too large, a redirect, or not a connector       |
 
-`check.code` in `GET /{id}` can be any code that starts with `DATABASE_`,
-`CONNECTOR_` or `DAILY_`. `DATABASE_CHANGED` appears only there. This request blocks
+**A new sign-in doesn't help with the five limits.** The daily ones start again at 00:00
+UTC. `check.code` in `GET /{id}` can be any of them, and any code that starts with
+`DATABASE_` or `CONNECTOR_`. `DATABASE_CHANGED` appears only there. This request blocks
 nothing by itself: only an activation does.
 
 ### What may be in the database

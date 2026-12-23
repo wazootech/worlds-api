@@ -826,6 +826,14 @@ export type ConnectionResponse = {
     connection: Connection;
 };
 
+export type ConnectorErrorResponse = {
+    error: {
+        code: 'INVALID_ARGUMENT' | 'SERVICE_UNAVAILABLE' | 'CONNECTIONS_NOT_CONFIGURED' | 'NAMESPACE_DELETED' | 'CONNECTION_NOT_FOUND' | 'CONNECTION_EXISTS' | 'WORLDS_IN_OTHER_ACCOUNT' | 'INVALID_ADDRESS' | 'CONNECTOR_REFUSED' | 'CONNECTOR_UNSUPPORTED' | 'CONNECTOR_UNREACHABLE' | 'DAILY_LIMIT' | 'DATABASE_LOST' | 'DATABASE_MISMATCH' | 'DATABASE_NOT_LOST' | 'LOST_WORLDS_CHANGED' | 'ROWS_READ_LIMIT' | 'ROWS_WRITTEN_LIMIT' | 'DATABASE_FULL' | 'STORAGE_FULL';
+        message: string;
+        retryable: boolean;
+    };
+};
+
 export type ActivateConnectionRequest = {
     address: string;
     /**
@@ -2119,7 +2127,7 @@ export type ActivateConnectionErrors = {
     /**
      * The connector did not answer, refused, or is over a limit.
      */
-    502: ConnectionErrorResponse;
+    502: ConnectorErrorResponse;
     /**
      * No secret is configured to protect connection keys.
      */
@@ -2171,7 +2179,7 @@ export type StartEmptyConnectionErrors = {
     /**
      * The connector did not answer, refused, or is over a limit.
      */
-    502: ConnectionErrorResponse;
+    502: ConnectorErrorResponse;
     /**
      * No secret is configured to protect connection keys.
      */
