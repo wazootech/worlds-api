@@ -4,6 +4,7 @@ import {
   worldIdParam,
   WorldResourceSchema,
 } from "@/lib/schemas";
+import { forbiddenResponse } from "@/routes/namespace-budget/shared";
 
 export const deleteRoute = createRoute({
   method: "delete",
@@ -36,7 +37,7 @@ export const undeleteRoute = createRoute({
   operationId: "undeleteWorld",
   summary: "Undelete world",
   description:
-    "Restore a soft-deleted world within its 30-day grace period. Returns the restored WorldResource. Fails if the grace period has expired.",
+    "Admin-only: users restore a world on the platform. Restores a soft-deleted world within its 30-day grace period. Returns the restored WorldResource. Fails if the grace period has expired.",
   "x-mint": { metadata: { title: "Undelete world" } },
   security: [{ bearerWorldsToken: [] }],
   request: { params: worldIdParam },
@@ -47,6 +48,7 @@ export const undeleteRoute = createRoute({
         "application/json": { schema: WorldResourceSchema },
       },
     },
+    403: forbiddenResponse,
     404: {
       description: "Not found",
       content: {

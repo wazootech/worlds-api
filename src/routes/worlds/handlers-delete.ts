@@ -9,6 +9,7 @@ import { deleteRoute, undeleteRoute } from "./routes-lifecycle";
 import {
   GRACE_MS,
   loadWorldResource,
+  requirePlatformAccess,
   requireWorldAccess,
   resolveWorldRow,
   type WorldRow,
@@ -60,12 +61,7 @@ export function registerUndeleteWorld(app: OpenAPIHono<{ Bindings: Env }>) {
         message: "Deleted world not found",
       });
     }
-    const worldAccess = requireWorldAccess(
-      auth,
-      row,
-      worldId,
-      SCOPE_DATA_WRITE,
-    );
+    const worldAccess = requirePlatformAccess(auth, row, worldId);
     if (worldAccess) return worldAccess;
 
     if (row.expire_time && row.expire_time < now()) {

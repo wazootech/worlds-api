@@ -2,13 +2,13 @@ import { respondError } from "@/lib/error-response";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "@/env";
 import { execute, getDb, now, queryOne } from "@/lib/db";
-import { authorize, SCOPE_DATA_WRITE } from "@/lib/auth";
+import { authorize } from "@/lib/auth";
 import { clearSdkCacheForWorld } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
 import { resumeRoute, suspendRoute } from "./routes-suspend";
 import {
   loadWorldResource,
-  requireWorldAccess,
+  requirePlatformAccess,
   resolveWorldRow,
   type WorldRow,
 } from "./shared";
@@ -24,12 +24,7 @@ export function registerSuspendWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     if (!row) {
       return respondError(c, { code: "NOT_FOUND", message: "World not found" });
     }
-    const worldAccess = requireWorldAccess(
-      auth,
-      row,
-      worldId,
-      SCOPE_DATA_WRITE,
-    );
+    const worldAccess = requirePlatformAccess(auth, row, worldId);
     if (worldAccess) return worldAccess;
 
     await execute(
@@ -58,12 +53,7 @@ export function registerResumeWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     if (!row) {
       return respondError(c, { code: "NOT_FOUND", message: "World not found" });
     }
-    const worldAccess = requireWorldAccess(
-      auth,
-      row,
-      worldId,
-      SCOPE_DATA_WRITE,
-    );
+    const worldAccess = requirePlatformAccess(auth, row, worldId);
     if (worldAccess) return worldAccess;
 
     await execute(
