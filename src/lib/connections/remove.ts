@@ -1,6 +1,7 @@
 import type { Env } from "@/env";
 import { getDb, now } from "@/lib/db";
 import { forgetWorlds } from "@/lib/forget-worlds";
+import { ERASE_NAME } from "@/lib/purge-data";
 import { clearSdkCache } from "@/lib/world-db";
 import { type ConnectionRow, findConnection } from "./view";
 
@@ -37,6 +38,9 @@ export async function removeConnection(
  *
  * Without the keys, nobody can purge the worlds in the user's account. Their
  * facts belong to the user, and what we know about them is purged now.
+ *
+ * Nobody can restore a world of a deleted account. So the names of its worlds and
+ * API keys, and what we show of its provider keys, go now, not after 30 days.
  */
 export async function forgetNamespace(
   env: Env,
@@ -59,5 +63,10 @@ export async function forgetNamespace(
     ),
     run("DELETE FROM connections WHERE namespace = ?"),
     ...forgetWorlds(db, connected, namespace, now()),
+    run(`UPDATE worlds SET ${ERASE_NAME} WHERE namespace = ?`),
+    run("UPDATE api_keys SET name = '' WHERE namespace = ?"),
+    run(
+      "UPDATE embedding_credentials SET fingerprint = '', last4 = '' WHERE namespace = ?",
+    ),
   ]);
 }

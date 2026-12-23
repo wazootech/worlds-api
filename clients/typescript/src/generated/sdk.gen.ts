@@ -98,7 +98,7 @@ export const updateWorld = <ThrowOnError extends boolean = false>(options: Optio
 /**
  * Undelete world
  *
- * Admin-only: users restore a world on the platform. Restores a soft-deleted world within its 30-day grace period. Returns the restored WorldResource. Fails if the grace period has expired.
+ * Admin-only: users restore a world on the platform. Restores a soft-deleted world within its 30-day grace period. Returns the restored WorldResource. Fails if the grace period has expired or the account was deleted.
  */
 export const undeleteWorld = <ThrowOnError extends boolean = false>(options: Options<UndeleteWorldData, ThrowOnError>): RequestResult<UndeleteWorldResponses, UndeleteWorldErrors, ThrowOnError> => (options.client ?? client).post<UndeleteWorldResponses, UndeleteWorldErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

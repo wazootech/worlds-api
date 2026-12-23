@@ -29,12 +29,20 @@ export function registerNamespaceDelete(app: OpenAPIHono<{ Bindings: Env }>) {
     const expireTs = new Date(Date.now() + GRACE_MS).toISOString();
 
     // Mark every non-purged world for the namespace deleted, reusing the same
-    // 30-day grace window and purge sweep as per-world deletion.
-    const worldResult = await execute(
-      db,
-      "UPDATE worlds SET state = 'deleted', delete_time = ?, expire_time = ?, purge_status = 'pending', update_time = ? WHERE namespace = ? AND state != 'deleted' AND purge_status != 'purged'",
-      [ts, expireTs, ts, namespace],
-    );
+    // 30-day grace window and purge sweep as per-world deletion. From the same
+    // moment, no request can create or restore a world there.
+    const [, worldResult] = await db.batch([
+      db
+        .prepare(
+          "INSERT OR IGNORE INTO deleted_namespaces (namespace) VALUES (?)",
+        )
+        .bind(namespace),
+      db
+        .prepare(
+          "UPDATE worlds SET state = 'deleted', delete_time = ?, expire_time = ?, purge_status = 'pending', update_time = ? WHERE namespace = ? AND state != 'deleted' AND purge_status != 'purged'",
+        )
+        .bind(ts, expireTs, ts, namespace),
+    ]);
 
     // Revoke every data-plane key for the namespace so credentials stop
     // working immediately even before the grace period elapses.
@@ -83,7 +91,7 @@ export function registerNamespaceDelete(app: OpenAPIHono<{ Bindings: Env }>) {
     clearSdkCache();
 
     return respond(c, {
-      deletedWorlds: worldResult.rowsAffected,
+      deletedWorlds: worldResult.meta.changes,
       revokedKeys: keyResult.rowsAffected,
       ...(vectorCleanup && { vectorCleanup }),
     });

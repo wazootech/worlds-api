@@ -49,7 +49,8 @@ async function checkDatabase(env: Env, row: WorldMetadata): Promise<void> {
 /**
  * "Provisions" a new world by inserting its metadata into the worlds table.
  * Returns the created metadata row. A connected database that can't be used
- * leaves no world behind: it is not created in ours instead.
+ * leaves no world behind: it is not created in ours instead. Returns null, and
+ * creates nothing, when the namespace's account was deleted.
  */
 export async function provisionWorld(
   env: Env,
@@ -62,7 +63,7 @@ export async function provisionWorld(
     topK?: number;
     minScore?: number;
   } = {},
-): Promise<WorldMetadata> {
+): Promise<WorldMetadata | null> {
   const db = getDb(env);
   const ts = now();
   const displayName = options.displayName ?? worldId;
@@ -75,8 +76,9 @@ export async function provisionWorld(
   const row = await queryOne<WorldMetadata>(
     db,
     `INSERT INTO worlds (world_id, namespace, display_name, state, embedding_model, chunk_size, top_k, min_score, create_time, update_time, database_id, storage_id)
-     VALUES (?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, (${CONNECTED_DATABASE}),
-       (SELECT storage_id FROM connections WHERE connection_id = (${CONNECTED_DATABASE})))
+     SELECT ?, ?, ?, 'active', ?, ?, ?, ?, ?, ?, (${CONNECTED_DATABASE}),
+       (SELECT storage_id FROM connections WHERE connection_id = (${CONNECTED_DATABASE}))
+     WHERE NOT EXISTS (SELECT 1 FROM deleted_namespaces WHERE namespace = ?)
      RETURNING *`,
     [
       worldId,
@@ -90,6 +92,7 @@ export async function provisionWorld(
       ts,
       namespace,
       namespace,
+      namespace,
     ],
   );
   if (row?.database_id != null) {
@@ -100,7 +103,7 @@ export async function provisionWorld(
       throw error;
     }
   }
-  return row!;
+  return row;
 }
 
 /**

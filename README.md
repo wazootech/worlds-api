@@ -165,7 +165,9 @@ Platform API, `POST /v1/worlds/{worldId}/undelete`. Suspending and resuming go
 through the Platform API too. The calls here with the same names take the admin
 key. After the grace period, the daily purge sweep (the `0 0 * * *` cron, or
 `/admin/purge` to force it) deletes the world's vectors, then its quads, and
-marks it purged. Purged worlds cannot be restored.
+marks it purged. Purged worlds cannot be restored. The world's row stays without
+its name. When an account is deleted, the names of its worlds and keys go at
+once, and its worlds cannot be restored.
 
 The diagram is generated from
 [`docs/diagrams/world-lifecycle.feynman.json`](docs/diagrams/world-lifecycle.feynman.json)

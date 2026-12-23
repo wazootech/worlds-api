@@ -37,7 +37,7 @@ export const undeleteRoute = createRoute({
   operationId: "undeleteWorld",
   summary: "Undelete world",
   description:
-    "Admin-only: users restore a world on the platform. Restores a soft-deleted world within its 30-day grace period. Returns the restored WorldResource. Fails if the grace period has expired.",
+    "Admin-only: users restore a world on the platform. Restores a soft-deleted world within its 30-day grace period. Returns the restored WorldResource. Fails if the grace period has expired or the account was deleted.",
   "x-mint": { metadata: { title: "Undelete world" } },
   security: [{ bearerWorldsToken: [] }],
   request: { params: worldIdParam },

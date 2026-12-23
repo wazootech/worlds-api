@@ -95,11 +95,15 @@ export function registerUpdateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     setClauses.push("update_time = ?");
     setArgs.push(now(), worldId);
 
-    await execute(
+    // Not a world that was deleted meanwhile: its name may be erased already.
+    const { rowsAffected } = await execute(
       db,
-      `UPDATE worlds SET ${setClauses.join(", ")} WHERE world_id = ?`,
+      `UPDATE worlds SET ${setClauses.join(", ")} WHERE world_id = ? AND state != 'deleted'`,
       setArgs,
     );
+    if (rowsAffected === 0) {
+      return respondError(c, { code: "NOT_FOUND", message: "World not found" });
+    }
     if (body.inference !== undefined) {
       await setInferenceSetting(env, worldId, body.inference);
     }

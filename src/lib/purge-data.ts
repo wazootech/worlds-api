@@ -74,6 +74,12 @@ export const WORLD_TABLES = [
   "world_storage",
 ] as const;
 
+/**
+ * ERASE_NAME replaces the name that a user gave a world by the world's ID, as
+ * for a world that never got a name. It is the only text of theirs in the row.
+ */
+export const ERASE_NAME = "display_name = world_id";
+
 const missingTable = (error: unknown) =>
   /no such table/i.test(error instanceof Error ? error.message : String(error));
 
