@@ -9,8 +9,8 @@ import {
 
 /** Cleans the vectors of every world in a namespace. Never throws. */
 export async function cleanupNamespaceVectors(env: Env, namespace: string) {
-  if (!env.VECTORIZE_INDEX) return undefined;
-  let report = emptyCleanupReport(true);
+  let report = emptyCleanupReport(Boolean(env.VECTORIZE_INDEX));
+  if (!report.enabled) return undefined;
   let worlds = 0;
   try {
     const rows = await query<{ world_id: string }>(
@@ -19,7 +19,11 @@ export async function cleanupNamespaceVectors(env: Env, namespace: string) {
       [namespace],
     );
     for (const row of rows ?? []) {
-      const one = await cleanupWorldVectors(env, row.world_id, "all");
+      const one = await cleanupWorldVectors(
+        env,
+        { worldId: row.world_id },
+        "all",
+      );
       report = mergeCleanupReports(report, one);
       if (one.attempted > 0) worlds++;
     }

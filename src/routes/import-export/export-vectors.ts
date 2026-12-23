@@ -5,12 +5,11 @@ import { query } from "@/lib/db";
 import { getWorldState } from "@/lib/embeddings/store";
 import { hasText } from "@/lib/embeddings/vector-coverage";
 import { VECTOR_BYTES, vectorLine } from "@/lib/embeddings/vector-lines";
+import type { FactsDatabase } from "@/lib/fact-store";
 import type { WorldDatabaseRef } from "@/lib/world-db";
 import { serializeRdf } from "./export-formats";
 import type { ExportPage } from "./export-page";
 import { readQuads } from "./export-rows";
-
-type D1Database = import("@cloudflare/workers-types").D1Database;
 
 /** How many vectors one read returns: about 1.2 MB, as hexadecimal text. */
 const READ_VECTORS = 100;
@@ -21,7 +20,7 @@ const READ_VECTORS = 100;
  */
 export async function vectorsMissing(
   env: Env,
-  db: D1Database,
+  db: FactsDatabase,
   { worldId, embeddingModel }: WorldDatabaseRef,
 ): Promise<string | undefined> {
   const state = await getWorldState(env, worldId);
@@ -41,7 +40,7 @@ interface ChunkVector {
 
 /** readVectors reads the vectors of some facts, in the order of their IDs. */
 async function* readVectors(
-  db: D1Database,
+  db: FactsDatabase,
   worldId: string,
   quadIds: string[],
 ): AsyncGenerator<ChunkVector[]> {
@@ -74,7 +73,7 @@ async function* readVectors(
 
 /** readFacts reads the facts of a page in parts, with their IDs. */
 async function* readFacts(
-  db: D1Database,
+  db: FactsDatabase,
   { first, firstIds, rest }: ExportPage,
 ): AsyncGenerator<{ quads: Quad[]; ids: string[] }> {
   yield { quads: first, ids: firstIds };
@@ -92,7 +91,7 @@ async function* readFacts(
  * vectors of its text: one for each chunk that search indexes.
  */
 export async function* factsWithVectors(
-  db: D1Database,
+  db: FactsDatabase,
   page: ExportPage,
   { worldId, embeddingModel }: WorldDatabaseRef,
   onExported: (quads: number) => void,

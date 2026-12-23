@@ -34,11 +34,12 @@ export async function runPurgeSweep(
   if (rows.length > 0) await indexChunksByWorld(db);
   for (const row of rows) {
     if (budget.batches <= 0 || Date.now() >= budget.until) break; // the rest wait for the next sweep
+    const world = { worldId: row.world_id };
     try {
       // Remove the world's vectors (their metadata holds chunk text) before
       // marking it purged. A failed or incomplete cleanup leaves the world
       // pending so the next sweep retries it, and counts as failed.
-      const cleanup = await cleanupWorldVectors(env, row.world_id, "all");
+      const cleanup = await cleanupWorldVectors(env, world, "all");
       budget.batches -=
         QUERIES_PER_WORLD + 2 * Math.ceil(cleanup.attempted / PAGE_SIZE);
       if (!cleanupOk(cleanup)) {
@@ -48,7 +49,7 @@ export async function runPurgeSweep(
         );
         continue;
       }
-      if (!(await deleteWorldData(db, row.world_id, budget))) {
+      if (!(await deleteWorldData(env, world, budget))) {
         console.warn(`purge continues next sweep for ${row.world_id}`);
         continue;
       }

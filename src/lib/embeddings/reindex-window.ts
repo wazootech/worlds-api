@@ -1,5 +1,6 @@
 import type { Env } from "@/env";
-import { getDb, query, queryOne } from "@/lib/db";
+import { query, queryOne } from "@/lib/db";
+import { factStore, type WorldPlace } from "@/lib/fact-store";
 import { reindexMaxChunks } from "./store";
 
 /**
@@ -44,11 +45,12 @@ function isMissingTable(error: unknown): boolean {
 
 export async function planReindexWindow(
   env: Env,
-  worldId: string,
+  world: WorldPlace,
   cursor: string | null,
 ): Promise<ReindexWindow> {
   const cap = reindexMaxChunks(env);
-  const db = getDb(env);
+  const { worldId } = world;
+  const { db } = factStore(env, world);
   try {
     if (cursor === null) {
       const total = await queryOne<{ n: number }>(

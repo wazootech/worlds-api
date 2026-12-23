@@ -1,6 +1,7 @@
 import { buildSearchResultId } from "@wazootech/worlds-cloudflare";
 import type { Env } from "@/env";
 import { execute, getDb, query, queryOne } from "@/lib/db";
+import { factStore, type WorldPlace } from "@/lib/fact-store";
 import {
   DELETE_BATCH,
   isMissingTable,
@@ -39,14 +40,13 @@ import {
  */
 export async function cleanupWorldVectors(
   env: Env,
-  worldId: string,
+  world: WorldPlace,
   mode: "all" | "orphans",
 ): Promise<VectorCleanupReport> {
-  const index = env.VECTORIZE_INDEX;
+  const { worldId } = world;
+  const { db, vectorize: index } = factStore(env, world);
   const report = emptyCleanupReport(Boolean(index));
   if (!index) return report;
-
-  const db = getDb(env);
 
   // Only worlds that ever had embedding state can have vectors: every path
   // that writes a vector (import/reindex under BYOK) requires or records a
@@ -55,7 +55,7 @@ export async function cleanupWorldVectors(
   // whose credential was revoked or whose KEK/provider switch was removed.
   try {
     const known = await queryOne<{ n: number }>(
-      db,
+      getDb(env),
       "SELECT 1 AS n FROM world_embedding_state WHERE world_id = ?",
       [worldId],
     );

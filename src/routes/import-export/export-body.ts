@@ -3,12 +3,11 @@ import {
   quadsToJsonLdGraphs,
   serializeQuadsToJsonLd,
 } from "@/lib/export-serializers";
+import type { FactsDatabase } from "@/lib/fact-store";
 import { serializeRdf, toJsonRow, toTextLine } from "./export-formats";
 import type { ExportPage } from "./export-page";
 import { type QuadRange, readQuads } from "./export-rows";
 import { textStream } from "./export-stream";
-
-type D1Database = import("@cloudflare/workers-types").D1Database;
 
 /** Reads a page in parts: all of its quads, or those of one kind of graph. */
 type ReadParts = (graphs?: QuadRange["graphs"]) => AsyncGenerator<Quad[]>;
@@ -29,7 +28,7 @@ export function wholeBody({ format, first, nextOffset }: ExportPage): string {
 
 /** streamedBody is the body of a longer page. */
 export function streamedBody(
-  db: D1Database,
+  db: FactsDatabase,
   page: ExportPage,
   onExported: (quads: number) => void,
 ): ReadableStream<Uint8Array> {
@@ -44,7 +43,7 @@ export function streamedBody(
 
 /** readParts skips empty parts, so every text it leads to has content. */
 async function* readParts(
-  db: D1Database,
+  db: FactsDatabase,
   { first, rest }: ExportPage,
   graphs?: QuadRange["graphs"],
 ): AsyncGenerator<Quad[]> {

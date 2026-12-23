@@ -293,7 +293,7 @@ describe("reindex window planning", () => {
   it("leaves a world that fits in one call unwindowed", async () => {
     seedLiteralQuads(["s1", "s2", "s3"]);
     const env = makeEnv({ EMBEDDING_REINDEX_MAX_CHUNKS: "5" });
-    expect(await planReindexWindow(env, WORLD_A, null)).toEqual({
+    expect(await planReindexWindow(env, { worldId: WORLD_A }, null)).toEqual({
       windowed: false,
     });
   });
@@ -301,7 +301,7 @@ describe("reindex window planning", () => {
   it("splits whole subjects into a window and reports what is left", async () => {
     seedLiteralQuads(["s1", "s2", "s3"], 2);
     const env = makeEnv({ EMBEDDING_REINDEX_MAX_CHUNKS: "2" });
-    expect(await planReindexWindow(env, WORLD_A, null)).toEqual({
+    expect(await planReindexWindow(env, { worldId: WORLD_A }, null)).toEqual({
       windowed: true,
       subjects: ["s1"],
       lastSubject: "s1",
@@ -313,7 +313,9 @@ describe("reindex window planning", () => {
   it("takes a single subject larger than the cap alone rather than stalling", async () => {
     seedLiteralQuads(["big", "s2"], 3);
     const env = makeEnv({ EMBEDDING_REINDEX_MAX_CHUNKS: "2" });
-    expect(await planReindexWindow(env, WORLD_A, null)).toMatchObject({
+    expect(
+      await planReindexWindow(env, { worldId: WORLD_A }, null),
+    ).toMatchObject({
       windowed: true,
       subjects: ["big"],
       done: false,
@@ -323,7 +325,7 @@ describe("reindex window planning", () => {
   it("finishes a resumed pass with nothing left after the cursor", async () => {
     seedLiteralQuads(["s1"], 2);
     const env = makeEnv({ EMBEDDING_REINDEX_MAX_CHUNKS: "2" });
-    expect(await planReindexWindow(env, WORLD_A, "s1")).toEqual({
+    expect(await planReindexWindow(env, { worldId: WORLD_A }, "s1")).toEqual({
       windowed: true,
       subjects: [],
       lastSubject: "s1",
@@ -335,7 +337,7 @@ describe("reindex window planning", () => {
   it("stays unwindowed before the world has any quads table", async () => {
     db.raw.exec("DROP TABLE IF EXISTS quads");
     const env = makeEnv({ EMBEDDING_REINDEX_MAX_CHUNKS: "2" });
-    expect(await planReindexWindow(env, WORLD_A, null)).toEqual({
+    expect(await planReindexWindow(env, { worldId: WORLD_A }, null)).toEqual({
       windowed: false,
     });
   });
