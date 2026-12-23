@@ -8,7 +8,7 @@ export default tseslint.config(
     // clients/ holds separate packages with their own linters (oxlint for
     // clients/typescript).
     ignores: [
-      "dist/**",
+      "**/dist/**",
       "coverage/**",
       ".wrangler/**",
       "node_modules/**",
