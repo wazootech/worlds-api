@@ -9,6 +9,7 @@ import {
   ConnectionListSchema,
   connectionParams,
   ConnectionResponseSchema,
+  ConnectorErrorSchema,
   PreparedSchema,
   PrepareSchema,
   StartedEmptySchema,
@@ -27,6 +28,9 @@ const body = <T extends z.ZodType>(schema: T) => ({
   content: { "application/json": { schema } },
 });
 const error = (description: string) => json(description, ConnectionErrorSchema);
+/** Only here can the connector report a limit of the user's account. */
+const connectorError = (description: string) =>
+  json(description, ConnectorErrorSchema);
 const shared = {
   tags: ["Admin"],
   security: [{ bearerWorldsToken: [] }],
@@ -35,7 +39,9 @@ const missing = { 404: error("The namespace has no such connection.") };
 const deleted = { 410: error("The namespace was deleted.") };
 const invalid = { 400: error("The request or the address is not valid.") };
 const unusable = {
-  502: error("The connector did not answer, refused, or is over a limit."),
+  502: connectorError(
+    "The connector did not answer, refused, or is over a limit.",
+  ),
   503: error("No secret is configured to protect connection keys."),
 };
 

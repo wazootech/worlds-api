@@ -90,8 +90,11 @@ one.
 - **Without the secret that protects private keys, it returns
   `503 CONNECTIONS_NOT_CONFIGURED`** and creates nothing. So prepare before anything is
   created in the user's account.
-- Use `name` for the database and the index. It is random but never changes, so a
-  setup that failed halfway finds what it already made.
+- Use `name` for the index, and `<name>-<8 random hex characters>` for each database,
+  so that a restored database never clashes with a newer one. `name` is random but
+  never changes, so a setup that failed halfway finds what it already made.
+- The storage ID in the column `id` of the table `wazoo_connection` tells which
+  database is the right one. wazoo-api reads it, so update it before renaming either.
 - Use `workerName` for the Worker. It is random too, and changes only with the key.
 - Upload `content` as it is, with `keys` as the variable `KEYS`. `sha256` is of
   its bytes in UTF-8.
@@ -171,10 +174,15 @@ can take a moment to work, so retry `CONNECTOR_UNREACHABLE` for up to a minute.
 | `CONNECTOR_REFUSED`     | 502  | It answered, but doesn't accept our key                                |
 | `CONNECTOR_UNSUPPORTED` | 502  | It speaks another protocol version                                     |
 | `DAILY_LIMIT`           | 502  | Cloudflare says that the account used up its free daily requests       |
+| `ROWS_READ_LIMIT`       | 502  | The account used up its free rows read of the day                      |
+| `ROWS_WRITTEN_LIMIT`    | 502  | The account used up its free rows written of the day                   |
+| `DATABASE_FULL`         | 502  | The database has reached D1's size limit                               |
+| `STORAGE_FULL`          | 502  | All databases of the account together have reached D1's limit          |
 | `CONNECTOR_UNREACHABLE` | 502  | No answer in time, one too large, a redirect, or not a connector       |
 
-`check.code` in `GET /{id}` can be any code that starts with `DATABASE_`,
-`CONNECTOR_` or `DAILY_`. `DATABASE_CHANGED` appears only there. This request blocks
+**A new sign-in doesn't help with the five limits.** The daily ones start again at 00:00
+UTC. `check.code` in `GET /{id}` can be any of them, and any code that starts with
+`DATABASE_` or `CONNECTOR_`. `DATABASE_CHANGED` appears only there. This request blocks
 nothing by itself: only an activation does.
 
 ### What may be in the database

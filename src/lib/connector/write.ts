@@ -12,7 +12,11 @@ const DIRECT = { statements: 50, characters: 100_000 };
 const MAX_BODY = 1_000_000;
 const PIECES_AT_ONCE = 6;
 
-/** sendPieces sends all pieces. Each can be repeated, and arrive in any order. */
+/**
+ * sendPieces sends all pieces. Each can be repeated, and arrive in any order.
+ * They don't check whose database it is: only the write that follows uses them,
+ * and it does check. In another database, they are deleted after an hour.
+ */
 async function sendPieces(client: ConnectorClient, pieces: Pieces) {
   const { transfer, bodies } = pieces;
   let next = 0;

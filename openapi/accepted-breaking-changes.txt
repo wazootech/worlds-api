@@ -1,0 +1,15 @@
+# Breaking changes that were made on purpose. Each line is one exact message of
+# oasdiff, so any other breaking change still fails. Never write a pattern here.
+# Delete lines once their change is on main, since they do nothing after that.
+#
+# Four new error codes for the limits of a connected Cloudflare account. Only
+# wazoo-api calls these two setup endpoints. It knows the codes since
+# wazootech/wazoo-api#264, and connecting accounts isn't switched on yet.
+in API POST /admin/namespaces/{namespace}/connections/{connection}/activate added the new `ROWS_READ_LIMIT` enum value to the `error/code` response property for the response status `502`
+in API POST /admin/namespaces/{namespace}/connections/{connection}/activate added the new `ROWS_WRITTEN_LIMIT` enum value to the `error/code` response property for the response status `502`
+in API POST /admin/namespaces/{namespace}/connections/{connection}/activate added the new `DATABASE_FULL` enum value to the `error/code` response property for the response status `502`
+in API POST /admin/namespaces/{namespace}/connections/{connection}/activate added the new `STORAGE_FULL` enum value to the `error/code` response property for the response status `502`
+in API POST /admin/namespaces/{namespace}/connections/{connection}/start-empty added the new `ROWS_READ_LIMIT` enum value to the `error/code` response property for the response status `502`
+in API POST /admin/namespaces/{namespace}/connections/{connection}/start-empty added the new `ROWS_WRITTEN_LIMIT` enum value to the `error/code` response property for the response status `502`
+in API POST /admin/namespaces/{namespace}/connections/{connection}/start-empty added the new `DATABASE_FULL` enum value to the `error/code` response property for the response status `502`
+in API POST /admin/namespaces/{namespace}/connections/{connection}/start-empty added the new `STORAGE_FULL` enum value to the `error/code` response property for the response status `502`

@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { afterAll, afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { createTestHarness } from "wrangler";
-import type { ConnectorAccess } from "@/lib/connector/client";
+import type { ConnectorAccess } from "@/lib/connector/send";
 import { base64url } from "@/lib/connector/signing";
 
 /** The connection that the network's database belongs to. */

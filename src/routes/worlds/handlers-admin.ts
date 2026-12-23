@@ -8,6 +8,7 @@ import { clearSdkCache } from "@/lib/world-db";
 import { runPurgeSweep } from "@/lib/purge";
 import { revokeNamespaceCredentials } from "@/lib/embeddings/store";
 import { respond } from "@/lib/respond";
+import { withSchema } from "@/lib/schema-recovery";
 import { namespaceDeleteRoute, purgeRoute } from "./routes-admin";
 import { GRACE_MS } from "./shared";
 import { cleanupNamespaceVectors } from "./vector-cleanup";
@@ -31,18 +32,20 @@ export function registerNamespaceDelete(app: OpenAPIHono<{ Bindings: Env }>) {
     // Mark every non-purged world for the namespace deleted, reusing the same
     // 30-day grace window and purge sweep as per-world deletion. From the same
     // moment, no request can create or restore a world there.
-    const [, worldResult] = await db.batch([
-      db
-        .prepare(
-          "INSERT OR IGNORE INTO deleted_namespaces (namespace) VALUES (?)",
-        )
-        .bind(namespace),
-      db
-        .prepare(
-          "UPDATE worlds SET state = 'deleted', delete_time = ?, expire_time = ?, purge_status = 'pending', update_time = ? WHERE namespace = ? AND state != 'deleted' AND purge_status != 'purged'",
-        )
-        .bind(ts, expireTs, ts, namespace),
-    ]);
+    const markDeleted = () =>
+      db.batch([
+        db
+          .prepare(
+            "INSERT OR IGNORE INTO deleted_namespaces (namespace) VALUES (?)",
+          )
+          .bind(namespace),
+        db
+          .prepare(
+            "UPDATE worlds SET state = 'deleted', delete_time = ?, expire_time = ?, purge_status = 'pending', update_time = ? WHERE namespace = ? AND state != 'deleted' AND purge_status != 'purged'",
+          )
+          .bind(ts, expireTs, ts, namespace),
+      ]);
+    const [, worldResult] = await withSchema(db, markDeleted);
 
     // Revoke every data-plane key for the namespace so credentials stop
     // working immediately even before the grace period elapses.
@@ -85,7 +88,7 @@ export function registerNamespaceDelete(app: OpenAPIHono<{ Bindings: Env }>) {
 
     // After the vectors, because those need the keys. Nothing changes in the
     // user's Cloudflare account.
-    await forgetNamespace(env, namespace);
+    await withSchema(db, () => forgetNamespace(env, namespace));
 
     // Invalidate all cached SDKs since multiple worlds may have been affected.
     clearSdkCache();

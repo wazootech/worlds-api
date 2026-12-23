@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ConnectorFailure } from "@/lib/connector/answer";
-import { type ConnectorAccess, ConnectorClient } from "@/lib/connector/client";
+import { ConnectorClient } from "@/lib/connector/client";
+import type { ConnectorAccess } from "@/lib/connector/send";
 import {
   databaseUnavailableResponse,
   WorldDatabaseUnavailableError,
@@ -62,6 +63,9 @@ it("still knows what a later try says for sure", async () => {
   const lost = answers_end;
   const cases = [
     ["DAILY_LIMIT", "UNKNOWN"],
+    // The connector can't see a try that is still on its way.
+    ["ROWS_WRITTEN_LIMIT", "UNKNOWN"],
+    ["DATABASE_FULL", "UNKNOWN"],
     ["UNAUTHORIZED", "UNKNOWN"],
     ["ALREADY_APPLIED", "ALREADY_APPLIED"],
     ["DATABASE_ERROR", "DATABASE_ERROR"],

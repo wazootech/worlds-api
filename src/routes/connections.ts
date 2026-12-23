@@ -10,6 +10,7 @@ import { removeConnection } from "@/lib/connections/remove";
 import { connectionView, listConnections } from "@/lib/connections/view";
 import { WORKER_FILE } from "@/lib/connections/worker-file.gen";
 import { respond } from "@/lib/respond";
+import { withSchema } from "@/lib/schema-recovery";
 import {
   activateRoute,
   getRoute,
@@ -29,7 +30,10 @@ async function asAdmin(
   const env = c.env as unknown as Env;
   const auth = await authorize(c.req.raw, env);
   if (!auth.admin) return forbidden("Admin key required");
-  return answerConnection(c, async () => respond(c, await run(env)));
+  return answerConnection(c, async () =>
+    // Each of them can be repeated.
+    respond(c, await withSchema(env.DB, () => run(env))),
+  );
 }
 
 /** registerConnectionRoutes installs docs/connector-setup-api.md. */

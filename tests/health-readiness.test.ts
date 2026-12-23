@@ -70,6 +70,41 @@ const schema = {
     { name: "enabled", pk: 0 },
     { name: "update_time", pk: 0 },
   ],
+  connected_databases: [
+    { name: "database_id", pk: 1 },
+    { name: "namespace", pk: 0 },
+    { name: "state", pk: 0 },
+    { name: "create_time", pk: 0 },
+    { name: "update_time", pk: 0 },
+  ],
+  connections: [
+    { name: "connection_id", pk: 1 },
+    { name: "namespace", pk: 0 },
+    { name: "cloudflare_account_id", pk: 0 },
+    { name: "name", pk: 0 },
+    { name: "storage_id", pk: 0 },
+    { name: "storage_used", pk: 0 },
+    { name: "version", pk: 0 },
+    { name: "vectors", pk: 0 },
+    { name: "activate_time", pk: 0 },
+  ],
+  connection_keys: [
+    { name: "connection_id", pk: 1 },
+    { name: "key_id", pk: 2 },
+    { name: "state", pk: 0 },
+    { name: "worker_name", pk: 0 },
+    { name: "address", pk: 0 },
+    { name: "public_key", pk: 0 },
+    { name: "ciphertext", pk: 0 },
+    { name: "iv", pk: 0 },
+    { name: "kek_version", pk: 0 },
+    { name: "create_time", pk: 0 },
+  ],
+  given_up_worlds: [
+    { name: "world_id", pk: 1 },
+    { name: "connection_id", pk: 0 },
+  ],
+  deleted_namespaces: [{ name: "namespace", pk: 1 }],
 };
 
 function makeDb(
@@ -201,7 +236,7 @@ describe("GET /ready", () => {
       retryable: true,
       error: "The service is unavailable",
     });
-    expect(String(log.mock.lastCall)).toContain("missing columns: world_id");
+    expect(String(log.mock.calls)).toContain("missing columns: world_id");
   });
 
   it("reports DDL failures as not ready", async () => {

@@ -1,3 +1,5 @@
+import { type Limit, limitOf } from "./limits";
+
 /** The connector's own codes, and those for when it is not the one answering. */
 const CODES = [
   "INVALID_REQUEST",
@@ -16,24 +18,37 @@ const CODES = [
   "UNKNOWN",
   "UNREACHABLE",
   "DAILY_LIMIT",
+  "ROWS_READ_LIMIT",
+  "ROWS_WRITTEN_LIMIT",
+  "DATABASE_FULL",
+  "STORAGE_FULL",
   "CPU_LIMIT",
   "ANSWER_TOO_LARGE",
+  "BUSY",
 ] as const;
 
 /** ConnectorFailure is a request that the connector did not do. */
 export class ConnectorFailure extends Error {
+  /** The limit of Cloudflare that caused it, also when the result is unknown. */
+  readonly limit?: Limit;
+
   constructor(
     readonly code: (typeof CODES)[number],
     message: string = code,
-    options?: ErrorOptions,
+    options?: ErrorOptions & { limit?: Limit },
   ) {
     super(message, options);
     this.name = "ConnectorFailure";
+    this.limit = options?.limit ?? limitOf(code);
   }
 }
 
 /** Reads at most `limit` bytes. The user's account could send any amount. */
-async function readText(response: Response, limit: number): Promise<string> {
+async function readText(
+  response: Response,
+  limit: number,
+  grow?: (size: number) => void,
+): Promise<string> {
   const decoder = new TextDecoder();
   let text = "";
   let size = 0;
@@ -41,6 +56,7 @@ async function readText(response: Response, limit: number): Promise<string> {
     size += chunk.byteLength;
     // Leaving the loop cancels the rest of the answer.
     if (size > limit) throw new ConnectorFailure("ANSWER_TOO_LARGE");
+    grow?.(size);
     text += decoder.decode(chunk, { stream: true });
   }
   return text + decoder.decode();
@@ -76,11 +92,13 @@ function messageOf(code: string, message: unknown): string {
 
 /**
  * answerText returns the body of a good answer, and throws for any other. The
- * user controls the connector, so nothing in its answer is trusted.
+ * user controls the connector, so nothing in its answer is trusted. `grow` gets
+ * the size of the answer so far, and can stop it.
  */
 export async function answerText(
   response: Response,
   limit: number,
+  grow?: (size: number) => void,
 ): Promise<string> {
   if (!response.headers.has("X-Wazoo-Connector")) {
     const text = await readText(response, 16_384).catch(() => "");
@@ -89,9 +107,15 @@ export async function answerText(
     if (number === "1027") throw new ConnectorFailure("DAILY_LIMIT");
     throw new ConnectorFailure(number ? "CPU_LIMIT" : "UNREACHABLE");
   }
-  if (response.status === 200) return readText(response, limit);
+  if (response.status === 200) return readText(response, limit, grow);
   const { error } = parseAnswer(await readText(response, 16_384));
-  const { code, message } = (error ?? {}) as Record<string, unknown>;
+  const {
+    code,
+    message,
+    limit: reached,
+  } = (error ?? {}) as Record<string, unknown>;
   const known = CODES.find((some) => some === code) ?? "UNREACHABLE";
-  throw new ConnectorFailure(known, messageOf(known, message));
+  throw new ConnectorFailure(known, messageOf(known, message), {
+    limit: known === "UNKNOWN" ? limitOf(reached) : undefined,
+  });
 }

@@ -7,14 +7,19 @@ import { isRead, ResultReader } from "./read";
 import type { Result, Row } from "./results";
 import { runWrite } from "./write";
 
+const REASONS: Partial<
+  Record<ConnectorFailure["code"], WorldDatabaseUnavailableError["reason"]>
+> = { UNKNOWN: "unknown", BUSY: "busy", ANSWER_TOO_LARGE: "tooLarge" };
+
 /** asDatabaseError turns a failure into what users of a D1 binding expect. */
 export function asDatabaseError(error: unknown): unknown {
   if (!(error instanceof ConnectorFailure)) return error;
   if (error.code === "DATABASE_ERROR") {
     return new Error(`D1_ERROR: ${error.message}`, { cause: error });
   }
-  const reason = error.code === "UNKNOWN" ? "unknown" : "unreachable";
-  return new WorldDatabaseUnavailableError(reason, { cause: error });
+  const { code, limit } = error;
+  const reason = REASONS[code] ?? (limit ? "limit" : "unreachable");
+  return new WorldDatabaseUnavailableError(reason, { cause: error, limit });
 }
 
 /** ConnectedStatement does what a D1PreparedStatement does. */

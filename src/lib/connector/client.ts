@@ -1,60 +1,14 @@
-import { answerText, ConnectorFailure } from "./answer";
-import { type SigningKey, signedHeaders, timedId } from "./signing";
+import { ConnectorFailure } from "./answer";
+import { Reading } from "./memory";
+import { type CallOptions, type ConnectorAccess, sendOnce } from "./send";
+import { timedId } from "./signing";
 
-/** ConnectorAccess is where a connector is, and what it accepts. */
-export interface ConnectorAccess {
-  /** `https://<worker>.<subdomain>.workers.dev`, as checked at activation. */
-  address: string;
-  signing: SigningKey;
-}
-
-/** CallOptions are the limits of one request, and the ID that it repeats. */
-export interface CallOptions {
-  /** Set it to repeat a write that may have happened. */
-  id?: string;
-  /** Most bytes of the answer. */
-  maxAnswer?: number;
-  /** Most milliseconds for one try, with its whole answer. */
-  timeout?: number;
-}
-
-/** Longer than D1 lets a batch run, which is 30 seconds. */
-const TIMEOUT = 35_000;
-const MAX_ANSWER = 5_000_000;
 /** The pauses before the next tries. */
 const PAUSES = [200, 1_000];
 /** After a write without a clear answer, only its own ID can tell what happened. */
 const WRITE_PAUSES = [...PAUSES, 3_000, 8_000];
 /** No try starts later than this, so a write's ID is still valid by far. */
 const LAST_START = 60_000;
-
-/** sendOnce signs and sends one request, and follows no redirect. */
-export async function sendOnce(
-  { address, signing }: ConnectorAccess,
-  method: string,
-  path: string,
-  body: string,
-  options: CallOptions = {},
-): Promise<string> {
-  const url = new URL(path, address);
-  if (url.protocol !== "https:") throw new ConnectorFailure("UNREACHABLE");
-  const { id = timedId(), maxAnswer = MAX_ANSWER } = options;
-  const headers = await signedHeaders(signing, { method, url, id, body });
-  let response: Response;
-  try {
-    response = await fetch(url.href, {
-      method,
-      headers,
-      ...(method !== "GET" && { body }),
-      redirect: "manual",
-      signal: AbortSignal.timeout(options.timeout ?? TIMEOUT),
-    });
-    return await answerText(response, maxAnswer);
-  } catch (error) {
-    if (error instanceof ConnectorFailure) throw error;
-    throw new ConnectorFailure("UNREACHABLE", undefined, { cause: error });
-  }
-}
 
 /** After these, the same request again can work. It never does a write twice. */
 const REPEATABLE = [
@@ -63,6 +17,7 @@ const REPEATABLE = [
   "CHECKSUM_MISMATCH",
   "CPU_LIMIT",
   "UNKNOWN",
+  "BUSY",
 ];
 
 /** After these, a write may have happened. */
@@ -72,6 +27,7 @@ const UNSURE = [
   "CPU_LIMIT",
   "UNKNOWN",
   "ANSWER_TOO_LARGE",
+  "BUSY",
 ];
 /** These say what happened to a write, whatever an earlier try said. */
 const SURE = ["ALREADY_APPLIED", "DATABASE_ERROR", "TRANSFER_INCOMPLETE"];
@@ -101,6 +57,26 @@ export class ConnectorClient {
     body = "",
     options: CallOptions = {},
   ): Promise<string> {
+    const id = options.id ?? timedId();
+    // Without one of the caller, it counts until this request has its answer.
+    const own = options.reading ? undefined : new Reading(this.storage);
+    const all = { ...options, id, reading: options.reading ?? own };
+    try {
+      const text = await this.tryAll(method, path, body, all);
+      own?.close(true);
+      return text;
+    } finally {
+      own?.close(false);
+    }
+  }
+
+  /** Sends the request until it has an answer, or can't be repeated. */
+  private async tryAll(
+    method: string,
+    path: string,
+    body: string,
+    options: CallOptions,
+  ): Promise<string> {
     const start = Date.now();
     const isWrite = path === "/v1/write";
     const pauses = isWrite ? WRITE_PAUSES : PAUSES;
@@ -108,19 +84,22 @@ export class ConnectorClient {
     /** What to throw instead of `error`, which can be from our own database. */
     const outcome = (error: unknown) =>
       unsure
-        ? new ConnectorFailure("UNKNOWN", undefined, { cause: error })
+        ? new ConnectorFailure("UNKNOWN", undefined, {
+            cause: error,
+            limit: error instanceof ConnectorFailure ? error.limit : undefined,
+          })
         : error;
-    const id = options.id ?? timedId();
     let access = await this.access(false);
     for (let tries = 0; ; tries++) {
       try {
-        return await sendOnce(access, method, path, body, { ...options, id });
+        return await sendOnce(access, method, path, body, options);
       } catch (error) {
         if (!(error instanceof ConnectorFailure)) throw outcome(error);
         if (SURE.includes(error.code)) throw error;
         unsure ||= isWrite && UNSURE.includes(error.code);
         const last = tries === pauses.length || Date.now() - start > LAST_START;
-        if (last) throw outcome(error);
+        // The next try would reach the same limit.
+        if (last || error.limit) throw outcome(error);
         // A replaced key has another address, and the old one stops answering.
         const before = access;
         if (error.code === "UNAUTHORIZED" || error.code === "UNREACHABLE") {

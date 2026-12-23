@@ -56,7 +56,11 @@ Only the admin endpoints that connect a Cloudflare account return these:
 | `CONNECTOR_UNSUPPORTED` | 502 | false | Update the connector with the newest file. |
 | `CONNECTOR_UNREACHABLE` | 502 | true | Retry with backoff for up to a minute after an upload. Then check the address. |
 | `DAILY_LIMIT` | 502 | false | Wait until 00:00 UTC, or move the Cloudflare account to a paid plan. |
-| `DATABASE_LOST` | 409 | false | Restore the database, or start with an empty one after asking the user. |
+| `ROWS_READ_LIMIT` | 502 | false | The free rows read of the day are used up. Wait until 00:00 UTC, or move the Cloudflare account to a paid plan. |
+| `ROWS_WRITTEN_LIMIT` | 502 | false | The free rows written of the day are used up. Wait until 00:00 UTC, or move the Cloudflare account to a paid plan. |
+| `DATABASE_FULL` | 502 | false | Delete worlds or facts, or move the Cloudflare account to a paid plan. |
+| `STORAGE_FULL` | 502 | false | Delete databases in the Cloudflare account, or move it to a paid plan. |
+| `DATABASE_LOST` | 409 | false | Restore the database within 7 days after it was deleted, or start with an empty one after asking the user. |
 | `DATABASE_MISMATCH` | 409 | false | Use a database that no other connection has used, or restore the newest copy. |
 | `DATABASE_NOT_LOST` | 409 | false | Activate the connection as usual. |
 | `LOST_WORLDS_CHANGED` | 409 | false | Show the new number of worlds, and ask the user again. |

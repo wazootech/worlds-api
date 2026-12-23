@@ -6,6 +6,7 @@ import { authorize, SCOPE_DATA_WRITE } from "@/lib/auth";
 import { raiseVersion } from "@/lib/fact-store/raise-version";
 import { clearSdkCacheForWorld } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
+import { withSchema } from "@/lib/schema-recovery";
 import { deleteRoute, undeleteRoute } from "./routes-lifecycle";
 import {
   GRACE_MS,
@@ -82,17 +83,19 @@ export function registerUndeleteWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     // The conditions are part of the update, so that nothing can change between.
     // An account may not have living worlds in two Cloudflare accounts: each would
     // stop it from connecting the other.
-    const restored = await queryOne<WorldRow>(
-      db,
-      `UPDATE worlds SET state = 'active', delete_time = NULL, expire_time = NULL, purge_status = 'none', update_time = ?
+    const restore = () =>
+      queryOne<WorldRow>(
+        db,
+        `UPDATE worlds SET state = 'active', delete_time = NULL, expire_time = NULL, purge_status = 'none', update_time = ?
        WHERE world_id = ? AND purge_status != 'purged'
          AND NOT EXISTS (SELECT 1 FROM deleted_namespaces dn WHERE dn.namespace = worlds.namespace)
          AND (database_id IS NULL OR NOT EXISTS (
          SELECT 1 FROM connected_databases cd WHERE cd.namespace = worlds.namespace
            AND cd.database_id != worlds.database_id AND cd.state != 'disconnected'))
        RETURNING *`,
-      [now(), worldId],
-    );
+        [now(), worldId],
+      );
+    const restored = await withSchema(db, restore);
     if (!restored) {
       const account = await queryOne(
         db,

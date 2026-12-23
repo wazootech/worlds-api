@@ -243,6 +243,38 @@ const REQUIRED_COLUMNS = {
   ],
   world_provenance: ["world_id", "enabled", "update_time"],
   world_shacl: ["world_id", "enabled", "update_time"],
+  connected_databases: [
+    "database_id",
+    "namespace",
+    "state",
+    "create_time",
+    "update_time",
+  ],
+  connections: [
+    "connection_id",
+    "namespace",
+    "cloudflare_account_id",
+    "name",
+    "storage_id",
+    "storage_used",
+    "version",
+    "vectors",
+    "activate_time",
+  ],
+  connection_keys: [
+    "connection_id",
+    "key_id",
+    "state",
+    "worker_name",
+    "address",
+    "public_key",
+    "ciphertext",
+    "iv",
+    "kek_version",
+    "create_time",
+  ],
+  given_up_worlds: ["world_id", "connection_id"],
+  deleted_namespaces: ["namespace"],
 } as const;
 
 const REQUIRED_PRIMARY_KEYS = {
@@ -253,6 +285,11 @@ const REQUIRED_PRIMARY_KEYS = {
   world_inference: "world_id",
   world_provenance: "world_id",
   world_shacl: "world_id",
+  connected_databases: "database_id",
+  connections: "connection_id",
+  connection_keys: "connection_id, key_id",
+  given_up_worlds: "world_id",
+  deleted_namespaces: "namespace",
 } as const;
 
 const FORBIDDEN_COLUMNS = {
@@ -263,6 +300,11 @@ const FORBIDDEN_COLUMNS = {
   world_inference: [],
   world_provenance: [],
   world_shacl: [],
+  connected_databases: [],
+  connections: [],
+  connection_keys: [],
+  given_up_worlds: [],
+  deleted_namespaces: [],
 } as const;
 
 async function ensureApiKeyExpiry(db: D1Database): Promise<void> {
@@ -345,8 +387,8 @@ export async function assertControlPlaneSchema(db: D1Database): Promise<void> {
       details.push(`legacy columns present: ${forbidden.join(", ")}`);
 
     const primaryKey = REQUIRED_PRIMARY_KEYS[table];
-    if (primaryKeys.length !== 1 || primaryKeys[0]?.name !== primaryKey) {
-      const found = primaryKeys.map((row) => row.name).join(", ") || "none";
+    const found = primaryKeys.map((row) => row.name).join(", ") || "none";
+    if (found !== primaryKey) {
       details.push(`expected primary key ${primaryKey}, found ${found}`);
     }
     if (
