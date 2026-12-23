@@ -1077,6 +1077,10 @@ export type UndeleteWorldData = {
 
 export type UndeleteWorldErrors = {
     /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+    /**
      * Not found
      */
     404: ErrorResponse;
@@ -1111,6 +1115,10 @@ export type SuspendWorldData = {
 
 export type SuspendWorldErrors = {
     /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+    /**
      * Not found
      */
     404: ErrorResponse;
@@ -1140,6 +1148,10 @@ export type ResumeWorldData = {
 };
 
 export type ResumeWorldErrors = {
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
     /**
      * Not found
      */

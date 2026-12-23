@@ -1,6 +1,11 @@
 import type { Env } from "@/env";
 import { getDb, queryOne } from "@/lib/db";
-import { authorize, requireAccess } from "@/lib/auth";
+import {
+  authorize,
+  forbidden,
+  requireAccess,
+  SCOPE_DATA_WRITE,
+} from "@/lib/auth";
 import { getInferenceSetting, type InferenceSetting } from "@/lib/inference";
 import { getProvenanceSetting } from "@/lib/provenance";
 import { getShaclSetting } from "@/lib/shacl";
@@ -99,4 +104,22 @@ export function requireWorldAccess(
   requiredScope?: string,
 ): Response | null {
   return requireAccess(auth, row.namespace, worldId, requiredScope);
+}
+
+/**
+ * requirePlatformAccess is for changes to a world's state that the platform
+ * decides on: it takes the admin key. A local server has no platform and no
+ * keys, so there it allows them too.
+ */
+export function requirePlatformAccess(
+  auth: Awaited<ReturnType<typeof authorize>>,
+  row: WorldRow,
+  worldId: string,
+): Response | null {
+  const denied = requireWorldAccess(auth, row, worldId, SCOPE_DATA_WRITE);
+  if (denied) return denied;
+  const local = auth.namespace === "local" && auth.keyId === undefined;
+  return auth.admin || local
+    ? null
+    : forbidden("Admin key required. Change this on the platform instead.");
 }
