@@ -1,16 +1,16 @@
 import type { Env } from "@/env";
 import { hex } from "@/lib/connector/signing";
-import { getDb, now, query } from "@/lib/db";
+import { execute, getDb, now, query } from "@/lib/db";
 import type { KekRef } from "@/lib/embeddings/envelope";
-import { createKeyPair } from "./keys";
+import { createKeyPair, type KeyPlace, type SealedPrivateKey } from "./keys";
 
-/** CurrentKey is the public side of a key that isn't replaced. */
-export type CurrentKey = {
-  key_id: string;
-  state: "new" | "active";
-  worker_name: string;
-  public_key: string;
-};
+/** CurrentKey is a key that isn't replaced, with its private half sealed. */
+export type CurrentKey = KeyPlace &
+  SealedPrivateKey & {
+    state: "new" | "active";
+    worker_name: string;
+    public_key: string;
+  };
 
 /** random makes the part of a name that nobody can guess. */
 export const random = (bytes: number) =>
@@ -27,9 +27,23 @@ export const NOT_DELETED =
 export function currentKeys(env: Env, id: string): Promise<CurrentKey[]> {
   return query<CurrentKey>(
     getDb(env),
-    `SELECT key_id, state, worker_name, public_key FROM connection_keys
-     WHERE connection_id = ? AND state IN ('new', 'active') ORDER BY state DESC`,
+    `SELECT c.namespace, k.* FROM connection_keys k
+     JOIN connections c ON c.connection_id = k.connection_id
+     WHERE k.connection_id = ? AND k.state IN ('new', 'active') ORDER BY k.state DESC`,
     [id],
+  );
+}
+
+/**
+ * retireKey gives up a new key that can't be opened, since only one can be new.
+ * Its Worker may exist already, so it is listed among the old ones.
+ */
+export async function retireKey(env: Env, key: CurrentKey): Promise<void> {
+  await execute(
+    getDb(env),
+    `UPDATE connection_keys SET state = 'old', ciphertext = NULL, iv = NULL
+     WHERE connection_id = ? AND key_id = ? AND state = 'new'`,
+    [key.connection_id, key.key_id],
   );
 }
 

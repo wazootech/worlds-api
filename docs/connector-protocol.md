@@ -321,13 +321,17 @@ The user controls the connector, so its answers are not trusted.
 
 The Worker can be bound to another database at any time, for example by a setup after the
 user deleted ours. So `wazoo_connection` holds the ID of the storage, and each world has the
-ID of the storage it was created in. The driver compares them in every request:
+ID of the storage it was created in. The driver compares them in every read and write of
+the database:
 
 - **A write** starts with a statement that fails when the ID is another one. The whole batch
   is undone then, so it is sure that nothing was written.
 - **A read** also returns the ID. So a new database never looks like an empty world, and an
   export of it is never a complete backup.
 - This costs one row read for each request, and no request of its own.
+- Pieces and vector calls don't check it. A piece has no effect until a write uses it. A
+  vector hit counts only if the database has its fact, and vectors are stored only after a
+  write.
 - D1 Time Travel brings the ID back with the facts, so a restored database simply works.
 - When worlds are given up, the storage gets a new ID. So an old copy that comes back later,
   or a late write for a given-up world, is refused.
