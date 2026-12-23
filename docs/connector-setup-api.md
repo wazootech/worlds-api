@@ -31,6 +31,9 @@ All endpoints need the admin key, and are under
   "latestVersion": "0.2.0",
   "vectors": true,
   "worlds": 3,
+  "deletedWorlds": 0,
+  "storageId": "sto_...",
+  "removedWorldIds": [],
   "oldWorkers": [],
   "createTime": "...",
   "activateTime": "...",
@@ -47,7 +50,13 @@ All endpoints need the admin key, and are under
   stays listed: it may only be over its daily limit.
 - `address`, `version`, `vectors` and `activateTime` are missing until the first
   activation. Compare `version` with `latestVersion` to offer an update.
-- `worlds` is the number of worlds that belong to it, in every state.
+- `worlds` is the number of worlds that belong to it and are not deleted. `deletedWorlds`
+  is the number of deleted ones that are not purged yet.
+- `storageId` names the storage that new worlds are created in, once the connection was
+  activated. It changes only when the worlds in it are given up. `GET /worlds/{id}` with the
+  admin key has the `storageId` that this world was created under. No other key gets it.
+- `removedWorldIds` names given-up worlds whose records you still have to
+  [remove](#a-lost-database). It is usually empty.
 - `GET /` returns `{ "connections": [...] }`, with the disconnected ones.
 - Only `GET /{id}` and activation have `check`. When the connector can't be
   used, it is `{ "ok": false, "code": "..." }` with a code from the list below,
@@ -78,6 +87,9 @@ one.
 }
 ```
 
+- **Without the secret that protects private keys, it returns
+  `503 CONNECTIONS_NOT_CONFIGURED`** and creates nothing. So prepare before anything is
+  created in the user's account.
 - Use `name` for the database and the index. It is random but never changes, so a
   setup that failed halfway finds what it already made.
 - Use `workerName` for the Worker. It is random too, and changes only with the key.
@@ -96,26 +108,30 @@ one.
 - With another Cloudflare account, it returns `409 CONNECTION_EXISTS` while the
   earlier connection isn't `disconnected`. Remove that one first, also when it
   was only prepared.
-- It returns `409 WORLDS_IN_OTHER_ACCOUNT` while worlds belong to the earlier
-  connection. Lost worlds count, and so do deleted ones that can be restored.
+- It returns `409 WORLDS_IN_OTHER_ACCOUNT` while worlds that are not deleted belong to
+  the earlier connection. Lost worlds count, too.
+- A deleted world in a disconnected account can't be restored while another account is
+  connected. After its restore time, it is purged on our side only.
 - One statement checks this and records the new connection. The statement that
   creates a world checks that its connection is still active. So a world made at
   that moment is never stranded.
 
 ## Activate
 
-`POST /{id}/activate` with `{ "address": "https://..." }`
+`POST /{id}/activate` with `{ "address": "https://...", "deletedWorkers": [...], "removedWorldIds": [...] }`.
+Both lists are optional.
 
 1. **The address** must be `https://<worker>.<subdomain>.workers.dev` and nothing
-   more: no port, path, query, user name or other host. Redirects are never
-   followed, here or later.
-1. **The connector** must answer a status request signed with the newest key, and
+   more: no port, path, query, user name or other host. `<worker>` must be the
+   `workerName` from preparing, or the one in use. Redirects are never followed, here or
+   later.
+1. **The connector** must answer a status request signed with the key of that Worker, and
    speak a protocol version that we know.
-1. **The database** must be ours. The first activation writes the connection's ID
+1. **The database** must be ours. The first activation writes the storage's ID
    into it. A later one must find the same ID there.
 
-When all three pass, the connection uses the newest key, and the private half of
-the old key is erased. Otherwise nothing changes, and a connection that was active
+When all three pass, the connection uses this Worker and its key, and the private half
+of the old key is erased. Otherwise nothing changes, and a connection that was active
 keeps working as before.
 
 Then `worlds-api` [compares the database](#what-may-be-in-the-database) with what our
@@ -123,7 +139,8 @@ setup creates. With anything else in it, the connection becomes `blocked` instea
 `active`, with `check.code` `DATABASE_CHANGED` and the names in `check.objects`. The
 user removes them, or restores the database with D1 Time Travel, and activates again.
 
-**The limits of a check:** 10 seconds in all, 16 KB of answer, and no redirects. An
+**The limits of a check:** 10 seconds in all, 16 KB of answer (64 KB for the
+definitions), and no redirects. An
 answer must be JSON and have the connector's header. `GET /{id}` keeps to the same
 limits, and so does any other status request.
 
@@ -145,19 +162,20 @@ Worker that the user deleted by hand stays listed until the next sign-in.
 Activating again with the same address is safe. Right after an upload, an address
 can take a moment to work, so retry `CONNECTOR_UNREACHABLE` for up to a minute.
 
-| Code                    | HTTP | Meaning                                                          |
-| ----------------------- | ---- | ---------------------------------------------------------------- |
-| `INVALID_ADDRESS`       | 400  | Not a `workers.dev` address as described above                   |
-| `CONNECTION_NOT_FOUND`  | 404  | Not a connection of this namespace                               |
-| `DATABASE_LOST`         | 409  | The database is new, but this connection had one before          |
-| `DATABASE_MISMATCH`     | 409  | The database belongs to another connection                       |
-| `CONNECTOR_REFUSED`     | 502  | It answered, but doesn't accept our key                          |
-| `CONNECTOR_UNSUPPORTED` | 502  | It speaks another protocol version                               |
-| `DAILY_LIMIT`           | 502  | Cloudflare says that the account used up its free daily requests |
-| `CONNECTOR_UNREACHABLE` | 502  | No answer in time, one too large, a redirect, or not a connector |
+| Code                    | HTTP | Meaning                                                                |
+| ----------------------- | ---- | ---------------------------------------------------------------------- |
+| `INVALID_ADDRESS`       | 400  | Not a `workers.dev` address as described above                         |
+| `CONNECTION_NOT_FOUND`  | 404  | Not a connection of this namespace                                     |
+| `DATABASE_LOST`         | 409  | The database is new, but this connection had one before                |
+| `DATABASE_MISMATCH`     | 409  | The database is another storage: of another connection, or an old copy |
+| `CONNECTOR_REFUSED`     | 502  | It answered, but doesn't accept our key                                |
+| `CONNECTOR_UNSUPPORTED` | 502  | It speaks another protocol version                                     |
+| `DAILY_LIMIT`           | 502  | Cloudflare says that the account used up its free daily requests       |
+| `CONNECTOR_UNREACHABLE` | 502  | No answer in time, one too large, a redirect, or not a connector       |
 
 `check.code` in `GET /{id}` can be any code that starts with `DATABASE_`,
-`CONNECTOR_` or `DAILY_`. `DATABASE_CHANGED` appears only there.
+`CONNECTOR_` or `DAILY_`. `DATABASE_CHANGED` appears only there. This request blocks
+nothing by itself: only an activation does.
 
 ### What may be in the database
 
@@ -176,7 +194,7 @@ These objects are allowed, each with the definition that our code gives it:
 | `worlds_data_plane_schema`, `worlds_data_plane_setup`                          | The engine                     |
 | `idx_chunks_world_quad`                                                        | `worlds-api`, for its deletion |
 | `wazoo_pieces`, `wazoo_requests`                                               | The connector                  |
-| `wazoo_connection`, with the connection's ID                                   | Activation                     |
+| `wazoo_connection`, with the storage's ID                                      | Activation                     |
 | `chunks_fts_data`, `chunks_fts_idx`, `chunks_fts_docsize`, `chunks_fts_config` | SQLite, for `chunks_fts`       |
 | Names that start with `sqlite_` or `_cf_`                                      | SQLite and D1                  |
 
@@ -205,14 +223,16 @@ erases its connections and their keys. After it:
 - Preparing returns `410 NAMESPACE_DELETED`. The statement that writes checks
   this, also in activation and `start-empty`, so a slow request can't make a
   connection for a user who no longer exists.
-- For that, `worlds-api` keeps the namespace's ID, and nothing else about it. It
-  has no such list yet.
+- For that, `worlds-api` keeps the namespace's ID, and nothing else about it.
+- Its facts stay in the user's own database, because nobody can reach that any more. Tell
+  the user that they can delete it there.
 
 ## A lost database
 
 When the user deletes the database in Cloudflare, its facts are gone. Activation
-with a new one returns `DATABASE_LOST` and changes nothing, so a normal reconnect
-can never drop worlds. In `GET /{id}`, `check` has the same code when the
+with a new one returns `DATABASE_LOST` and marks the connection as lost, so a normal
+reconnect can never drop worlds. When the user restores the database, `GET /{id}` or an
+activation finds it again. In `GET /{id}`, `check` has the same code when the
 connector works but its database is a new one.
 
 Starting empty is a call of its own, after the user confirms it:
@@ -224,7 +244,11 @@ Starting empty is a call of its own, after the user confirms it:
 - `lostWorlds` is the connection's `worlds` that the user saw. With another number it returns
   `409 LOST_WORLDS_CHANGED` and changes nothing, so ask again.
 - When the database is not lost, it returns `409 DATABASE_NOT_LOST`.
-- When it belongs to another connection, it returns `409 DATABASE_MISMATCH`.
-- It activates the connection and removes the records of its worlds. It returns
-  `{ "connection": {...}, "removedWorldIds": [...] }`. `wazoo-api` removes its own
-  records of them and writes the audit log.
+- When the database already has another storage's ID, it returns `409 DATABASE_MISMATCH`.
+- It gives up all worlds of the connection, and activates it last. It returns
+  `{ "connection": {...}, "removedWorldIds": [...] }`, with the worlds that were already
+  deleted, too. None of them can be restored.
+- **Repeat it when it fails or has no answer.** It goes on where it stopped, for any
+  `lostWorlds`, and gives up nothing new.
+- **Confirm the list:** remove your own records of these worlds, write the audit log, and
+  send `removedWorldIds` with the next activation. Until then, every answer has them.
