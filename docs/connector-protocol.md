@@ -216,7 +216,7 @@ for the status of each connection daily.
 argument, and so a fact. `DATABASE_ERROR` says `The database refused a statement`,
 except for these, which the engine reads: `no such table: <name>`,
 `no such column: <name>` if the name is in the SQL that was sent,
-`<table> has no column named <name>`, and `<kind> constraint failed: <names>`.
+`table <table> has no column named <name>`, and `<kind> constraint failed: <names>`.
 
 After a failed write, the connector looks in its tables to tell `ALREADY_APPLIED`,
 `REQUEST_EXPIRED` and `TRANSFER_INCOMPLETE` apart. It doesn't use D1's message for
