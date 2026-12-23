@@ -6,8 +6,14 @@ const MESSAGES = {
   disconnected:
     "This world is stored in a Cloudflare account that is disconnected. Reconnect the same account to use the world.",
   lost: "The database for this account's worlds is missing from the connected Cloudflare account. Restore it there, or disconnect the account to create worlds with Wazoo.",
+  mismatch:
+    "The database in the connected Cloudflare account isn't the one that stores this world. Restore that one there, or disconnect the account to create worlds with Wazoo.",
+  blocked:
+    "The database of the connected Cloudflare account holds something that Wazoo did not create. Remove it or restore the database, then check the connection again.",
   unreachable:
-    "The connected Cloudflare account that stores this world did not answer. If this was a write, check the world before you repeat it.",
+    "The connected Cloudflare account that stores this world did not answer.",
+  unknown:
+    "The connected Cloudflare account that stores this world did not say whether it did this write. Check the world before you repeat it.",
 } as const;
 
 /** WorldDatabaseUnavailableError says that a connected database can't be used. */
@@ -33,7 +39,8 @@ export function databaseUnavailableResponse(
   c: Context,
   { reason, message }: WorldDatabaseUnavailableError,
 ) {
-  // Trying again can't reconnect an account or restore a database.
+  // Trying again can't reconnect an account or restore a database, and it can do
+  // an unknown write twice.
   return respondError(
     c,
     { code: "SERVICE_UNAVAILABLE", message },
