@@ -1,6 +1,11 @@
 import type { Env } from "@/env";
 import { execute, getDb, now, query } from "./db";
-import { deleteWorldData, indexChunksByWorld, purgeBudget } from "./purge-data";
+import {
+  deleteWorldData,
+  ERASE_NAME,
+  indexChunksByWorld,
+  purgeBudget,
+} from "./purge-data";
 import { factStore } from "./fact-store";
 import { forgetWorlds } from "./forget-worlds";
 import { databaseUnavailable } from "./fact-store/unavailable";
@@ -32,7 +37,8 @@ const OUT_OF_REACH = `SELECT w.world_id FROM worlds w
  * Before marking a world purged the sweep deletes its vectors, then its
  * provenance records, chunks (with FTS entries), quads, inference setting and
  * embedding state, in bounded batches. A world with rows left, or any failure,
- * stays pending and is retried by the next sweep.
+ * stays pending and is retried by the next sweep. The world's row stays, without
+ * the name.
  */
 export async function runPurgeSweep(
   env: Env,
@@ -84,7 +90,7 @@ export async function runPurgeSweep(
       }
       await execute(
         db,
-        "UPDATE worlds SET purge_status = 'purged', purged_at = ? WHERE world_id = ?",
+        `UPDATE worlds SET purge_status = 'purged', purged_at = ?, ${ERASE_NAME} WHERE world_id = ?`,
         [now(), row.world_id],
       );
       purged++;

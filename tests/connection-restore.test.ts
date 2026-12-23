@@ -65,6 +65,8 @@ describe("a deleted world in a disconnected account", () => {
     await expire();
     expect(await runPurgeSweep(cloud.env)).toEqual({ purged: 1, failed: 0 });
     expect(await purged()).toEqual([{ world_id: first }]);
+    const named = "SELECT world_id FROM worlds WHERE display_name != world_id";
+    expect(await stored(named)).toEqual([{ world_id: second }]);
     const known = await stored("SELECT world_id FROM world_storage");
     expect(known).not.toContainEqual({ world_id: first });
     expect((await activate(await upload(PREPARED))).status).toBe(200);

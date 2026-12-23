@@ -1,4 +1,4 @@
-import { WORLD_TABLES } from "./purge-data";
+import { ERASE_NAME, WORLD_TABLES } from "./purge-data";
 
 /**
  * forgetWorlds are the statements that finish worlds on our side only, when
@@ -22,7 +22,7 @@ export function forgetWorlds(
     db
       .prepare(
         `UPDATE worlds SET state = 'deleted', purge_status = 'purged', purged_at = ?2, update_time = ?2,
-           delete_time = coalesce(delete_time, ?2), expire_time = ?2
+           delete_time = coalesce(delete_time, ?2), expire_time = ?2, ${ERASE_NAME}
          WHERE purge_status != 'purged' AND world_id IN (${which})`,
       )
       .bind(first, time),
