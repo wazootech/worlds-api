@@ -160,7 +160,15 @@ repeat. The Worker in the user's account still accepts the key it has, so tell t
 to delete it if the key leaked. It returns the connection, so that `wazoo-api` can say what is left there.
 
 `POST /admin/namespaces/{namespace}/delete`, which deletes an account, also
-erases its connections.
+erases its connections and their keys. After it:
+
+- `GET /` returns an empty list. Every call for one connection returns
+  `404 CONNECTION_NOT_FOUND`, so a deletion can be repeated.
+- Preparing returns `410 NAMESPACE_DELETED`. The statement that writes checks
+  this, also in activation and `start-empty`, so a slow request can't make a
+  connection for a user who no longer exists.
+- For that, `worlds-api` keeps the namespace's ID, and nothing else about it. It
+  has no such list yet.
 
 ## A lost database
 
