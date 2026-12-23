@@ -15,6 +15,7 @@ import { storageRefusal } from "@/lib/world-storage";
 import { countWorldUsage } from "@/lib/world-usage";
 import { writeBudgetRefusal } from "@/lib/write-budget";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
+import { LABELLED_FORMATS } from "./document-nodes";
 import { importJsonQuads, importTextChunks } from "./import-branches";
 import { importRdf, unsupportedContentType } from "./import-rdf";
 import { importRoute } from "./import-route";
@@ -62,6 +63,14 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
       });
     }
 
+    const mediaType = contentType.split(";")[0].trim().toLowerCase();
+    if (body.document && !LABELLED_FORMATS.includes(mediaType)) {
+      return respondError(c, {
+        code: "INVALID_ARGUMENT",
+        message: `document needs a contentType of ${LABELLED_FORMATS.join(" or ")}, not ${contentType}`,
+      });
+    }
+
     const refusal = await writeBudgetRefusal(env, ref.namespace);
     if (refusal) {
       return respondError(c, refusal.error);
@@ -86,9 +95,10 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
     ) {
       return importTextChunks(c, client, body.data, quadsCap, provenance);
     }
-    const mediaType = contentType.split(";")[0].trim().toLowerCase();
     if ((RDF_IMPORT_CONTENT_TYPES as readonly string[]).includes(mediaType)) {
-      return importRdf(c, client, body.data, mediaType, quadsCap, provenance);
+      const { data, document } = body;
+      const about = { provenance, document };
+      return importRdf(c, client, data, mediaType, quadsCap, about);
     }
     return unsupportedContentType(c, contentType);
   });
