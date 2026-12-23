@@ -231,6 +231,9 @@ export function useCleanupHarness() {
     db.raw.exec("DROP TABLE IF EXISTS chunks");
     db.raw.exec("DROP TABLE IF EXISTS quads");
     db.raw.exec("DROP TABLE IF EXISTS worlds_data_plane_schema");
+    // Rows left here would mean that quads was lost, and the engine refuses that.
+    db.raw.exec("DROP TABLE IF EXISTS world_versions");
+    db.raw.exec("DROP TABLE IF EXISTS provenance");
     invalidateKeyCache();
     clearSdkCache();
     vectorize = new FakeVectorize();
