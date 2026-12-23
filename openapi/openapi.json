@@ -2039,7 +2039,7 @@
         ],
         "operationId": "undeleteWorld",
         "summary": "Undelete world",
-        "description": "Restore a soft-deleted world within its 30-day grace period. Returns the restored WorldResource. Fails if the grace period has expired.",
+        "description": "Admin-only: users restore a world on the platform. Restores a soft-deleted world within its 30-day grace period. Returns the restored WorldResource. Fails if the grace period has expired.",
         "x-mint": {
           "metadata": {
             "title": "Undelete world"
@@ -2074,6 +2074,16 @@
               }
             }
           },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found",
             "content": {
@@ -2104,7 +2114,7 @@
         ],
         "operationId": "suspendWorld",
         "summary": "Suspend world",
-        "description": "Suspend a world, temporarily blocking all read and write operations. The world can be resumed later without data loss.",
+        "description": "Admin-only. Suspend a world, temporarily blocking all read and write operations. The world can be resumed later without data loss.",
         "x-mint": {
           "metadata": {
             "title": "Suspend world"
@@ -2139,6 +2149,16 @@
               }
             }
           },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not found",
             "content": {
@@ -2159,7 +2179,7 @@
         ],
         "operationId": "resumeWorld",
         "summary": "Resume world",
-        "description": "Resume a suspended world, restoring full read and write access.",
+        "description": "Admin-only. Resume a suspended world, restoring full read and write access.",
         "x-mint": {
           "metadata": {
             "title": "Resume world"
@@ -2190,6 +2210,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WorldResource"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }

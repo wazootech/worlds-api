@@ -155,9 +155,10 @@ it("refuses an MCP write when the world changes just before it", async () => {
     predicate: "urn:age",
     object: "1",
   };
+  const suspend = `/worlds/${WORLD_B}/suspend`;
   const interruptions = [
     () => call("", { shacl: true }, "PATCH"),
-    () => call("/suspend"),
+    () => http(makeEnv(), "admin-key", suspend, { method: "POST" }),
   ];
   for (const interrupt of interruptions) {
     expect((await call("", { shacl: false }, "PATCH")).status).toBe(200);
@@ -177,7 +178,7 @@ it("suspends a world while its database is down", async () => {
   vi.spyOn(console, "warn").mockImplementation(() => {});
   outage.on = true;
   const path = `/worlds/${WORLD_B}/suspend`;
-  const res = await http(makeEnv(), "w-token", path, { method: "POST" });
+  const res = await http(makeEnv(), "admin-key", path, { method: "POST" });
   expect(res.status).toBe(200);
 });
 

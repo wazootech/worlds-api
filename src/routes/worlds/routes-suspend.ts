@@ -4,6 +4,7 @@ import {
   worldIdParam,
   WorldResourceSchema,
 } from "@/lib/schemas";
+import { forbiddenResponse } from "@/routes/namespace-budget/shared";
 
 export const suspendRoute = createRoute({
   method: "post",
@@ -12,7 +13,7 @@ export const suspendRoute = createRoute({
   operationId: "suspendWorld",
   summary: "Suspend world",
   description:
-    "Suspend a world, temporarily blocking all read and write operations. The world can be resumed later without data loss.",
+    "Admin-only. Suspend a world, temporarily blocking all read and write operations. The world can be resumed later without data loss.",
   "x-mint": { metadata: { title: "Suspend world" } },
   security: [{ bearerWorldsToken: [] }],
   request: { params: worldIdParam },
@@ -23,6 +24,7 @@ export const suspendRoute = createRoute({
         "application/json": { schema: WorldResourceSchema },
       },
     },
+    403: forbiddenResponse,
     404: {
       description: "Not found",
       content: {
@@ -41,7 +43,7 @@ export const resumeRoute = createRoute({
   operationId: "resumeWorld",
   summary: "Resume world",
   description:
-    "Resume a suspended world, restoring full read and write access.",
+    "Admin-only. Resume a suspended world, restoring full read and write access.",
   "x-mint": { metadata: { title: "Resume world" } },
   security: [{ bearerWorldsToken: [] }],
   request: { params: worldIdParam },
@@ -52,6 +54,7 @@ export const resumeRoute = createRoute({
         "application/json": { schema: WorldResourceSchema },
       },
     },
+    403: forbiddenResponse,
     404: {
       description: "Not found",
       content: {
