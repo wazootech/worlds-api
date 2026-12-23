@@ -16,8 +16,11 @@ import { CONNECTION, useConnectorNetwork } from "./connector-network";
 export const DATABASE_ID = "cdb_1";
 export let other: Env["DB"];
 export let otherVectors: FakeVectorize;
+type Reason = ConstructorParameters<typeof WorldDatabaseUnavailableError>[0];
 /** Makes every use of the second database fail, or only reads whose SQL matches. */
-export const outage: { on: boolean; sql?: RegExp } = { on: false };
+export const outage: { on: boolean; sql?: RegExp; reason?: Reason } = {
+  on: false,
+};
 let facts: FactsDatabase;
 let store: FactStore | undefined;
 /** The SQL that the second database was asked to run. */
@@ -36,7 +39,11 @@ export function openTestStore(_env: Env, id: string): FactStore {
           const lost = {
             bind: () => lost,
             all: () =>
-              Promise.reject(new WorldDatabaseUnavailableError("unreachable")),
+              Promise.reject(
+                new WorldDatabaseUnavailableError(
+                  outage.reason ?? "unreachable",
+                ),
+              ),
           };
           return lost;
         }
@@ -97,7 +104,7 @@ export function useConnectedDatabase() {
   });
   beforeEach(async () => {
     outage.on = false;
-    outage.sql = undefined;
+    outage.sql = outage.reason = undefined;
     store = undefined;
     asked.length = 0;
     interruption.run = undefined;

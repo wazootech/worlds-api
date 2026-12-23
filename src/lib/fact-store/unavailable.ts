@@ -17,6 +17,8 @@ const MESSAGES = {
   busy: "Wazoo is reading too much from connected Cloudflare accounts at once. Try again in a few seconds.",
   tooLarge:
     "The connected Cloudflare account that stores this world returned more than Wazoo can read at once. Ask for less.",
+  queryTooLarge:
+    "This request reads more from the connected Cloudflare account than Wazoo can take at once. LIMIT and FILTER don't help: name the subject or the exact object in each pattern, for example with an ID from a search.",
   unknown:
     "The connected Cloudflare account that stores this world did not say whether it did this write. Check the world before you repeat it.",
 } as const;
