@@ -287,6 +287,38 @@ The user controls the connector, so its answers are not trusted.
   this, and has no protection against repeats.
 - Never log a private key, a body, or an answer.
 
+### When a write has no answer
+
+1. The driver asks again with the same request ID, after 0.2, 1, 3 and 8 seconds. Mostly
+   this tells whether the write was done, and the user notices only a slower request.
+1. After that, about 12 seconds when each try fails at once, the request fails with
+   `503 SERVICE_UNAVAILABLE` and `"retryable": false`: "The connected Cloudflare account
+   that stores this world did not say whether it did this write. Check the world before you
+   repeat it." When it is sure that nothing was written, `retryable` is `true`.
+1. **To find out, the user looks for facts of the import**, with a query. An import of up to
+   about 600 facts is stored whole or not at all, so one fact is enough. A larger one is
+   stored in several steps, so a part of it can be there: count its facts.
+1. **Or they import the same data again, which is safe.** It adds only what is missing. The
+   exception is blank nodes, which get new names in each import. To keep their names, send
+   N-Quads or N-Triples with the same `document` name both times.
+1. **An import that replaces a world's facts is different when it is large:** the world can be
+   empty or incomplete until the import is repeated.
+
+## Whose database it is
+
+The Worker can be bound to another database at any time, for example by a setup after the
+user deleted ours. So `wazoo_connection` holds the ID of the storage, and each world has the
+ID of the storage it was created in. The driver compares them in every request:
+
+- **A write** starts with a statement that fails when the ID is another one. The whole batch
+  is undone then, so it is sure that nothing was written.
+- **A read** also returns the ID. So a new database never looks like an empty world, and an
+  export of it is never a complete backup.
+- This costs one row read for each request, and no request of its own.
+- D1 Time Travel brings the ID back with the facts, so a restored database simply works.
+- When worlds are given up, the storage gets a new ID. So an old copy that comes back later,
+  or a late write for a given-up world, is refused.
+
 ## Changes
 
 `protocol` goes up when an old driver can't use a new connector. Anything that
