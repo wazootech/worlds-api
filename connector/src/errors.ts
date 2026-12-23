@@ -12,6 +12,10 @@ const STATUS = {
   VECTOR_ERROR: 500,
   INTERNAL: 500,
   NO_VECTOR_INDEX: 501,
+  ROWS_READ_LIMIT: 503,
+  ROWS_WRITTEN_LIMIT: 503,
+  DATABASE_FULL: 507,
+  STORAGE_FULL: 507,
   UNKNOWN: 503,
 } as const;
 
@@ -41,9 +45,13 @@ export function errorResponse(error: unknown): Response {
   );
 }
 
-/** unknownResult answers when a write may or may not have happened. */
-export function unknownResult(): ConnectorError {
-  return new ConnectorError("UNKNOWN", "Ask again with the same request ID");
+/**
+ * unknownResult answers when a write may or may not have happened. `limit` is the
+ * code of Cloudflare's limit that was reached, if it was one.
+ */
+export function unknownResult(limit?: string): ConnectorError {
+  const message = "Ask again with the same request ID";
+  return new ConnectorError("UNKNOWN", message, limit ? { limit } : {});
 }
 
 /** messageOf reads the text of an error from D1 or Vectorize. */

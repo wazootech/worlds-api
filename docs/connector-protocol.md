@@ -214,6 +214,10 @@ for the status of each connection daily.
 | `VECTOR_ERROR`        | 500  | Vectorize refused, with its error number if it gave one              |
 | `INTERNAL`            | 500  | Anything else, without details                                       |
 | `NO_VECTOR_INDEX`     | 501  | No index is connected                                                |
+| `ROWS_READ_LIMIT`     | 503  | The free plan's rows read are used up until 00:00 UTC                |
+| `ROWS_WRITTEN_LIMIT`  | 503  | The free plan's rows written are used up until 00:00 UTC             |
+| `DATABASE_FULL`       | 507  | The database has reached D1's size limit                             |
+| `STORAGE_FULL`        | 507  | The account's databases together have reached D1's storage limit     |
 
 **Error texts never repeat D1's or Vectorize's own**, because those can contain an
 argument, and so a fact. `DATABASE_ERROR` says `The database refused a statement`,
@@ -225,9 +229,18 @@ After a failed write, the connector looks in its tables to tell `ALREADY_APPLIED
 `REQUEST_EXPIRED` and `TRANSFER_INCOMPLETE` apart. It doesn't use D1's message for
 that, because a statement could imitate it.
 
-**`DATABASE_ERROR` is certain: nothing was written.** It is only for an error that
-SQLite itself reported. After any other, such as a lost connection to D1, or when that
-look fails too, the answer is `UNKNOWN`.
+**`DATABASE_ERROR` and the four limits are certain: nothing was written.** D1 undoes the
+whole batch when a statement fails, and the look finds no request ID. After any error
+that isn't SQLite's or a limit, such as a lost connection to D1, or when that look fails
+too, the answer is `UNKNOWN`. It has `limit` with the limit's code if one was reached.
+
+This holds for one try. An earlier try of the same write that got no answer may still be
+running, and then a limit says nothing about that one.
+
+The connector knows the limits by the words in
+[Cloudflare's list](https://developers.cloudflare.com/d1/observability/debug-d1/#error-list).
+Other words are `UNKNOWN`. Cloudflare lists none for Vectorize, so those stay
+`VECTOR_ERROR`.
 
 An answer from Cloudflare itself says nothing about whether a write happened
 either. Send it again with the same request ID.
