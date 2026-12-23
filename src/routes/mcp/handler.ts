@@ -12,7 +12,7 @@ import {
 import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
 import { isShaclError, shaclFailureResponse } from "@/lib/shacl-failure";
 import { writeProvenance } from "@/lib/provenance";
-import { writeBudgetRefusal } from "@/lib/write-budget";
+import { worldWriteRefusal } from "@/lib/write-budget";
 import { respondError } from "@/lib/error-response";
 import { countWorldUsage } from "@/lib/world-usage";
 
@@ -62,7 +62,7 @@ export function registerMcpChanges(app: OpenAPIHono<{ Bindings: Env }>) {
     if (revision !== undefined) {
       const refused = requireAccess(auth, ref.namespace, id, SCOPE_DATA_WRITE);
       if (refused) return refused;
-      const budget = await writeBudgetRefusal(env, ref.namespace);
+      const budget = await worldWriteRefusal(env, ref);
       if (budget) return respondError(c, budget.error);
     }
     if (ref.inference?.enabled && change.kind !== "drop")

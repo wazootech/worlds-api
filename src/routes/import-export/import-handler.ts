@@ -13,7 +13,7 @@ import { writeProvenance } from "@/lib/provenance";
 import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
 import { storageRefusal } from "@/lib/world-storage";
 import { countWorldUsage } from "@/lib/world-usage";
-import { writeBudgetRefusal } from "@/lib/write-budget";
+import { worldWriteRefusal } from "@/lib/write-budget";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
 import { LABELLED_FORMATS } from "./document-nodes";
 import { importJsonQuads, importTextChunks } from "./import-branches";
@@ -71,7 +71,7 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
       });
     }
 
-    const refusal = await writeBudgetRefusal(env, ref.namespace);
+    const refusal = await worldWriteRefusal(env, ref);
     if (refusal) {
       return respondError(c, refusal.error);
     }
