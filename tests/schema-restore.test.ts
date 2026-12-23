@@ -56,6 +56,18 @@ describe("after our database was restored to an earlier moment", () => {
     expect(await size(world)).toBe(300);
   });
 
+  it("a connected world can be suspended at once", async () => {
+    const world = await newWorld();
+    await cloud.ours
+      .prepare("UPDATE worlds SET database_id = 'con_a' WHERE world_id = ?")
+      .bind(world)
+      .run();
+    await restoreToBefore(OURS.slice(1), ["storage_id"]);
+    const { status, body } = await call("POST", `/worlds/${world}/suspend`);
+    expect(status, JSON.stringify(body)).toBe(200);
+    expect(body).toMatchObject({ state: "suspended" });
+  });
+
   it("logs one error for each repair, whoever starts it", async () => {
     const world = await newWorld();
     const repairs = () =>

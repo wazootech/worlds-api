@@ -1,6 +1,7 @@
 import type { Env } from "@/env";
 import { getDb, queryOne } from "@/lib/db";
 import { factStore } from "@/lib/fact-store";
+import { withSchema } from "@/lib/schema-recovery";
 import {
   PLACE_COLUMNS,
   PLACE_JOIN,
@@ -20,11 +21,14 @@ export async function raiseVersion(
   world: Pick<PlaceRow, "world_id" | "database_id">,
 ): Promise<void> {
   if (world.database_id == null) return;
-  const row = await queryOne<PlaceRow>(
-    getDb(env),
-    `SELECT ${PLACE_COLUMNS} FROM worlds w ${PLACE_JOIN} WHERE w.world_id = ?`,
-    [world.world_id],
-  );
+  const db = getDb(env);
+  const find = () =>
+    queryOne<PlaceRow>(
+      db,
+      `SELECT ${PLACE_COLUMNS} FROM worlds w ${PLACE_JOIN} WHERE w.world_id = ?`,
+      [world.world_id],
+    );
+  const row = await withSchema(db, find);
   if (!row) return;
   try {
     await factStore(env, placeOf(row))
