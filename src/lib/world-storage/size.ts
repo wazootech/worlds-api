@@ -5,12 +5,15 @@
  * bytes to 20 KB, the estimate is 1 to 1.6 times what the file grew.
  */
 
-/** A quad's text is in its row and, for the most part, in 7 index entries. */
-export const QUAD_COPIES = 8;
+/**
+ * A quad's text is in its row and, for the most part, in 7 index entries. The 4
+ * indexes by world hold one or two terms each, and the IDs, about one more copy.
+ */
+export const QUAD_COPIES = 9;
 /** SQLite gives each index entry of a longer quad a 4 KiB page of its own. */
 export const LONG_QUAD_BYTES = 1200;
-/** What those pages add for a long quad: 7 indexes of 4 KiB. */
-export const LONG_QUAD_PAGES = 7 * 4096;
+/** What those pages add for a long quad: 7 indexes of 4 KiB, and the world's index of its long term. */
+export const LONG_QUAD_PAGES = 8 * 4096;
 /** A chunk's text is in its row and in the full-text index; a vector is not. */
 export const CHUNK_COPIES = 2;
 /** A provenance record with its indexes, without its writer, source and commit. */

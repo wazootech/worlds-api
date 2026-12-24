@@ -175,7 +175,7 @@ const usedBytes = (worldId: string) =>
 
 it("moves a full world there and back", async () => {
   const facts = Array.from(
-    { length: 14_000 },
+    { length: 12_500 },
     (_, i) =>
       `_:p${i % 3_000} <http://xmlns.com/foaf/0.1/p${i % 7}> "Person number ${i}" .`,
   );
