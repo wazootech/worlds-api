@@ -182,7 +182,9 @@ can take a moment to work, so retry `CONNECTOR_UNREACHABLE` for up to a minute.
 
 **A new sign-in doesn't help with the five limits.** The daily ones start again at 00:00
 UTC. `check.code` in `GET /{id}` can be any of them, and any code that starts with
-`DATABASE_` or `CONNECTOR_`. `DATABASE_CHANGED` appears only there. This request blocks
+`DATABASE_` or `CONNECTOR_`. `DATABASE_CHANGED` and `DATABASE_UNREACHABLE` appear only
+there. With `DATABASE_UNREACHABLE`, the connector answers, but its database doesn't: it was
+probably deleted, or D1 has a disruption. An activation answers `CONNECTOR_UNREACHABLE` then. This request blocks
 nothing by itself: only an activation does.
 
 ### What may be in the database

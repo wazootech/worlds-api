@@ -44,6 +44,37 @@ describe("a lost database", () => {
     expect(await size(await newWorld())).toBe(300);
   });
 
+  it.each([
+    ["D1 says that it was deleted", 503, "UNKNOWN", "DATABASE_UNREACHABLE"],
+    ["the Worker has none", 500, "INTERNAL", "DATABASE_UNREACHABLE"],
+    ["it refuses a statement", 500, "DATABASE_ERROR", "CONNECTOR_UNREACHABLE"],
+  ])(
+    "is told apart from a silent connector: %s",
+    async (_, status, code, found) => {
+      const uploaded = await connect();
+      const world = await newWorld();
+      const headers = { "X-Wazoo-Connector": "0.1.0" };
+      cloud.impostor = () =>
+        Response.json({ error: { code, message: "" } }, { status, headers });
+      const check = async () =>
+        (await setup("GET", `/${uploaded.id}`)).body.connection.check;
+      expect(await check()).toEqual({ ok: false, code: found });
+      expect(failure(await activate(uploaded))).toEqual([
+        502,
+        "CONNECTOR_UNREACHABLE",
+      ]);
+      cloud.impostor = () => new Response("Hello");
+      expect(await check()).toEqual({
+        ok: false,
+        code: "CONNECTOR_UNREACHABLE",
+      });
+      // The user restored it, so nothing was lost.
+      cloud.impostor = undefined;
+      expect(await check()).toMatchObject({ ok: true });
+      expect((await read(world)).status).toBe(200);
+    },
+  );
+
   it("isn't mistaken for the database of another connection", async () => {
     const uploaded = await connect();
     await cloud.theirs
