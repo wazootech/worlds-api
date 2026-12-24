@@ -9,7 +9,7 @@ import type { FactsDatabase } from "@/lib/fact-store";
 import type { WorldDatabaseRef } from "@/lib/world-db";
 import { serializeRdf } from "./export-formats";
 import type { ExportPage } from "./export-page";
-import { readQuads } from "./export-rows";
+import { readRanges } from "./export-ranges";
 
 /** How many vectors one read returns: about 1.2 MB, as hexadecimal text. */
 const READ_VECTORS = 100;
@@ -77,13 +77,7 @@ async function* readFacts(
   { first, firstIds, rest }: ExportPage,
 ): AsyncGenerator<{ quads: Quad[]; ids: string[] }> {
   yield { quads: first, ids: firstIds };
-  let after = rest?.after;
-  let more = rest !== undefined;
-  while (more) {
-    const read = await readQuads(db, { ...rest!, after });
-    yield read;
-    ({ last: after, more } = read);
-  }
+  yield* readRanges(db, rest);
 }
 
 /**
