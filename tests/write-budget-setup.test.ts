@@ -76,17 +76,61 @@ it("counts setup and repair of the shared database for nobody", async () => {
   expect(await rowsWrittenToday(env, NS)).toBe(facts);
 });
 
-it("leaves out only the setup statements of a batch", async () => {
-  const { database } = fakeDatabase(7);
-  const metered = meterDatabase(database, NS);
-  await metered
-    .prepare("CREATE INDEX IF NOT EXISTS idx_quads_world_graph ON quads(g)")
-    .all();
-  await metered.batch([
-    metered.prepare("INSERT INTO chunks_fts(chunks_fts) SELECT 'rebuild'"),
-    metered.prepare("INSERT INTO chunks (value) VALUES (?)").bind("CREATE"),
-    metered.prepare("DELETE FROM worlds_data_plane_setup"),
-    metered.prepare("INSERT OR IGNORE INTO quads (s) VALUES (?)").bind("s"),
-  ]);
-  expect(await rowsWrittenToday(envWith("100"), NS)).toBe(14);
+// As the engine writes them.
+const SETUP = [
+  "CREATE INDEX IF NOT EXISTS idx_quads_world_graph ON quads(world_id, g)",
+  "ALTER TABLE quads ADD COLUMN o_direction TEXT",
+  "DROP INDEX idx_quads_world_graph",
+  "INSERT OR IGNORE INTO worlds_data_plane_schema (version) VALUES (?)",
+  "INSERT INTO worlds_data_plane_setup (variant, version) SELECT ?1, 0",
+  "UPDATE worlds_data_plane_setup SET version = version + 1",
+  "DELETE FROM worlds_data_plane_setup WHERE variant = ?",
+  "INSERT INTO chunks_fts(chunks_fts) SELECT 'rebuild'",
+];
+const CHARGED = [
+  "INSERT OR IGNORE INTO quads (quad_id) VALUES (?)",
+  "INSERT OR REPLACE INTO quads (quad_id) VALUES (?)",
+  "INSERT INTO chunks (value) VALUES (?)",
+  "INSERT INTO chunks (value) SELECT 'CREATE INDEX' WHERE ? = 1",
+  "INSERT INTO provenance (quad_id) VALUES (?)",
+  "INSERT INTO world_versions (world_id, version) VALUES (?, 1) ON CONFLICT (world_id) DO UPDATE SET version = version + 1",
+  "UPDATE provenance SET supersedes_quad_id = NULL WHERE quad_id = ?",
+  "DELETE FROM quads WHERE quad_id IN (?)",
+  "DELETE FROM chunks WHERE quad_id IN (?)",
+  "DELETE FROM provenance WHERE commit_id = ?",
+  "DELETE FROM world_versions WHERE world_id = ?",
+  "WITH ids AS (SELECT ?) DELETE FROM quads WHERE quad_id IN ids",
+];
+const ALL = [
+  ...SETUP.map((sql) => ({ sql, rows: 0 })),
+  ...CHARGED.map((sql) => ({ sql, rows: 7 })),
+];
+
+it.each(ALL)("counts $rows rows of 7 for: $sql", async ({ sql, rows }) => {
+  const metered = meterDatabase(fakeDatabase(7).database, NS);
+  const counted = async (write: () => Promise<unknown>) => {
+    const before = await rowsWrittenToday(envWith("100"), NS);
+    await write();
+    return (await rowsWrittenToday(envWith("100"), NS)) - before;
+  };
+  expect(await counted(() => metered.prepare(sql).all())).toBe(rows);
+  expect(await counted(() => metered.prepare(sql).bind("x").all())).toBe(rows);
+  const bound = metered.prepare(sql).bind("CREATE");
+  expect(await counted(() => bound.run())).toBe(rows);
+  expect(await counted(() => metered.batch([bound]))).toBe(rows);
+});
+
+it("counts each statement of a batch by itself, and not its guard", async () => {
+  const { database, statement } = fakeDatabase(7);
+  const rows = CHARGED.length * 7;
+  for (const statements of [ALL, [...ALL].reverse()]) {
+    for (const guard of [undefined, statement]) {
+      const before = await rowsWrittenToday(envWith("100"), NS);
+      const metered = meterDatabase(database, NS, guard);
+      const batch = statements.map(({ sql }) => metered.prepare(sql));
+      expect(await metered.batch(batch)).toHaveLength(ALL.length);
+      const after = await rowsWrittenToday(envWith("100"), NS);
+      expect(after - before).toBe(rows);
+    }
+  }
 });
