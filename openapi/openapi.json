@@ -1342,7 +1342,7 @@
             "nullable": true,
             "minimum": 1,
             "maximum": 10000000000,
-            "description": "Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,400 bytes."
+            "description": "Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,600 bytes."
           },
           "totalBytes": {
             "type": "integer",

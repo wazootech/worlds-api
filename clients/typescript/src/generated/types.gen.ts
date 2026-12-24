@@ -726,7 +726,7 @@ export type NamespaceStorageLimit = {
 
 export type SetNamespaceStorageLimitRequest = {
     /**
-     * Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,400 bytes.
+     * Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,600 bytes.
      */
     worldBytes?: number | null;
     /**
