@@ -69,9 +69,8 @@ Customer provider keys are never Worker secrets and are deliberately **not** in
 the vault: they live envelope-encrypted (AES-256-GCM, AAD
 `namespace|credential_id|provider`) in D1 under the KEK above. The platform's
 own evaluation key would be a different kind of secret and belongs in the
-vault, in a folder no Cloudflare Worker Secret Sync reads. None is stored
-now: the `/ci` folder lived in the `qa` environment, which was deleted on
-2026-12-07. See the vault record in `wazootech/ops`
+vault, in the `/ci` folder, which no Cloudflare Worker Secret Sync reads.
+None is stored now. See the vault record in `wazootech/ops`
 (`wiki/Infisical_(vault).md`).
 
 ## Runtime delivery
