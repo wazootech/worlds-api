@@ -3,9 +3,9 @@ import type { Context } from "hono";
 
 /**
  * SPARQL_SLOT_GRACE_MS is how long past its time limit a request may keep its
- * slot. A Worker can drop a request without running its `finally`, for
- * instance when the client goes away during I/O; the slot of such a request is
- * taken back after this, so it can't block the isolate for good.
+ * slot. A Worker can drop a request without running its `finally`. The slot of
+ * such a request is taken back after this, so it can't block the isolate for
+ * good. A client that goes away is not such a case: see `executeSparql`.
  */
 export const SPARQL_SLOT_GRACE_MS = 30_000;
 

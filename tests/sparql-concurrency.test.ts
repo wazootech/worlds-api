@@ -8,6 +8,7 @@ import {
 } from "@/routes/sparql/concurrency";
 import {
   db,
+  executionCtx,
   http,
   makeEnv,
   useCleanupHarness,
@@ -199,7 +200,7 @@ describe("SPARQL requests running at once", () => {
     await expectFree(gate.env());
   });
 
-  it("frees the slot when the client goes away", async () => {
+  it("frees a query's slot when its client goes away, while the store hangs", async () => {
     const gate = new Gate();
     const env = gate.env();
     await load(env);
@@ -208,8 +209,33 @@ describe("SPARQL requests running at once", () => {
     const gone = sparql(env, SELECT, client.signal);
     await gate.arrived(1);
     client.abort();
-    gate.open();
     await Promise.resolve(gone).catch(() => undefined);
+    expect(sparqlSlotsInUse()).toBe(0);
+    gate.open();
+    await expectFree(env);
+  });
+
+  it("finishes an update whose client goes away", async () => {
+    const gate = new Gate();
+    const env = gate.env();
+    await load(env);
+    const kept = vi.spyOn(executionCtx, "waitUntil");
+    gate.close();
+    const client = new AbortController();
+    const update = "DELETE { ?s :p 1 } INSERT { ?s :p 3 } WHERE { ?s :p 1 }";
+    const gone = sparql(env, update, client.signal);
+    await gate.arrived(1);
+    client.abort();
+    expect(sparqlSlotsInUse()).toBe(1);
+    // The runtime goes on only for what it was given.
+    expect(kept).toHaveBeenCalledTimes(1);
+    const [work] = kept.mock.calls[0];
+    kept.mockRestore();
+    gate.open();
+    await work;
+    await Promise.resolve(gone).catch(() => undefined);
+    const answer = await sparql(env, SELECT);
+    expect(await answer.text()).toMatch(/"3"/);
     await expectFree(env);
   });
 
