@@ -691,7 +691,7 @@ export type NamespaceWriteBudget = {
 
 export type SetNamespaceWriteBudgetRequest = {
     /**
-     * Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 13 rows. With inference on, an asserted quad costs about 26, and each quad inferred from it about 13 more.
+     * Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 13 rows, or about 18 if its object is text, and long text costs more. With inference on, an asserted quad costs about 13 more, and so does each quad inferred from it.
      */
     dailyRows: number;
 };
