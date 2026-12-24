@@ -39,7 +39,6 @@ export async function askConnector(env: Env, id: string, address: string) {
   return { key, probe, status: await probe.status() };
 }
 
-/** The only code that is never an error of a request. */
 const DATABASE_CHANGED = "DATABASE_CHANGED";
 
 /** checkOf says what a check found that reached the database. */

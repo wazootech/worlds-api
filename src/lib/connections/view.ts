@@ -65,12 +65,16 @@ export async function findConnection(
   return row;
 }
 
+/** CheckCode is why a check failed. The last two are never errors of a request. */
+export type CheckCode =
+  ConnectionErrorCode | "DATABASE_CHANGED" | "DATABASE_UNREACHABLE";
+
 /** ConnectionCheck is what was found when a connector was just asked. */
 export type ConnectionCheck =
   | { ok: true; databaseBytes: number }
   | {
       ok: false;
-      code: ConnectionErrorCode | "DATABASE_CHANGED";
+      code: CheckCode;
       objects?: string[];
     };
 
