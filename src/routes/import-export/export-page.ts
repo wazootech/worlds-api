@@ -1,14 +1,9 @@
 import type { Quad } from "@rdfjs/types";
 import type { FactsDatabase } from "@/lib/fact-store";
 import type { ExportFormat } from "./constants";
-import {
-  findNamedGraphQuad,
-  findRangeEnd,
-  type QuadRange,
-  readQuads,
-} from "./export-rows";
-
-const TEXT_PREDICATE = "http://schema.org/text";
+import { endRangesAfter, readRangesStart } from "./export-ranges";
+import { findNamedGraphQuad, type QuadRange } from "./export-rows";
+import { textRanges } from "./text-predicates";
 
 export interface ExportPage {
   format: ExportFormat;
@@ -16,8 +11,8 @@ export interface ExportPage {
   first: Quad[];
   /** The ID of each of the first quads. */
   firstIds: string[];
-  /** The quads that follow, when one read does not hold the page. */
-  rest?: QuadRange;
+  /** The quads that follow, one range after another, when a page is longer. */
+  rest?: QuadRange[];
   /** Where the next page starts, when quads remain after this one. */
   nextOffset?: number;
 }
@@ -50,23 +45,20 @@ export async function readExportPage(
   request: ExportPageRequest,
 ): Promise<ExportPage> {
   const { worldId, format, offset, limit, statedOnly } = request;
-  const range: QuadRange = {
-    worldId,
-    statedOnly,
-    ...(format === "text/plain" && { predicate: TEXT_PREDICATE }),
-  };
-  const start = await readQuads(db, range, { rows: limit, offset });
+  const world: QuadRange = { worldId, statedOnly };
+  const ranges = format === "text/plain" ? textRanges(world) : [world];
+  const start = await readRangesStart(db, ranges, { rows: limit, offset });
   const page = { format, first: start.quads, firstIds: start.ids };
-  if (!start.more) return page;
+  if (start.rest.length === 0) return page;
   if (start.size === limit) return { ...page, nextOffset: offset + limit };
 
-  const rest: QuadRange = { ...range, after: start.last };
-  if (limit < Number.MAX_SAFE_INTEGER) {
-    const end = await findRangeEnd(db, rest, limit - start.size);
-    rest.through = end?.through;
-    if (end?.more) Object.assign(page, { nextOffset: offset + limit });
-  }
-  return { ...page, rest };
+  if (limit === Number.MAX_SAFE_INTEGER) return { ...page, rest: start.rest };
+  const end = await endRangesAfter(db, start.rest, limit - start.size);
+  return {
+    ...page,
+    rest: end.ranges,
+    ...(end.more && { nextOffset: offset + limit }),
+  };
 }
 
 /**
@@ -77,8 +69,9 @@ export async function namedGraphIn(
   db: FactsDatabase,
   { first, rest }: ExportPage,
 ): Promise<string | undefined> {
-  const named =
-    first.find(({ graph }) => graph.termType !== "DefaultGraph") ??
-    (rest && (await findNamedGraphQuad(db, rest)));
+  let named: Quad | undefined = first.find(
+    ({ graph }) => graph.termType !== "DefaultGraph",
+  );
+  for (const range of rest ?? []) named ??= await findNamedGraphQuad(db, range);
   return named?.graph.value;
 }
