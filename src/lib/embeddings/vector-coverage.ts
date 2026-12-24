@@ -12,13 +12,16 @@ export async function hasText(
   worldId: string,
   { withoutVector = false } = {},
 ): Promise<boolean> {
-  // From the facts, because no index finds the chunks of one world.
+  // From the facts, because no index finds the chunks of one world. Their IDs
+  // are hashes, so in that order facts with text come early. Without an order,
+  // SQLite may take an index that puts every fact without text first.
   const row = await queryOne(
     db,
     `SELECT 1 AS found FROM quads q CROSS JOIN chunks c
        ON c.quad_id = q.quad_id AND c.world_id = q.world_id
      WHERE q.world_id = ?1
-       AND (NOT ?2 OR ifnull(length(c.vector), 0) <> ?3) LIMIT 1`,
+       AND (NOT ?2 OR ifnull(length(c.vector), 0) <> ?3)
+     ORDER BY q.quad_id LIMIT 1`,
     [worldId, withoutVector ? 1 : 0, VECTOR_BYTES],
   );
   return row !== null;
