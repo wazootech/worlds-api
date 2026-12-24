@@ -58,7 +58,8 @@ export async function readQuads(
     [...args, wanted + 1, Math.min(offset, Number.MAX_SAFE_INTEGER)],
   );
   const ids = idsThatFit(measured, wanted);
-  if (ids.length === 0) return { quads: [], ids: [], size: 0, more: false };
+  const more = measured.length > ids.length;
+  if (ids.length === 0) return { quads: [], ids: [], size: 0, more };
   const found = await query<
     QuadRowReader & { id: string; oDirection?: string | null }
   >(
@@ -73,7 +74,7 @@ export async function readQuads(
     ids: found.map(({ id }) => id),
     size: ids.length,
     last: ids.at(-1),
-    more: measured.length > ids.length,
+    more,
   };
 }
 
@@ -108,6 +109,20 @@ export async function findRangeEnd(
     [...args, rows - 1],
   );
   return ids[0] && { through: ids[0].id, more: ids.length > 1 };
+}
+
+/** countQuads counts the quads of a range. */
+export async function countQuads(
+  db: FactsDatabase,
+  range: QuadRange,
+): Promise<number> {
+  const { where, args } = conditions(range);
+  const row = await queryOne<{ count: number }>(
+    db,
+    `SELECT count(*) AS count FROM quads WHERE ${where}`,
+    args,
+  );
+  return row?.count ?? 0;
 }
 
 /** findNamedGraphQuad returns the first quad of a range that is in a named graph. */

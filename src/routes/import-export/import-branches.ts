@@ -10,6 +10,7 @@ import type { WriteProvenance } from "@/lib/provenance";
 import { countWorldUsage } from "@/lib/world-usage";
 import { checkJsonRows, JsonRowsError, parseJsonRows } from "./json-rows";
 import { quadToNQuad } from "./nquads";
+import { WRITTEN_TEXT_PREDICATE } from "./text-predicates";
 
 const { literal, namedNode, quad } = DataFactory;
 
@@ -99,7 +100,7 @@ export async function importTextChunks(
   const quads = lines.map((text, index) =>
     quad(
       namedNode(`urn:wazoo:chunk:${document}:${index}`),
-      namedNode("http://schema.org/text"),
+      namedNode(WRITTEN_TEXT_PREDICATE),
       literal(text),
       namedNode(`urn:wazoo:import:${document}:${index}`),
     ),

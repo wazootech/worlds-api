@@ -6,7 +6,8 @@ import {
 import type { FactsDatabase } from "@/lib/fact-store";
 import { serializeRdf, toJsonRow, toTextLine } from "./export-formats";
 import type { ExportPage } from "./export-page";
-import { type QuadRange, readQuads } from "./export-rows";
+import { readRanges } from "./export-ranges";
+import type { QuadRange } from "./export-rows";
 import { textStream } from "./export-stream";
 
 /** Reads a page in parts: all of its quads, or those of one kind of graph. */
@@ -54,12 +55,8 @@ async function* readParts(
       )
     : first;
   if (start.length > 0) yield start;
-  let after = rest?.after;
-  let more = rest !== undefined;
-  while (more) {
-    const read = await readQuads(db, { ...rest!, after, graphs });
-    if (read.quads.length > 0) yield read.quads;
-    ({ last: after, more } = read);
+  for await (const { quads } of readRanges(db, rest, graphs)) {
+    if (quads.length > 0) yield quads;
   }
 }
 
