@@ -179,16 +179,16 @@ importers:
         specifier: npm:@jsr/std__ulid@^1.0.0
         version: '@jsr/std__ulid@1.0.0'
       '@wazootech/sparql-engine':
-        specifier: ^0.5.19
+        specifier: 0.5.19
         version: 0.5.19
       '@wazootech/worlds-cloudflare':
-        specifier: ^0.16.12
+        specifier: 0.16.12
         version: 0.16.12(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)
       '@wazootech/worlds-sdk':
-        specifier: ^0.16.12
+        specifier: 0.16.12
         version: 0.16.12(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)
       '@wazootech/worlds-sqlite':
-        specifier: ^0.16.12
+        specifier: 0.16.12
         version: 0.16.12(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)
       hono:
         specifier: ^4.10.3

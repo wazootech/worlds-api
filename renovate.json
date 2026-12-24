@@ -9,5 +9,12 @@
   "lockFileMaintenance": {
     "enabled": true
   },
-  "minimumReleaseAge": "3 days"
+  "minimumReleaseAge": "3 days",
+  "packageRules": [
+    {
+      "description": "Held at 0.5.20 or lower until wazootech/sparql-engine#432. Later releases read far more rows for EXISTS on D1 without the four indexes.",
+      "matchPackageNames": ["@wazootech/sparql-engine"],
+      "allowedVersions": "<=0.5.20"
+    }
+  ]
 }
