@@ -22,9 +22,10 @@ database_id = "2690b35a-e44c-4055-9585-badb2a021c3e"
 # per environment (run by a human; a deploy never creates it), in this order:
 #   wrangler vectorize create worlds-api-v1-metadata --dimensions 1536 --metric cosine
 #   wrangler vectorize create-metadata-index worlds-api-v1-metadata --propertyName world_id --type string
+#   wrangler vectorize create-metadata-index worlds-api-v1-metadata --propertyName model_key --type string
 #   bun run vectorize:verify worlds-api-v1-metadata   # in worlds-sdk-ts packages/cloudflare
-# `world_id` must be registered as a filterable string property BEFORE vectors
-# are written, and dimensions must equal the embedding model width (immutable).
+# Both must be registered as filterable string properties BEFORE vectors are
+# written, and dimensions must equal the embedding model width (immutable).
 # The binding is live because both indexes exist (verified 2026-10-12, 1536
 # dimensions, cosine, world_id filterable). wrangler deploy fails on a binding
 # whose index is missing, so never bind an index before provisioning it.

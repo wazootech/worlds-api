@@ -24,9 +24,9 @@ it("sends plain numbers, and few enough vectors at once", async () => {
     sent.push(vectors);
     return { mutationId: "m" };
   });
-  await index.upsert(Array.from({ length: 60 }, (_, i) => vector(i)) as never);
-  expect(sent.map((vectors) => vectors.length)).toEqual([25, 25, 10]);
-  expect(sent[2][9]).toEqual({ ...vector(59), values: [59, 0.5] });
+  await index.upsert(Array.from({ length: 25 }, (_, i) => vector(i)) as never);
+  expect(sent.map((vectors) => vectors.length)).toEqual([10, 10, 5]);
+  expect(sent[2][4]).toEqual({ ...vector(24), values: [24, 0.5] });
 });
 
 it("reads any number of vectors, 20 at a time", async () => {

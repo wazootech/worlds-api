@@ -256,6 +256,7 @@ either. Send it again with the same request ID.
 | Statements in a batch    | About 100 (estimated)         | 201 took 2-4 ms of CPU              |
 | Parameters per statement | 100                           | D1                                  |
 | Vectors read by ID       | 20                            | Vectorize                           |
+| Vectors written          | 10                            | About 20 took 9-11 ms of CPU        |
 
 The first is checked. The driver keeps to the others, so that a request fits
 in the 10 ms of CPU of Workers Free. The CPU times are from
@@ -279,7 +280,7 @@ published anywhere, so the driver and the file always come from one deployment.
 ## What setup must do
 
 - Create a new database, and an index if the user allows it: 1,536 dimensions,
-  cosine, with a metadata index on `world_id` before the first vector.
+  cosine, with metadata indexes on `world_id` and `model_key` before the first vector.
 - Upload one file as a module Worker, with a random part in its name, so that
   strangers can't guess the address and use up the user's daily requests. When
   an address leaks, replace the key: the new connector has another address.

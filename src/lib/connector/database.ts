@@ -11,14 +11,18 @@ const REASONS: Partial<
   Record<ConnectorFailure["code"], WorldDatabaseUnavailableError["reason"]>
 > = { UNKNOWN: "unknown", BUSY: "busy", ANSWER_TOO_LARGE: "tooLarge" };
 
-/** asDatabaseError turns a failure into what users of a D1 binding expect. */
-export function asDatabaseError(error: unknown): unknown {
+/**
+ * asDatabaseError turns a failure into what users of a D1 binding expect. A read
+ * without an answer changed nothing, so it isn't `unknown` as a write is.
+ */
+export function asDatabaseError(error: unknown, isReading = false): unknown {
   if (!(error instanceof ConnectorFailure)) return error;
   if (error.code === "DATABASE_ERROR") {
     return new Error(`D1_ERROR: ${error.message}`, { cause: error });
   }
   const { code, limit } = error;
-  const reason = REASONS[code] ?? (limit ? "limit" : "unreachable");
+  const known = isReading && code === "UNKNOWN" ? undefined : REASONS[code];
+  const reason = known ?? (limit ? "limit" : "unreachable");
   return new WorldDatabaseUnavailableError(reason, { cause: error, limit });
 }
 
@@ -75,12 +79,13 @@ class ConnectorDatabase {
   }
 
   async one(statement: Statement): Promise<Result> {
+    const isReading = isRead(statement.sql);
     try {
-      if (isRead(statement.sql)) return await this.reader.one(statement);
+      if (isReading) return await this.reader.one(statement);
       const results = await runWrite(this.client, [statement]);
       if (results) return results[0];
     } catch (error) {
-      throw asDatabaseError(error);
+      throw asDatabaseError(error, isReading);
     }
     // It ran, but a caller may need what it returned or changed.
     throw new WorldDatabaseUnavailableError("unknown");
@@ -89,15 +94,16 @@ class ConnectorDatabase {
   /** When an answer was lost, the results have no `meta.changes`. */
   async batch(statements: Statement[]): Promise<Result[]> {
     if (statements.length === 0) return [];
+    const isReading = statements.every(({ sql }) => isRead(sql));
     try {
-      if (statements.every(({ sql }) => isRead(sql))) {
+      if (isReading) {
         return await this.reader.all(statements);
       }
       const results = await runWrite(this.client, statements);
       const unknown = { success: true, results: [], meta: {} };
       return results ?? statements.map(() => unknown as unknown as Result);
     } catch (error) {
-      throw asDatabaseError(error);
+      throw asDatabaseError(error, isReading);
     }
   }
 }

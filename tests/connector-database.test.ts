@@ -253,6 +253,21 @@ describe("a network that fails", () => {
     });
   });
 
+  it("doesn't talk of a write when D1 fails a read", async () => {
+    const error = { code: "UNKNOWN", message: "Ask again" };
+    const headers = { "X-Wazoo-Connector": "1" };
+    network.fault = async () =>
+      Response.json({ error }, { status: 503, headers });
+    const select = db.prepare("SELECT 1");
+    const unreachable = { reason: "unreachable" };
+    const mixed = db.batch([select, insert("a", "b")]);
+    await Promise.all([
+      expect(select.first()).rejects.toMatchObject(unreachable),
+      expect(db.batch([select, select])).rejects.toMatchObject(unreachable),
+      expect(mixed).rejects.toMatchObject({ reason: "unknown" }),
+    ]);
+  });
+
   it("stops reading an endless answer", async () => {
     let sent = 0;
     network.fault = async () =>
