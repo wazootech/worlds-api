@@ -121,14 +121,9 @@ export function registerMcpChanges(app: OpenAPIHono<{ Bindings: Env }>) {
         "WHERE {}",
       ].join(" ");
       countWorldUsage(c, id, { sparqlRuns: 1 });
-      const result = await executeSparql(
-        c,
-        env,
-        sdk,
-        ref,
-        query,
-        writeProvenance(ref, auth, "mcp"),
-      );
+      const result = await executeSparql(c, env, sdk, ref, query, {
+        provenance: writeProvenance(ref, auth, "mcp"),
+      });
       if (!result.ok && (await currentRevision(env, ref)) !== stamp)
         return stale();
       return result;

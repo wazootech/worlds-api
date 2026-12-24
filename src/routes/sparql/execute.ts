@@ -44,10 +44,33 @@ import { serverBusy, takeSparqlSlot } from "./concurrency";
 
 type Client = Awaited<ReturnType<typeof getWorldSdk>>;
 
+/** SparqlUpdate marks a request that writes. */
+export type SparqlUpdate = { provenance?: WriteProvenance };
+
+/**
+ * finishWithoutClient lets work go on when the client goes away. Cloudflare
+ * drops a request then, and doesn't even run its `finally`.
+ */
+function finishWithoutClient(c: Context, work: Promise<unknown>): void {
+  const settled = work.then(
+    () => undefined,
+    () => undefined,
+  );
+  try {
+    c.executionCtx.waitUntil(settled);
+  } catch {
+    // Hono throws when there is no execution context, as on Node and Bun.
+    // Nothing drops the request there.
+  }
+}
+
 /**
  * executeSparql runs a request when this isolate has a slot for it, and
  * answers 503 at once when it has none. The slot is held until the response
  * body is built, because that is when the request's memory is let go.
+ *
+ * A query stops when its client goes away. An update goes on: stopping after
+ * its write would skip removing the vectors of deleted text.
  */
 export async function executeSparql(
   c: Context,
@@ -55,18 +78,18 @@ export async function executeSparql(
   client: Client,
   world: WorldPlace,
   query: string,
-  provenance?: WriteProvenance,
+  update?: SparqlUpdate,
 ) {
   const release = takeSparqlSlot(
     sparqlMaxConcurrent(env),
     sparqlTimeoutMs(env),
   );
   if (!release) return serverBusy(c);
-  try {
-    return await runSparql(c, env, client, world, query, provenance);
-  } finally {
-    release();
-  }
+  const response = runSparql(c, env, client, world, query, update).finally(
+    release,
+  );
+  if (update) finishWithoutClient(c, response);
+  return response;
 }
 
 async function runSparql(
@@ -75,15 +98,15 @@ async function runSparql(
   client: Client,
   world: WorldPlace,
   query: string,
-  provenance?: WriteProvenance,
+  update?: SparqlUpdate,
 ) {
   try {
     const result = await client.sparql({
       query: query,
-      signal: c.req.raw.signal,
+      ...(!update && { signal: c.req.raw.signal }),
       timeoutMs: sparqlTimeoutMs(env),
       maxRows: sparqlMaxRows(env),
-      ...(provenance && { provenance }),
+      ...(update?.provenance && { provenance: update.provenance }),
     });
     if (result.kind === "select") {
       // Only a SELECT is measured: it wrote nothing, so refusing it here can't
