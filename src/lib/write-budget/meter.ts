@@ -11,10 +11,21 @@ function rowsWritten(result: unknown): number {
 }
 
 /**
+ * SETUP finds what the engine runs to set up or repair a database: tables,
+ * indexes, its own records and the search index. Values of a customer are
+ * bound, never part of the text, so they can't make a write look like this.
+ */
+const SETUP =
+  /^\s*(CREATE|ALTER|DROP|(INSERT( OR IGNORE)? INTO|UPDATE|DELETE FROM)\s+(worlds_data_plane_|chunks_fts\b))/i;
+
+/**
  * meterDatabase wraps the D1 binding the data plane uses and adds up the
  * `meta.rows_written` of everything it executes (index writes included) under
  * the namespace. flushWriteUsage stores the totals. Without a namespace it
  * counts nothing: the rows are not in our database. onError sees each failure.
+ *
+ * Setup counts for nobody. All worlds share the database, so its rows would go
+ * to whoever opens it first, though they are about everyone's facts.
  */
 export function meterDatabase(
   db: D1Database,
@@ -39,18 +50,18 @@ export function meterDatabase(
       throw error;
     }
   };
-  const real = new WeakMap<object, Statement>();
-  const wrap = (statement: Statement): Statement => {
+  const real = new WeakMap<object, { statement: Statement; setup: boolean }>();
+  const wrap = (statement: Statement, setup: boolean): Statement => {
     const wrapped = {
-      bind: (...values: unknown[]) => wrap(statement.bind(...values)),
+      bind: (...values: unknown[]) => wrap(statement.bind(...values), setup),
       all: async () => {
         const result = await watched(() => statement.all());
-        add(rowsWritten(result));
+        if (!setup) add(rowsWritten(result));
         return result;
       },
       run: async () => {
         const result = await watched(() => statement.run());
-        add(rowsWritten(result));
+        if (!setup) add(rowsWritten(result));
         return result;
       },
       first: (...args: unknown[]) =>
@@ -58,17 +69,21 @@ export function meterDatabase(
       raw: (...args: unknown[]) =>
         (statement.raw as (...a: unknown[]) => unknown)(...args),
     } as unknown as Statement;
-    real.set(wrapped as object, statement);
+    real.set(wrapped as object, { statement, setup });
     return wrapped;
   };
   return {
-    prepare: (sql: string) => wrap(db.prepare(sql)),
+    prepare: (sql: string) => wrap(db.prepare(sql), SETUP.test(sql)),
     batch: async (statements: Statement[]) => {
-      const batch = statements.map((s) => real.get(s as object) ?? s);
+      const batch = statements.map(
+        (s) => real.get(s as object)?.statement ?? s,
+      );
       if (guard) batch.unshift(guard);
       const results = await watched(() => db.batch(batch));
       if (guard) results.shift();
-      for (const result of results) add(rowsWritten(result));
+      results.forEach((result, i) => {
+        if (!real.get(statements[i] as object)?.setup) add(rowsWritten(result));
+      });
       return results;
     },
     exec: (sql: string) => db.exec(sql),
