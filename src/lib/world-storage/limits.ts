@@ -2,7 +2,7 @@ import type { Env } from "@/env";
 
 /**
  * Bytes one world may store when the platform set no limit for its namespace:
- * about 12,500 short facts, index entries included. The largest import, of
+ * about 11,600 short facts, index entries included. The largest import, of
  * 10,000 short facts, fits in a new world, also with provenance on.
  *
  * All worlds share one D1 database of at most 10 GB, which Cloudflare can't
