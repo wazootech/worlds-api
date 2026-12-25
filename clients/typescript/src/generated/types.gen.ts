@@ -417,7 +417,7 @@ export type SearchResult = {
      */
     subject: string;
     /**
-     * RDF predicate URI describing the relationship, e.g. http://schema.org/name.
+     * RDF predicate URI describing the relationship, e.g. https://schema.org/name.
      */
     predicate: string;
     /**

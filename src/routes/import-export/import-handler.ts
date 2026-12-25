@@ -16,13 +16,10 @@ import { countWorldUsage } from "@/lib/world-usage";
 import { worldWriteRefusal } from "@/lib/write-budget";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
 import { LABELLED_FORMATS } from "./document-nodes";
-import {
-  importJsonQuads,
-  importTextChunks,
-  type WorldSdk,
-} from "./import-branches";
+import { importJsonQuads, type WorldSdk } from "./import-branches";
 import { importRdf, unsupportedContentType } from "./import-rdf";
 import { importRoute } from "./import-route";
+import { importTextChunks } from "./import-text";
 import { importWithVectors } from "./import-vectors";
 
 export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
@@ -108,7 +105,11 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
       contentType === "text/plain" ||
       contentType === "application/x-ndjson"
     ) {
-      return importTextChunks(c, client, body.data, quadsCap, provenance);
+      return importTextChunks(c, client, data, quadsCap, {
+        env,
+        ref,
+        provenance,
+      });
     }
     if ((RDF_IMPORT_CONTENT_TYPES as readonly string[]).includes(mediaType)) {
       return rdf(client);

@@ -815,7 +815,7 @@
           },
           "predicate": {
             "type": "string",
-            "description": "RDF predicate URI describing the relationship, e.g. http://schema.org/name."
+            "description": "RDF predicate URI describing the relationship, e.g. https://schema.org/name."
           },
           "graph": {
             "type": "string",

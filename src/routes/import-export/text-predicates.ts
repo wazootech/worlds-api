@@ -1,9 +1,10 @@
 import type { QuadRange } from "./export-range";
 
-/** WRITTEN_TEXT_PREDICATE is the predicate that a text import stores. */
-export const WRITTEN_TEXT_PREDICATE = "http://schema.org/text";
+/** HTTPS_TEXT is the predicate that a text import stores. */
+export const HTTPS_TEXT = "https://schema.org/text";
 
-const OTHER_TEXT_PREDICATE = "https://schema.org/text";
+/** HTTP_TEXT is the one that it stored before #387. Those facts stay. */
+export const HTTP_TEXT = "http://schema.org/text";
 
 /**
  * textRanges selects the text of a world: first all of it under the `http`
@@ -13,11 +14,11 @@ const OTHER_TEXT_PREDICATE = "https://schema.org/text";
  */
 export function textRanges(world: QuadRange): QuadRange[] {
   return [
-    { ...world, predicate: WRITTEN_TEXT_PREDICATE },
+    { ...world, predicate: HTTP_TEXT },
     {
       ...world,
-      predicate: OTHER_TEXT_PREDICATE,
-      unlessUnder: WRITTEN_TEXT_PREDICATE,
+      predicate: HTTPS_TEXT,
+      unlessUnder: HTTP_TEXT,
     },
   ];
 }

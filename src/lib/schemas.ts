@@ -311,7 +311,7 @@ export const SearchResultSchema = z
     }),
     predicate: z.string().openapi({
       description:
-        "RDF predicate URI describing the relationship, e.g. http://schema.org/name.",
+        "RDF predicate URI describing the relationship, e.g. https://schema.org/name.",
     }),
     graph: z.string().optional().openapi({
       description:
