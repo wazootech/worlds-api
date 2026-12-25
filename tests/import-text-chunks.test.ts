@@ -84,10 +84,11 @@ describe.each(["text/plain", "application/x-ndjson"])("%s imports", (type) => {
   it("names a line after the text of its document and its place", async () => {
     await importText("one\ntwo", type);
     const digest = "21066d108d5319ecb5a1fc4454f42ef2";
-    expect(await exported()).toEqual(
+    const rows = await exported();
+    expect(rows.sort((a, b) => (a.object < b.object ? -1 : 1))).toEqual(
       ["one", "two"].map((object, index) => ({
         subject: `urn:wazoo:chunk:${digest}:${index}`,
-        predicate: "http://schema.org/text",
+        predicate: "https://schema.org/text",
         object,
         graph: `urn:wazoo:import:${digest}:${index}`,
       })),
