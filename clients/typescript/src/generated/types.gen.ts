@@ -97,7 +97,7 @@ export type WorldResource = {
      */
     provenance: boolean;
     /**
-     * Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://wazoo.dev/ns/worlds#shapes. On by default, and without effect while the world has no shapes.
+     * Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://schema.wazoo.dev/ShapesGraph. Shapes at its older address, https://wazoo.dev/ns/worlds#shapes, count too. On by default, and without effect while the world has no shapes.
      */
     shacl: boolean;
     /**
@@ -1383,7 +1383,7 @@ export type ImportWorldErrors = {
      */
     415: ErrorResponse;
     /**
-     * The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
+     * The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://schema.wazoo.dev/ShapesGraph (or at its older address, https://wazoo.dev/ns/worlds#shapes): set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
      */
     422: ShaclFailureResponse;
     /**
@@ -1534,7 +1534,7 @@ export type SparqlWorldErrors = {
      */
     413: TooLargeResponse;
     /**
-     * The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://wazoo.dev/ns/worlds#shapes: set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
+     * The write was refused, and nothing was written. Either because of the SHACL shapes in the world's graph https://schema.wazoo.dev/ShapesGraph (or at its older address, https://wazoo.dev/ns/worlds#shapes): set shacl to false on the world to store writes unchecked. Or because the world has inference on and would be too large to reason over (INFERENCE_SIZE_GUARD). To make a world smaller: set inference.enabled to false, delete what it doesn't need, set it to true again, and call POST /worlds/{worldId}/infer.
      */
     422: ShaclFailureResponse;
     /**
