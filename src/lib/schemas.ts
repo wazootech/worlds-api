@@ -104,7 +104,7 @@ export const WorldResourceSchema = z
     }),
     shacl: z.boolean().openapi({
       description:
-        "Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://wazoo.dev/ns/worlds#shapes. On by default, and without effect while the world has no shapes.",
+        "Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://schema.wazoo.dev/ShapesGraph. Shapes at its older address, https://wazoo.dev/ns/worlds#shapes, count too. On by default, and without effect while the world has no shapes.",
     }),
     storageLocation: z.enum(STORAGE_LOCATIONS).openapi({
       description:

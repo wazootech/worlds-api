@@ -108,7 +108,8 @@ were never explicitly resolved. This section resolves them:
 - Search: `/worlds/:worldId/search`
 - Provenance (per-world, off by default): `/worlds/:worldId/provenance`
 - SHACL shapes (per-world, on by default): put them in the graph
-  `https://wazoo.dev/ns/worlds#shapes`, and a write that breaks them gets a 422
+  `https://schema.wazoo.dev/ShapesGraph`, and a write that breaks them gets a 422.
+  Shapes at its older address, `https://wazoo.dev/ns/worlds#shapes`, count too
 - Import: `/worlds/:worldId/import`
 - Export: `/worlds/:worldId/export`
 - Usage per UTC day, kept for 400 days: `/worlds/:worldId/usage`, and

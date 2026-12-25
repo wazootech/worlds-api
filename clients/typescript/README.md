@@ -114,8 +114,9 @@ console.log(data?.records[0]?.writerName, data?.records[0]?.time);
 ### SHACL shapes
 
 A world can hold its own rules as [SHACL](https://www.w3.org/TR/shacl/) shapes, in
-the graph `https://wazoo.dev/ns/worlds#shapes`. A write that breaks them is refused
-with a 422, and nothing is stored.
+the graph `https://schema.wazoo.dev/ShapesGraph`. A write that breaks them is refused
+with a 422, and nothing is stored. Shapes at its older address,
+`https://wazoo.dev/ns/worlds#shapes`, count too.
 
 ```ts
 import { sparqlWorld } from "@wazootech/worlds-client";
