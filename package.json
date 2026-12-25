@@ -31,7 +31,7 @@
     "@langchain/core": "^1.2.3",
     "@rdfjs/types": "^2.0.1",
     "@std/ulid": "npm:@jsr/std__ulid@^1.0.0",
-    "@wazootech/sparql-engine": "0.5.19",
+    "@wazootech/sparql-engine": "0.5.20",
     "@wazootech/worlds-cloudflare": "0.16.14",
     "@wazootech/worlds-sdk": "0.16.14",
     "@wazootech/worlds-sqlite": "0.16.14",
