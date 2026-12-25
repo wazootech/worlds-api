@@ -12,15 +12,6 @@
   "minimumReleaseAge": "3 days",
   "packageRules": [
     {
-      "description": "Held at 0.16.11 until #389. From 0.16.12 on, opening a database can add four indexes, in production and in customers' connected databases. The owner has to approve that, and #389 has to go out with it.",
-      "matchPackageNames": [
-        "@wazootech/worlds-cloudflare",
-        "@wazootech/worlds-sdk",
-        "@wazootech/worlds-sqlite"
-      ],
-      "allowedVersions": "<=0.16.11"
-    },
-    {
       "description": "Held at 0.5.20 or lower until wazootech/sparql-engine#432. Later releases read far more rows for EXISTS on D1 without the four indexes.",
       "matchPackageNames": ["@wazootech/sparql-engine"],
       "allowedVersions": "<=0.5.20"

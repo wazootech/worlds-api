@@ -302,10 +302,10 @@ it("keeps the limits on a request and on the world", async () => {
     (await send(file, { vectors: true }, WORLD_B, limits)).status;
   expect(await status(env("MAX_IMPORT_BYTES", 10_000))).toBe(413);
   expect(await status(env("MAX_IMPORT_QUADS", 4))).toBe(413);
-  expect(await status(env("WORLD_STORAGE_LIMIT_BYTES", 80_000))).toBe(413);
+  expect(await status(env("WORLD_STORAGE_LIMIT_BYTES", 100_000))).toBe(413);
   expect(storedVectors(WORLD_B)).toEqual([]);
   expect(await state()).toBeUndefined();
   // The facts without their vectors fit.
-  const limits = env("WORLD_STORAGE_LIMIT_BYTES", 80_000);
+  const limits = env("WORLD_STORAGE_LIMIT_BYTES", 100_000);
   expect((await send(FACTS, {}, WORLD_B, limits)).status).toBe(200);
 });

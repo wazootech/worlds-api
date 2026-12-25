@@ -1278,7 +1278,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 1000000000,
-            "description": "Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 9 rows, and about 94 per asserted quad with inference on."
+            "description": "Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 13 rows, or about 18 if its object is text, and long text costs more. With inference on, an asserted quad costs about 13 more, and so does each quad inferred from it."
           }
         },
         "required": [
@@ -1342,7 +1342,7 @@
             "nullable": true,
             "minimum": 1,
             "maximum": 10000000000,
-            "description": "Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,400 bytes."
+            "description": "Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,600 bytes."
           },
           "totalBytes": {
             "type": "integer",

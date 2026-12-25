@@ -1,16 +1,20 @@
 /**
  * How the bytes of a stored row are estimated. A write is charged by what it
  * binds and a measurement by what is stored, with these same numbers, so the
- * two agree. Compared with the engine's tables in a SQLite file, with texts of 25
- * bytes to 20 KB, the estimate is 1 to 1.6 times what the file grew.
+ * two agree. Compared with the engine's tables in a SQLite file, the estimate is
+ * 1 to 1.6 times what the file grew, but too low for a quad with 600 to 1,200
+ * bytes of text: 0.7 times when the object is long, 0.3 when the subject is.
  */
 
-/** A quad's text is in its row and, for the most part, in 7 index entries. */
-export const QUAD_COPIES = 8;
+/**
+ * A quad's text is in its row and, for the most part, in 7 index entries. The 4
+ * indexes by world hold one or two terms each, and the IDs: about two more copies.
+ */
+export const QUAD_COPIES = 10;
 /** SQLite gives each index entry of a longer quad a 4 KiB page of its own. */
 export const LONG_QUAD_BYTES = 1200;
-/** What those pages add for a long quad: 7 indexes of 4 KiB. */
-export const LONG_QUAD_PAGES = 7 * 4096;
+/** What those pages add for a long quad: 7 indexes of 4 KiB, and the world's index of its long term. */
+export const LONG_QUAD_PAGES = 8 * 4096;
 /** A chunk's text is in its row and in the full-text index; a vector is not. */
 export const CHUNK_COPIES = 2;
 /** A provenance record with its indexes, without its writer, source and commit. */

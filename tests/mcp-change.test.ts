@@ -1,3 +1,4 @@
+import { SHAPES_GRAPHS } from "@wazootech/worlds-sdk/shacl";
 import { it, expect, vi } from "vitest";
 import {
   addApiKey,
@@ -69,14 +70,18 @@ it("rolls back a late write in the same D1 batch", async () => {
   ).rejects.toThrow();
   expect((await preview(fact)).added).toEqual([]);
 });
-it("returns real SHACL violations and refuses the same commit", async () => {
-  const query =
-    "INSERT DATA { GRAPH <https://wazoo.dev/ns/worlds#shapes> { <urn:shape> a <http://www.w3.org/ns/shacl#NodeShape> ; <http://www.w3.org/ns/shacl#targetNode> <urn:ethan> ; <http://www.w3.org/ns/shacl#property> <urn:property> . <urn:property> <http://www.w3.org/ns/shacl#path> <urn:name> ; <http://www.w3.org/ns/shacl#maxCount> 0 . } }";
-  expect((await call({ query }, "w-token", "sparql")).status).toBe(200);
-  const p = await preview(fact);
-  expect(p.violations.length).toBeGreaterThan(0);
-  expect((await call({ change: fact, revision: p.revision })).status).toBe(422);
-});
+it.each(SHAPES_GRAPHS)(
+  "returns violations of the shapes in %s and refuses the same commit",
+  async (graph) => {
+    const query = `INSERT DATA { GRAPH <${graph}> { <urn:shape> a <http://www.w3.org/ns/shacl#NodeShape> ; <http://www.w3.org/ns/shacl#targetNode> <urn:ethan> ; <http://www.w3.org/ns/shacl#property> <urn:property> . <urn:property> <http://www.w3.org/ns/shacl#path> <urn:name> ; <http://www.w3.org/ns/shacl#maxCount> 0 . } }`;
+    expect((await call({ query }, "w-token", "sparql")).status).toBe(200);
+    const p = await preview(fact);
+    expect(p.violations.length).toBeGreaterThan(0);
+    expect((await call({ change: fact, revision: p.revision })).status).toBe(
+      422,
+    );
+  },
+);
 it("attributes named graph changes to MCP", async () => {
   db.raw
     .prepare(

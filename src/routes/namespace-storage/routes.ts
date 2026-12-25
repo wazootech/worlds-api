@@ -43,7 +43,7 @@ const newLimit = (description: string) =>
 const SetNamespaceStorageLimitSchema = z
   .object({
     worldBytes: newLimit(
-      "Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,400 bytes.",
+      "Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,600 bytes.",
     ),
     totalBytes: newLimit(
       "Bytes all worlds of the namespace may store together, deleted ones included until they are purged. Null goes back to ten times the limit of one world; leave it out to keep it.",

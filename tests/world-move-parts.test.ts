@@ -175,7 +175,7 @@ const usedBytes = (worldId: string) =>
 
 it("moves a full world there and back", async () => {
   const facts = Array.from(
-    { length: 14_000 },
+    { length: 14_500 },
     (_, i) =>
       `_:p${i % 3_000} <http://xmlns.com/foaf/0.1/p${i % 7}> "Person number ${i}" .`,
   );
@@ -185,8 +185,8 @@ it("moves a full world there and back", async () => {
   await move(facts, WORLD_A, "facts");
   const nodes = nodesOf(WORLD_A);
   expect(nodes).toHaveLength(3_000);
-  // Close to the 30 MB a world may hold, and one more import would not fit.
-  expect(usedBytes(WORLD_A)).toBeGreaterThan(29_000_000);
+  // Close to the 37.5 MB a world may hold, and one more import would not fit.
+  expect(usedBytes(WORLD_A)).toBeGreaterThan(36_500_000);
 
   await move(await exported(WORLD_A), WORLD_B, "there");
   expect(nodesOf(WORLD_B)).toEqual(nodes);

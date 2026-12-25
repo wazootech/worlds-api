@@ -691,7 +691,7 @@ export type NamespaceWriteBudget = {
 
 export type SetNamespaceWriteBudgetRequest = {
     /**
-     * Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 9 rows, and about 94 per asserted quad with inference on.
+     * Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 13 rows, or about 18 if its object is text, and long text costs more. With inference on, an asserted quad costs about 13 more, and so does each quad inferred from it.
      */
     dailyRows: number;
 };
@@ -726,7 +726,7 @@ export type NamespaceStorageLimit = {
 
 export type SetNamespaceStorageLimitRequest = {
     /**
-     * Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,400 bytes.
+     * Bytes each world may store. Null goes back to the default; leave it out to keep it. A short fact takes about 2,600 bytes.
      */
     worldBytes?: number | null;
     /**
