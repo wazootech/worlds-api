@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Quad } from "@rdfjs/types";
 import { DataFactory } from "@wazootech/sparql-engine/data-model";
-import { SHAPES_GRAPH, validateWrite } from "@wazootech/worlds-sdk/shacl";
+import { SHAPES_GRAPHS, validateWrite } from "@wazootech/worlds-sdk/shacl";
 
 import type { Env } from "@/env";
 import { readQuads, type QuadRange } from "@/routes/import-export/export-rows";
@@ -92,7 +92,7 @@ export async function validatePlan(
     patch,
     source: {
       shapes: async () =>
-        factsFor(env, ref, { column: "g", values: [SHAPES_GRAPH] }),
+        factsFor(env, ref, { column: "g", values: [...SHAPES_GRAPHS] }),
       outgoing: async ({ subjects, predicates }) =>
         (
           await factsFor(env, ref, {
