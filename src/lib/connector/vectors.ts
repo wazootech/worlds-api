@@ -8,8 +8,11 @@ type Index = NonNullable<FactStore["vectorize"]>;
 
 /** The most vectors that one request reads, from Vectorize's limits. */
 const READ_AT_ONCE = 20;
-/** Vectors in one request: 1,536 numbers each, so that it stays under 1 MB. */
-const WRITTEN_AT_ONCE = 25;
+/**
+ * Vectors in one request, of 1,536 numbers each. About 20 took 9 to 11 ms of CPU
+ * on a real Workers Free account, which allows 10.
+ */
+const WRITTEN_AT_ONCE = 10;
 
 function* slices<T>(items: readonly T[], size: number) {
   for (let at = 0; at < items.length; at += size) {
