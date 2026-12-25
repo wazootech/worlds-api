@@ -35,9 +35,9 @@ it("sets, applies and clears a namespace's limit", async () => {
   const before = await limit("admin-key");
   expect(before.body).toMatchObject({
     worldBytes: null,
-    defaultWorldBytes: 30_000_000,
-    effectiveWorldBytes: 30_000_000,
-    namespaceBytes: 300_000_000,
+    defaultWorldBytes: 37_500_000,
+    effectiveWorldBytes: 37_500_000,
+    namespaceBytes: 375_000_000,
   });
   expect(before.body.storedBytes).toBeGreaterThan(0);
 
@@ -67,7 +67,7 @@ it("limits all worlds together, deleted ones included", async () => {
 
   expect((await limits("admin-key", { totalBytes })).body).toMatchObject({
     worldBytes: null,
-    effectiveWorldBytes: 30_000_000,
+    effectiveWorldBytes: 37_500_000,
     totalBytes,
     namespaceBytes: totalBytes,
   });
@@ -87,7 +87,7 @@ it("limits all worlds together, deleted ones included", async () => {
 
   expect((await limits("admin-key", { totalBytes: null })).body).toMatchObject({
     totalBytes: null,
-    namespaceBytes: 300_000_000,
+    namespaceBytes: 375_000_000,
   });
   expect((await importTurtle(makeEnv(), WORLD_A, "two")).status).toBe(200);
 });
@@ -118,6 +118,6 @@ it("sets a total with keepTotal only where none was chosen", async () => {
   await choose(null);
   expect((await choose(60_000_000, true)).body).toMatchObject({
     totalBytes: null,
-    namespaceBytes: 300_000_000,
+    namespaceBytes: 375_000_000,
   });
 });
