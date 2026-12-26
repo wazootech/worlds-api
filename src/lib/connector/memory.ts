@@ -6,6 +6,7 @@ import { ConnectorFailure } from "./answer";
  * their connectors answer. So all answers together get this many estimated
  * bytes. One connection can take what then stays free for others: half of it
  * when it is alone, and less when others read much. So there is always room.
+ * What a SPARQL request on a connected world may build counts here as well.
  */
 const ISOLATE = 64_000_000;
 /** A request that the Worker dropped can't say so. Its share ends after this. */
@@ -20,6 +21,8 @@ type Share = {
   readings: Set<Reading>;
   /** All results that were read. The engine keeps them until the request ends. */
   held: number;
+  /** Most that a running SPARQL request keeps, with the results it read. */
+  query?: { bytes: number; until: number };
   usedAt: number;
 };
 type Request = { shares: Map<string, Share>; ended: boolean };
@@ -41,13 +44,25 @@ export async function withinRequest<T>(run: () => Promise<T>): Promise<T> {
 
 function release(share: Share) {
   share.held = 0;
-  if (share.readings.size === 0) shares.delete(share);
+  if (share.readings.size === 0 && !share.query) shares.delete(share);
 }
 
-function sizeOfShare({ held, readings }: Share): number {
+/** shareOf returns what a request, if there is one, takes from a connection. */
+function shareOf(request: Request | undefined, storage: string): Share {
+  const share = request?.shares.get(storage) ?? {
+    storage,
+    readings: new Set(),
+    held: 0,
+    usedAt: Date.now(),
+  };
+  if (!request?.ended) request?.shares.set(storage, share);
+  return share;
+}
+
+function sizeOfShare({ held, readings, query }: Share): number {
   let sum = held;
   for (const reading of readings) sum += reading.room();
-  return sum;
+  return query && Date.now() < query.until ? Math.max(sum, query.bytes) : sum;
 }
 
 /** What all shares take, or those of one connection. */
@@ -62,6 +77,23 @@ function taken(storage?: string): number {
   return sum;
 }
 
+/**
+ * reserveQuery takes the room of a SPARQL request before it runs, for at most
+ * `ms`, and returns what gives it back, or undefined when there is no room.
+ */
+export function reserveQuery(storage: string, bytes: number, ms: number) {
+  if (taken() + bytes > ISOLATE) return undefined;
+  const request = requests.getStore();
+  const share = shareOf(request, storage);
+  share.usedAt = Date.now();
+  share.query = { bytes, until: share.usedAt + ms };
+  shares.add(share);
+  return () => {
+    share.query = undefined;
+    if (!request || request.ended) release(share);
+  };
+}
+
 /** Reading is the memory that one result takes while it is read. */
 export class Reading {
   private readonly request = requests.getStore();
@@ -74,15 +106,7 @@ export class Reading {
   private closed = false;
 
   constructor(storage: string) {
-    const known = this.request?.shares.get(storage);
-    const now = Date.now();
-    this.share = known ?? {
-      storage,
-      readings: new Set(),
-      held: 0,
-      usedAt: now,
-    };
-    if (!this.request?.ended) this.request?.shares.set(storage, this.share);
+    this.share = shareOf(this.request, storage);
   }
 
   /** room is what it takes, with what is reserved for it. */
@@ -116,9 +140,9 @@ export class Reading {
     shares.add(share);
     share.readings.add(this);
     share.usedAt = Date.now();
-    const before = this.room();
+    const before = sizeOfShare(share);
     change();
-    if (this.room() <= before) return;
+    if (sizeOfShare(share) <= before) return;
     const tooLarge = sizeOfShare(share) > ISOLATE / 2;
     if (tooLarge || taken(share.storage) > ISOLATE - taken()) {
       Object.assign(this, { size, reserved });

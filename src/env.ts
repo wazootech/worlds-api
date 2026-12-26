@@ -68,6 +68,7 @@ export type Env = {
    * Most rows one SPARQL request may build while it runs (default 100000).
    * Long text and much work per row reach it with fewer rows.
    * Anything but a positive number keeps the default: it can't be turned off.
+   * Worlds in connected accounts may build at most 30000.
    */
   SPARQL_MAX_ROWS?: string;
   /**
@@ -78,6 +79,7 @@ export type Env = {
   /**
    * Most SPARQL requests one isolate runs at once (default 1); the next gets
    * 503 SERVER_BUSY. Keeps the default on anything but a positive number.
+   * Worlds in connected accounts have their own limit, in sparql/concurrency.ts.
    */
   SPARQL_MAX_CONCURRENT?: string;
   MAX_IMPORT_BYTES?: string;
