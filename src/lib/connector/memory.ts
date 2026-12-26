@@ -59,19 +59,26 @@ function shareOf(request: Request | undefined, storage: string): Share {
   return share;
 }
 
-function sizeOfShare({ held, readings, query }: Share): number {
-  let sum = held;
-  for (const reading of readings) sum += reading.room();
-  return query && Date.now() < query.until ? Math.max(sum, query.bytes) : sum;
+const reserved = ({ query }: Share) =>
+  query && Date.now() < query.until ? query.bytes : 0;
+
+function sizeOfShare(share: Share): number {
+  let sum = share.held;
+  for (const reading of share.readings) sum += reading.room();
+  return Math.max(sum, reserved(share));
 }
 
-/** What all shares take, or those of one connection. */
+/**
+ * What all shares take, or those of one connection. There, what its query
+ * reserved doesn't count, so that its other requests still have room.
+ */
 function taken(storage?: string): number {
   let sum = 0;
   for (const share of shares) {
     if (Date.now() - share.usedAt > LOST) shares.delete(share);
-    else if (storage === undefined || share.storage === storage) {
-      sum += sizeOfShare(share);
+    else if (storage === undefined) sum += sizeOfShare(share);
+    else if (share.storage === storage) {
+      sum += sizeOfShare(share) - reserved(share);
     }
   }
   return sum;

@@ -109,7 +109,6 @@ export function serverBusy(c: Context) {
   c.header("Retry-After", "1");
   return respondError(c, {
     code: "SERVER_BUSY",
-    message:
-      "The server is busy with other SPARQL requests. Please try again in a second.",
+    message: "The server is busy. Please try again in a second.",
   });
 }

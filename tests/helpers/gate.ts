@@ -3,7 +3,6 @@ import { db, makeEnv } from "./byok-cleanup-harness";
 import type { SqliteD1 } from "./sqlite-d1";
 
 type Statement = {
-  __sql: string;
   bind(...values: unknown[]): Statement;
   all(): Promise<unknown>;
   first(): Promise<unknown>;
@@ -27,20 +26,20 @@ export class Gate {
 
   /** wrap returns the database with its reads of quads behind the gate. */
   wrap(database: SqliteD1): Env["DB"] {
-    const wrap = (statement: Statement): Statement => {
+    const wrap = (statement: Statement, sql: string): Statement => {
       const pass = async () => {
-        if (/\bquads\b/.test(statement.__sql)) await this.pass();
+        if (/\bquads\b/.test(sql)) await this.pass();
       };
       return {
         ...statement,
-        bind: (...values) => wrap(statement.bind(...values)),
+        bind: (...values) => wrap(statement.bind(...values), sql),
         all: async () => (await pass(), statement.all()),
         first: async () => (await pass(), statement.first()),
       };
     };
     return {
       ...database,
-      prepare: (sql: string) => wrap(database.prepare(sql) as Statement),
+      prepare: (sql: string) => wrap(database.prepare(sql) as Statement, sql),
     } as unknown as Env["DB"];
   }
 

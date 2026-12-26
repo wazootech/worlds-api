@@ -58,6 +58,8 @@ async function expectBusy(res: Response) {
   expect(res.headers.get("Retry-After")).toBe("1");
   const { error } = await readJson<ErrorBody>(res);
   expect(error).toMatchObject({ code: "SERVER_BUSY", retryable: true });
+  // Exports and imports can be what takes the room.
+  expect(error.message).not.toMatch(/SPARQL/);
 }
 async function expectAnswer(res: Response) {
   expect(res.status).toBe(200);
