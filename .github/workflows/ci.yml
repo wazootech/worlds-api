@@ -49,6 +49,21 @@ jobs:
           # Keep both specs inside CI; skip the oasdiff.com review upload.
           review: false
 
+  connector-version:
+    # Accounts that are connected already get new connector code only when its
+    # version is raised.
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+      - run: git fetch --depth=1 origin "${{ github.base_ref }}"
+      - run: node scripts/connector-version.mjs "origin/${{ github.base_ref }}"
+
   verify:
     runs-on: ubuntu-latest
     steps:
