@@ -6,12 +6,12 @@ import { asDatabaseError } from "./database";
 
 type Index = NonNullable<FactStore["vectorize"]>;
 
-/** The most vectors that one request reads, from Vectorize's limits. */
-const READ_AT_ONCE = 20;
 /**
- * Vectors in one request, of 1,536 numbers each. About 20 took 9 to 11 ms of CPU
- * on a real Workers Free account, which allows 10.
+ * Vectors in one request, of 1,536 numbers each. Writing about 20 took 9 to 11 ms
+ * of CPU on a real Workers Free account, which allows 10. Reading 20 takes about
+ * 80% of that, by our estimate. Vectorize would allow 20.
  */
+const READ_AT_ONCE = 10;
 const WRITTEN_AT_ONCE = 10;
 
 /** asIndexError turns a failure into what users of a Vectorize binding expect. */

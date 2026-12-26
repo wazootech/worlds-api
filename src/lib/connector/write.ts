@@ -6,8 +6,12 @@ import { mergeStatements } from "./merge";
 import { Pieces } from "./pieces";
 import { type Result, resultOf, resultsOf } from "./results";
 
-/** A batch within these is sent as it is, and larger ones in pieces. */
-const DIRECT = { statements: 50, characters: 100_000 };
+/**
+ * A batch within these is sent as it is, and larger ones in pieces. Bytes cost
+ * the connector much more CPU than text, but not in a piece, which it doesn't
+ * parse. So this is only two vectors of 1,536 numbers.
+ */
+const DIRECT = { statements: 50, characters: 100_000, bytes: 15_000 };
 /** The connector refuses a body over 1,000,000 bytes. */
 const MAX_BODY = 1_000_000;
 const PIECES_AT_ONCE = 6;
@@ -53,6 +57,14 @@ async function commit(
   }
 }
 
+const bytesIn = (statements: readonly Statement[]) =>
+  statements
+    .flatMap(({ args }) => args)
+    .reduce<number>(
+      (sum, arg) => sum + (arg instanceof Uint8Array ? arg.length : 0),
+      0,
+    );
+
 /**
  * runWrite runs statements all or none, and at most once, whatever their size.
  * Statements that were merged report their changes together, on the first one.
@@ -66,7 +78,8 @@ export async function runWrite(
   const direct = statementsBody([guard, ...statements]);
   if (
     statements.length <= DIRECT.statements &&
-    direct.length <= DIRECT.characters
+    direct.length <= DIRECT.characters &&
+    bytesIn(statements) <= DIRECT.bytes
   ) {
     return commit(client, direct, statements.length);
   }
