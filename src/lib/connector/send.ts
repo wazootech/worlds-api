@@ -22,6 +22,8 @@ export interface CallOptions {
   reading?: Reading;
   /** The answer is JSON from rowsAsJson. */
   rows?: boolean;
+  /** The caller sends less after CPU_LIMIT, so the same is not sent again. */
+  splits?: boolean;
 }
 
 /** Longer than D1 lets a batch run, which is 30 seconds. */

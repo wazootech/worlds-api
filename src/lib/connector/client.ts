@@ -108,8 +108,9 @@ export class ConnectorClient {
         if (SURE.includes(error.code)) throw error;
         unsure ||= isWrite && sent && UNSURE.includes(error.code);
         const last = tries === pauses.length || Date.now() - start > LAST_START;
+        const splits = options.splits && error.code === "CPU_LIMIT";
         // The next try would reach the same limit.
-        if (last || error.limit) throw outcome(error);
+        if (last || error.limit || splits) throw outcome(error);
         // A replaced key has another address, and the old one stops answering.
         const before = access;
         if (error.code === "UNAUTHORIZED" || error.code === "UNREACHABLE") {
