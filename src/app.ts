@@ -26,6 +26,7 @@ import { registerNamespaceBudgetRoutes } from "./routes/namespace-budget";
 import { registerConnectionRoutes } from "./routes/connections";
 import { registerNamespaceStorageRoutes } from "./routes/namespace-storage";
 import { registerDatabaseSizeRoute } from "./routes/database-size";
+import { registerDeletedWorldsRoute } from "./routes/deleted-worlds";
 import { registerUsageRoutes } from "./routes/usage";
 import { SparqlUpdateResponseSchema } from "./lib/shacl-warnings";
 
@@ -82,6 +83,7 @@ registerNamespaceBudgetRoutes(app);
 registerNamespaceStorageRoutes(app);
 registerConnectionRoutes(app);
 registerDatabaseSizeRoute(app);
+registerDeletedWorldsRoute(app);
 registerUsageRoutes(app);
 registerEmbeddingRoutes(app);
 
