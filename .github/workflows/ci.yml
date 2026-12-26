@@ -65,7 +65,7 @@ jobs:
       # base branch as merged there, so a newer base can't fail this.
       - name: The connector's version is raised when its code changes
         if: github.event_name == 'pull_request'
-        run: node scripts/connector-version.mjs "HEAD^1"
+        run: node scripts/connector-version.mjs HEAD~1
       - run: pnpm install --frozen-lockfile
       - run: pnpm run format:check
       - run: pnpm run lint

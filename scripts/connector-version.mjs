@@ -5,7 +5,7 @@
 //
 //   node scripts/connector-version.mjs origin/main
 //
-// CI compares a pull request's merge commit with its first parent, HEAD^1.
+// CI compares a pull request's merge commit with its first parent, HEAD~1.
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
