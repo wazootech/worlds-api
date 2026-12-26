@@ -76,10 +76,8 @@ function taken(storage?: string): number {
   let sum = 0;
   for (const share of shares) {
     if (Date.now() - share.usedAt > LOST) shares.delete(share);
-    else if (storage === undefined) sum += sizeOfShare(share);
-    else if (share.storage === storage) {
-      sum += sizeOfShare(share) - reserved(share);
-    }
+    else if (storage === undefined || share.storage === storage)
+      sum += sizeOfShare(share) - (storage ? reserved(share) : 0);
   }
   return sum;
 }
