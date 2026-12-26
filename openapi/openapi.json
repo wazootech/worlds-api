@@ -1737,6 +1737,40 @@
           "maxBytes"
         ]
       },
+      "DeletedWorlds": {
+        "type": "object",
+        "properties": {
+          "worlds": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "deleteTime": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "ISO 8601 timestamp when the world was deleted."
+                },
+                "expireTime": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "ISO 8601 timestamp until which the world can be restored."
+                }
+              },
+              "required": [
+                "id",
+                "deleteTime",
+                "expireTime"
+              ]
+            }
+          }
+        },
+        "required": [
+          "worlds"
+        ]
+      },
       "WorldUsage": {
         "type": "object",
         "properties": {
@@ -4644,6 +4678,80 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DatabaseSize"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Admin key required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/namespaces/{namespace}/deleted-worlds": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "getDeletedWorlds",
+        "summary": "Get which worlds of a namespace are deleted",
+        "description": "Admin-only. Returns which of the given worlds are deleted, and until when they can be restored. Purged worlds are included. A world that is not in the answer is not deleted, or not known in this namespace.",
+        "x-mint": {
+          "metadata": {
+            "title": "Get deleted worlds"
+          }
+        },
+        "security": [
+          {
+            "bearerWorldsToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 256
+            },
+            "required": true,
+            "name": "namespace",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "World IDs, separated by commas. At most 100."
+            },
+            "required": true,
+            "description": "World IDs, separated by commas. At most 100.",
+            "name": "worldIds",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The deleted ones among the given worlds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedWorlds"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No world ID was sent, or too many.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
             }
