@@ -173,10 +173,14 @@ A transfer ID has the form of a request ID. Numbers start at 0.
 - Bytes inside a piece are hex text, and the SQL reads them with `unhex()`.
 
 **A small write goes directly**, as one `/v1/write` without pieces: up to 50 statements
-and 100,000 characters, with at most 15,000 bytes in `base64`. That is two vectors of
-1,536 numbers. The connector has to parse and decode `base64`, which costs much more CPU
-than a piece that it only passes on. So an import of three or more facts with vectors sends
-a few small pieces first, and one of text usually sends none.
+and 100,000 characters, with at most 15,000 bytes before encoding. That is two
+vectors of 1,536 numbers. The connector has to parse and decode `base64`, which costs much
+more CPU than a piece that it only passes on. So an import of three or more facts with
+vectors sends a few small pieces first, and one of text usually sends none.
+
+**A failed piece never leaves a write in doubt**, because it changes no facts. So the driver
+treats `UNKNOWN` for a piece like no answer. Only the write that uses the pieces can be
+unknown.
 
 ### Large results
 
@@ -261,7 +265,7 @@ either. Send it again with the same request ID.
 | JSON answer              | About 100 KB (estimated)      | The connector converts these itself |
 | Statements in a batch    | About 100 (estimated)         | 201 took 2-4 ms of CPU              |
 | Parameters per statement | 100                           | D1                                  |
-| Bytes in a direct write  | 15,000                        | See [Import](#import)               |
+| Bytes in a direct write  | 15,000 before encoding        | See [Import](#import)               |
 | Vectors read by ID       | 10                            | 20 take about 80% of writing 20     |
 | Vectors written          | 10                            | About 20 took 9-11 ms of CPU        |
 

@@ -101,6 +101,36 @@ it("stores vectors once when answers are lost", async () => {
   expect(writes.length).toBeGreaterThan(2);
 });
 
+it("says that a piece without a clear answer wrote nothing", async () => {
+  const failing = { method: "PUT", limit: "" };
+  network.fault = async (send, request) => {
+    if (request.method !== failing.method) return send();
+    const error = {
+      code: "UNKNOWN",
+      message: "Ask again",
+      limit: failing.limit,
+    };
+    const headers = { "X-Wazoo-Connector": "1" };
+    return Response.json({ error }, { status: 503, headers });
+  };
+  await expect(db.batch(facts(10))).rejects.toMatchObject({
+    reason: "unreachable",
+    cause: { code: "UNREACHABLE", cause: { code: "UNKNOWN" } },
+  });
+  const limit = (failing.limit = "ROWS_WRITTEN_LIMIT");
+  await expect(db.batch(facts(10))).rejects.toMatchObject({
+    reason: "limit",
+    cause: { limit },
+  });
+  expect(network.sent).not.toContain("POST /v1/write");
+  // The write that uses the pieces can have happened.
+  failing.method = "POST";
+  await expect(db.batch(facts(10))).rejects.toMatchObject({
+    reason: "unknown",
+    cause: { limit },
+  });
+});
+
 it("says that nothing was written when a piece can't be sent", async () => {
   network.fault = async (send, { method }) =>
     method === "PUT"

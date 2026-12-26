@@ -9,12 +9,21 @@ import { type Result, resultOf, resultsOf } from "./results";
 /**
  * A batch within these is sent as it is, and larger ones in pieces. Bytes cost
  * the connector much more CPU than text, but not in a piece, which it doesn't
- * parse. So this is only two vectors of 1,536 numbers.
+ * parse. `bytes` are counted before encoding: two vectors of 1,536 numbers.
  */
 const DIRECT = { statements: 50, characters: 100_000, bytes: 15_000 };
 /** The connector refuses a body over 1,000,000 bytes. */
 const MAX_BODY = 1_000_000;
 const PIECES_AT_ONCE = 6;
+
+/** A piece changes no facts, so a failed one never leaves a write in doubt. */
+function pieceFailed(cause: unknown): never {
+  if (!(cause instanceof ConnectorFailure) || cause.code !== "UNKNOWN") {
+    throw cause;
+  }
+  const { limit } = cause;
+  throw new ConnectorFailure("UNREACHABLE", undefined, { cause, limit });
+}
 
 /**
  * sendPieces sends all pieces. Each can be repeated, and arrive in any order.
@@ -28,7 +37,7 @@ async function sendPieces(client: ConnectorClient, pieces: Pieces) {
     while (next < bodies.length) {
       const number = next++;
       const path = `/v1/transfers/${transfer}/${number}`;
-      await client.call("PUT", path, bodies[number]);
+      await client.call("PUT", path, bodies[number]).catch(pieceFailed);
     }
   };
   await Promise.all(Array.from({ length: PIECES_AT_ONCE }, sendNext));
