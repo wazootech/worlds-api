@@ -276,9 +276,18 @@ this `CPU_LIMIT`.
 - **One vector, or a search:** repeated up to twice, after 0.2 and 1 seconds. Then the
   operation fails, and nothing more of it is sent.
 - **The number of requests is limited**, because each counts toward the account's daily
-  requests. Finding a size that works takes at most 5 failed requests when reading, 4 when
-  writing, and 7 when deleting 100 vectors. In the worst case each vector then has a
-  request of its own, repeated as above.
+  requests. In the worst case each vector has a request of its own, repeated as above.
+  Before that, finding a size that works takes at most this many failed requests:
+
+  | Operation                       | Failed requests          |
+  | ------------------------------- | ------------------------ |
+  | Write any number                | 4                        |
+  | Read up to 20                   | 5                        |
+  | Search with a filter            | 25: 5 reads, in parallel |
+  | Delete 100, as our cleanup does | 7                        |
+  | Delete 500, as the SDK does     | 9                        |
+
+  These count only `CPU_LIMIT`. A lost answer adds repeats of its own.
 - **`/v1/read` and `/v1/write` are never split.** They are repeated whole, with the same
   request ID.
 
