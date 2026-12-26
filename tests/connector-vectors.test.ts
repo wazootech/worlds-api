@@ -29,13 +29,13 @@ it("sends plain numbers, and few enough vectors at once", async () => {
   expect(sent[2][4]).toEqual({ ...vector(24), values: [24, 0.5] });
 });
 
-it("reads any number of vectors, 20 at a time", async () => {
+it("reads any number of vectors, 10 at a time", async () => {
   const { index, call } = fake((_, { ids }) => ({
     vectors: ids.map((id: string) => ({ id })),
   }));
   const ids = Array.from({ length: 45 }, (_, i) => `v${i}`);
   expect((await index.getByIds(ids)).map(({ id }) => id)).toEqual(ids);
-  expect(call).toHaveBeenCalledTimes(3);
+  expect(call).toHaveBeenCalledTimes(5);
 });
 
 it("returns the matches, and fails for a wrong answer", async () => {
@@ -119,7 +119,7 @@ describe("a request that takes too much CPU", () => {
     const ids = idsOf(21);
     const found = await index.getByIds(ids);
     expect(found.map(({ id }) => id)).toEqual(ids);
-    expect(sizes).toEqual([20, 10, 5, 3, 2, ...ids.map(() => 1)]);
+    expect(sizes).toEqual([10, 5, 3, 2, ...ids.map(() => 1)]);
   });
 
   it("deletes all in one request, or in halves", async () => {
@@ -141,7 +141,7 @@ describe("a request that takes too much CPU", () => {
       cause: { code: "CPU_LIMIT" },
     });
     // Only a single one is repeated, and the other vectors are not tried.
-    expect(sizes).toEqual([20, 10, 5, 3, 2, 1, 1, 1]);
+    expect(sizes).toEqual([10, 5, 3, 2, 1, 1, 1]);
     sizes.length = 0;
     await expect(index.query([1])).rejects.toMatchObject({
       reason: "unreachable",
@@ -159,8 +159,8 @@ describe("a request that takes too much CPU", () => {
       lost = true;
       throw new TypeError("connection lost");
     });
-    expect(await index.getByIds(idsOf(20))).toHaveLength(20);
-    expect(sizes).toEqual([20, 20]);
+    expect(await index.getByIds(idsOf(10))).toHaveLength(10);
+    expect(sizes).toEqual([10, 10]);
   });
 
   it("is not halved after another failure", async () => {
