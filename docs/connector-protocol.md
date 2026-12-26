@@ -288,6 +288,7 @@ this `CPU_LIMIT`.
   | Delete 500, as the SDK does     | 9                        |
 
   These count only `CPU_LIMIT`. A lost answer adds repeats of its own.
+
 - **`/v1/read` and `/v1/write` are never split.** They are repeated whole, with the same
   request ID.
 
