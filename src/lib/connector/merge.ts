@@ -1,9 +1,8 @@
 import type { Argument, Statement } from "./arguments";
 import {
-  costOf,
   FROM_PIECES,
-  PIECE_SIZE,
   type Pieces,
+  textFits,
   withLongArguments,
 } from "./pieces";
 import { hex } from "./signing";
@@ -44,7 +43,7 @@ function insertRun(statements: readonly Statement[], at: number) {
     if (statement.sql !== sql || !sameKinds(kinds, statement.args)) break;
     const json = rowJson(statement.args);
     // Such a row is sent on its own, with its values as pieces.
-    if (costOf(json) > PIECE_SIZE) break;
+    if (!textFits(json)) break;
     rows.push(json);
     kinds = kinds.map((kind, i) => kind ?? statement.args[i]);
     statement.args.forEach((arg, i) => (bytes[i] ||= isBytes(arg)));

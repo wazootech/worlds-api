@@ -2,26 +2,30 @@ import type { Argument, Statement } from "./arguments";
 import { hex, timedId } from "./signing";
 
 /**
- * PIECE_SIZE is the most that a piece costs, as costOf counts it: 125 KB of
- * English text. A full piece is the request that costs the connector the most
- * CPU, and Workers Free allows 10 ms.
+ * PIECE_BYTES is the size of a piece of ASCII text. A full piece is the request
+ * that costs the connector the most CPU, and Workers Free allows 10 ms.
  */
-export const PIECE_SIZE = 125_000;
+const PIECE_BYTES = 125_000;
 
-/** What one part of a character outside ASCII costs, compared to a letter. */
-const NOT_ASCII = 6;
-const costAt = (text: string, at: number) =>
-  text.charCodeAt(at) < 128 ? 1 : NOT_ASCII;
+const encoder = new TextEncoder();
+/** TextSize is the length of a text in characters, and in UTF-8. */
+type TextSize = { length: number; bytes: number };
+const sizeOf = (text: string): TextSize => ({
+  length: text.length,
+  bytes: encoder.encode(text).length,
+});
 
 /**
- * costOf is how much CPU a text costs the connector, in ASCII characters. Others
- * take two or three bytes, and each byte costs up to twice as much, as measured.
+ * fits tells whether a text costs the connector no more CPU than `most` bytes of
+ * ASCII. One other character is enough to make each byte cost up to twice as
+ * much, as measured, because the text is then kept and converted in another way.
  */
-export function costOf(text: string): number {
-  let cost = 0;
-  for (let at = 0; at < text.length; at++) cost += costAt(text, at);
-  return cost;
-}
+const fits = ({ length, bytes }: TextSize, most: number) =>
+  bytes <= (bytes === length ? most : most / 2);
+
+/** textFits is `fits` for a text, by default for one piece. */
+export const textFits = (text: string, most = PIECE_BYTES) =>
+  text.length <= most && fits(sizeOf(text), most);
 
 /** PieceRange is where some data is, as arguments of FROM_PIECES. */
 export type PieceRange = [transfer: string, first: number, last: number];
@@ -43,17 +47,22 @@ export class Pieces {
   addItems(items: Iterable<string>): PieceRange {
     const first = this.bodies.length;
     let list: string[] = [];
-    let size = 0;
+    // With the brackets. Each item also has a comma, or one of them.
+    let size: TextSize = { length: 1, bytes: 1 };
     const close = () => {
       if (list.length > 0) this.bodies.push(`[${list.join(",")}]`);
       list = [];
-      size = 0;
+      size = { length: 1, bytes: 1 };
     };
     for (const item of items) {
-      const cost = costOf(item);
-      if (size + cost > PIECE_SIZE) close();
+      const { length, bytes } = sizeOf(item);
+      const next = () => ({
+        length: size.length + length + 1,
+        bytes: size.bytes + bytes + 1,
+      });
+      if (!fits(next(), PIECE_BYTES)) close();
       list.push(item);
-      size += cost + 1;
+      size = next();
     }
     close();
     return [this.transfer, first, this.bodies.length - 1];
@@ -62,16 +71,15 @@ export class Pieces {
   /** addText stores a text of any length. */
   addText(text: string): PieceRange {
     const first = this.bodies.length;
+    const half = new Uint8Array(PIECE_BYTES / 2);
     for (let at = 0; at < text.length;) {
-      let end = at;
-      for (let cost = 0; end < text.length; end++) {
-        cost += costAt(text, end);
-        if (cost > PIECE_SIZE) break;
+      let body = text.slice(at, at + PIECE_BYTES);
+      // This never cuts a character of two halves.
+      if (!textFits(body)) {
+        body = body.slice(0, encoder.encodeInto(body, half).read);
       }
-      // A character of two halves must not be cut.
-      if (/[\uD800-\uDBFF]/.test(text[end - 1])) end--;
-      this.bodies.push(text.slice(at, end));
-      at = end;
+      this.bodies.push(body);
+      at += body.length;
     }
     return [this.transfer, first, this.bodies.length - 1];
   }
