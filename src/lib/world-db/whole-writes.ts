@@ -25,11 +25,14 @@ export function rememberVectors<T extends Embedder>(service: T) {
  * withWholeWrites runs a write again with an SDK from `inBatches` when it turned
  * out to have room but to be too large for one D1 batch. The first run knew its
  * whole size and wrote nothing, so a write over a limit changes nothing.
+ *
+ * `wrote` runs after each write, also after one that failed between its batches.
  */
 export function withWholeWrites(
   sdk: WorldsSdkInterface,
   inBatches: (plan: Added) => Promise<WorldsSdkInterface>,
   done: () => void,
+  wrote: () => Promise<void>,
 ): WorldsSdkInterface {
   let running = 0;
   const twice = async <T>(write: (sdk: WorldsSdkInterface) => Promise<T>) => {
@@ -39,14 +42,29 @@ export function withWholeWrites(
     } catch (error) {
       const plan = plannedWrite(error);
       if (!plan) throw error;
-      return await write(await inBatches(plan));
+      const target = await inBatches(plan);
+      try {
+        return await write(target);
+      } catch (failure) {
+        await wrote();
+        throw failure;
+      }
     } finally {
       if (--running === 0) done();
     }
   };
   const writes: Pick<WorldsSdkInterface, "import" | "sparql"> = {
-    import: (request) => twice((target) => target.import(request)),
-    sparql: (request) => twice((target) => target.sparql(request)),
+    import: async (request) => {
+      const result = await twice((target) => target.import(request));
+      await wrote();
+      return result;
+    },
+    sparql: async (request) => {
+      const result = await twice((target) => target.sparql(request));
+      // Only an update answers with nothing.
+      if (result.kind === "void") await wrote();
+      return result;
+    },
   };
   return new Proxy(sdk, {
     get(target, key) {

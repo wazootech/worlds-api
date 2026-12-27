@@ -20,6 +20,12 @@ vi.mock("@/lib/world-db", () => ({
   resolveWorldDatabase: mocks.resolveWorldDatabase,
 }));
 
+// These tests have no database to record a state in.
+vi.mock("@/lib/embeddings/missed-vectors", () => ({
+  factsVersion: async () => 0,
+  becomeReady: async () => true,
+}));
+
 const worldId = "w_00000000000000000000000001";
 const worldRef = {
   worldId,

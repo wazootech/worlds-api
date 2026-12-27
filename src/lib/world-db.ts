@@ -4,6 +4,7 @@ import type { WorldsSdkInterface } from "@wazootech/worlds-sdk";
 import type { Env } from "@/env";
 import { EMBEDDING_DIMENSIONS } from "./embeddings/catalog";
 import { withInferenceLimits } from "./inference";
+import { noteWrite } from "./embeddings/missed-vectors";
 import { resolveEmbeddingService } from "./embeddings/service";
 import { KEY_CACHE_TTL_MS } from "./embeddings/store";
 import { factStore } from "./fact-store";
@@ -77,7 +78,8 @@ export async function getWorldSdk(
     sdkCacheKey(ref.worldId, candidateCount, options.forReindex) +
     (ref.database ? `:in:${ref.database.id}` : "") +
     (ref.provenance ? ":provenance" : "") +
-    (ref.shacl === false ? ":unchecked" : "");
+    (ref.shacl === false ? ":unchecked" : "") +
+    (ref.embeds ? `:embeds:${ref.embeddingModel}` : "");
   if (!oneUse) {
     const cached = sdkCache.get(key);
     if (
@@ -92,15 +94,19 @@ export async function getWorldSdk(
   // BYOK embeddings (worlds-api#1). resolveEmbeddingService fails closed and
   // never throws: without the switch, a KEK, an active credential, an
   // allowlisted model, and a ready (non-stale) world it returns undefined and
-  // the engine runs keyword-only. Searches with candidateCount are "query"
-  // operations for the spend guard; imports and reindex are "index".
+  // the engine runs keyword-only. A world that `ref` says has no usable vectors
+  // is not looked at again, so that the SDK fits its cache key. Searches with
+  // candidateCount are "query" operations for the spend guard; imports and
+  // reindex are "index".
   const resolved =
     options.embedder ??
-    (await resolveEmbeddingService(env, ref, {
-      operation: candidateCount !== undefined ? "query" : "index",
-      forReindex: options.forReindex,
-      maxUnits: options.maxUnits,
-    }));
+    (ref.embeds || options.forReindex
+      ? await resolveEmbeddingService(env, ref, {
+          operation: candidateCount !== undefined ? "query" : "index",
+          forReindex: options.forReindex,
+          maxUnits: options.maxUnits,
+        })
+      : undefined);
   // Not for searches, whose texts nothing would forget.
   const memory =
     resolved && candidateCount === undefined && !options.plan
@@ -148,6 +154,7 @@ export async function getWorldSdk(
             embedder: embeddingService,
           }),
         () => memory?.forget(),
+        () => noteWrite(env, ref, embeddingService && ref.embeddingModel),
       );
 
   // An SDK reflects credential/state resolved at build time (an embedder, or
@@ -155,6 +162,8 @@ export async function getWorldSdk(
   // staleness, and newly-ready worlds effective across isolates (design 2.2:
   // <= 60 s).
   if (oneUse) return sdk;
+  // Its embedder could not be made this time, so the next request tries again.
+  if (ref.embeds && !embeddingService) return sdk;
   sdkCache.set(key, {
     sdk,
     expires: Date.now() + KEY_CACHE_TTL_MS,
