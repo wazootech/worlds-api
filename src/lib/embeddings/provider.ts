@@ -8,6 +8,7 @@ import {
   type EmbeddingClientOptions,
   type EmbeddingsResponse,
 } from "./provider-options";
+import { keyFingerprint } from "./store/credentials";
 
 export {
   INDEX_MAX_RETRIES,
@@ -26,14 +27,16 @@ export function createEmbeddingService(options: EmbeddingClientOptions) {
   // After a 401/403 the rest of this instance's work stops immediately rather
   // than burning the whole batch on a dead key (design 4.2). If the key was
   // replaced in the meantime, only this call fails and the next uses the new one.
-  let refusedKey: string | undefined;
+  // Holds the fingerprint, because this service can outlive the cached key.
+  let refused: string | undefined;
 
   async function embedBatch(texts: string[]): Promise<number[][]> {
-    if (refusedKey) throw new EmbeddingError("auth");
+    if (refused) throw new EmbeddingError("auth");
     await options.reserve(texts.length);
 
     const apiKey = await options.getApiKey();
     if (!apiKey) throw new EmbeddingError("no_credential");
+    const fingerprint = await keyFingerprint(apiKey);
 
     const body = JSON.stringify({
       model: options.model.providerModel,
@@ -65,11 +68,11 @@ export function createEmbeddingService(options: EmbeddingClientOptions) {
       }
 
       if (response.status === 401 || response.status === 403) {
-        refusedKey ??= apiKey;
+        refused ??= fingerprint;
         await options.onAuthFailure?.(apiKey);
         const current = await options.getApiKey();
         const replaced = current !== null && current !== apiKey;
-        if (replaced && refusedKey === apiKey) refusedKey = undefined;
+        if (replaced && refused === fingerprint) refused = undefined;
         throw new EmbeddingError("auth");
       }
       if (response.status === 429 || response.status >= 500) {
