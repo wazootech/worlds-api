@@ -170,6 +170,10 @@ marks it purged. Purged worlds cannot be restored. The world's row stays without
 its name. When an account is deleted, the names of its worlds and keys go at
 once, and its worlds cannot be restored.
 
+A world's own key can delete it here without the platform. So `wazoo-api` asks
+`GET /admin/namespaces/{namespace}/deleted-worlds` which worlds are deleted, and
+until when they can be restored.
+
 The diagram is generated from
 [`docs/diagrams/world-lifecycle.feynman.json`](docs/diagrams/world-lifecycle.feynman.json)
 with the [`feynman-diagram`](https://github.com/EthanThatOneKid/feynman-diagram)

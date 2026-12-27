@@ -56,7 +56,10 @@ export const rateLimitMiddleware: MiddlewareHandler<AppEnv> = async (
     ? header.slice("Bearer ".length).trim()
     : "";
   const key = token ? await sha256Hex(token) : "anonymous";
-  const decision = checkRateLimit(`key:${key}`, c.env as unknown as Env);
+  // The platform asks this for each list of worlds that it shows, with the key
+  // it also creates worlds with. On its own budget, that can't block the rest.
+  const own = path.endsWith("/deleted-worlds") ? ":deleted-worlds" : "";
+  const decision = checkRateLimit(`key:${key}${own}`, c.env as unknown as Env);
   if (!decision.allowed) {
     c.header("Retry-After", String(decision.retryAfterSeconds));
     return respondError(c, {

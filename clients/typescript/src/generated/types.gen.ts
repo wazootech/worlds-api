@@ -867,6 +867,20 @@ export type DatabaseSize = {
     maxBytes: number;
 };
 
+export type DeletedWorlds = {
+    worlds: Array<{
+        id: string;
+        /**
+         * ISO 8601 timestamp when the world was deleted.
+         */
+        deleteTime: string | null;
+        /**
+         * ISO 8601 timestamp until which the world can be restored.
+         */
+        expireTime: string | null;
+    }>;
+};
+
 export type WorldUsage = {
     worldId: string;
     /**
@@ -2221,6 +2235,42 @@ export type GetDatabaseSizeResponses = {
 };
 
 export type GetDatabaseSizeResponse = GetDatabaseSizeResponses[keyof GetDatabaseSizeResponses];
+
+export type GetDeletedWorldsData = {
+    body?: never;
+    path: {
+        namespace: string;
+    };
+    query: {
+        /**
+         * World IDs, separated by commas. At most 100.
+         */
+        worldIds: string;
+    };
+    url: '/admin/namespaces/{namespace}/deleted-worlds';
+};
+
+export type GetDeletedWorldsErrors = {
+    /**
+     * No world ID was sent, or too many.
+     */
+    400: ErrorResponse;
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+};
+
+export type GetDeletedWorldsError = GetDeletedWorldsErrors[keyof GetDeletedWorldsErrors];
+
+export type GetDeletedWorldsResponses = {
+    /**
+     * The deleted ones among the given worlds
+     */
+    200: DeletedWorlds;
+};
+
+export type GetDeletedWorldsResponse = GetDeletedWorldsResponses[keyof GetDeletedWorldsResponses];
 
 export type GetWorldUsageData = {
     body?: never;
