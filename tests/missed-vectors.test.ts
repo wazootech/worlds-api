@@ -67,6 +67,25 @@ it("is partial when an older reindex clears a text that a newer one indexed", as
   expect(await state()).toBe("ready");
 });
 
+it("is partial when an older reindex writes vectors of the model before", async () => {
+  const answer = fetchMock.getMockImplementation() as typeof fetch;
+  fetchMock.mockImplementationOnce(async (url: string, init: RequestInit) => {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    const changed = await http(env, "w-token", `/worlds/${WORLD_A}`, {
+      method: "PATCH",
+      body: JSON.stringify({ embeddingModel: "openai/text-embedding-3-large" }),
+    });
+    expect(changed.status).toBe(200);
+    expect(await reindex()).toBe("completed");
+    expect(await state()).toBe("ready");
+    return answer(url, init);
+  });
+  expect(await reindex()).toBe("in_progress");
+  expect(await state()).toBe("partial");
+  expect(await reindex()).toBe("completed");
+  expect(await state()).toBe("ready");
+});
+
 /** More text than the engine reads, embeds and writes at once. */
 const importPages = () =>
   http(env, "w-token", `/worlds/${WORLD_A}/import`, {

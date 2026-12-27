@@ -72,7 +72,8 @@ async function lacksVectors(
  * becomeReady records that all vectors of a world are written, and says whether
  * the world is ready now. It stays `partial` when a text has no vector. After a
  * reindex, a state that was recorded since its start stays, except a `ready`
- * that isn't true any more: the reindex may have cleared text of another one.
+ * that isn't true any more: the reindex may have cleared text of another one, or
+ * written vectors of the model that the world had before.
  */
 export async function becomeReady(
   env: Env,
@@ -84,6 +85,7 @@ export async function becomeReady(
     since,
   });
   if (live === null) {
+    await noteModel(env, world, embeddingModel);
     await noLongerReady(env, world, version);
     return false;
   }
