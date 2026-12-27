@@ -9,7 +9,7 @@ import {
   WORLD_A,
 } from "./helpers/byok-cleanup-harness";
 import { readJson } from "./helpers/json";
-import { commitGuard } from "@/routes/mcp/revision";
+import { commitGuard } from "@/lib/world-revision";
 vi.setConfig({ testTimeout: 30000 });
 useCleanupHarness();
 const fact = {
