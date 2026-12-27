@@ -1,11 +1,11 @@
 import type { Context } from "hono";
 import type { Env } from "@/env";
+import { becomeReady } from "@/lib/embeddings/missed-vectors";
 import { canEmbedForReindex } from "@/lib/embeddings/service";
 import {
   expectVectors,
   forgetExpected,
   getWorldState,
-  setWorldState,
 } from "@/lib/embeddings/store";
 import { hasText } from "@/lib/embeddings/vector-coverage";
 import {
@@ -83,7 +83,11 @@ async function firstVectors(
   try {
     const response = await run();
     done = response.ok;
-    if (done) await becomeReady(env, ref);
+    if (done) {
+      // It stays partial when another import adds text without a vector.
+      await becomeReady(env, ref);
+      clearSdkCacheForWorld(ref.worldId);
+    }
     return response;
   } finally {
     if (!done && !hadState) await undoState(env, ref, time);
@@ -100,14 +104,4 @@ async function undoState(env: Env, ref: WorldDatabaseRef, time: string) {
   } catch (error) {
     console.warn("state of a refused import not removed", { worldId, error });
   }
-}
-
-/** Unless another import has added text without a vector in the meantime. */
-async function becomeReady(env: Env, ref: WorldDatabaseRef) {
-  const { worldId, embeddingModel } = ref;
-  const { db } = factStore(env, ref);
-  const gap = await hasText(db, worldId, { withoutVector: true });
-  if (gap) return;
-  await setWorldState(env, worldId, "ready", embeddingModel);
-  clearSdkCacheForWorld(worldId);
 }

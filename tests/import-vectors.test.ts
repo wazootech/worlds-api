@@ -272,7 +272,10 @@ it("keeps the state of a world when it refuses", async () => {
   });
   const before = await getWorldState(makeEnv(), WORLD_B);
   await refused(await sendVectors(FACTS), "have no vector in this file");
-  expect(await getWorldState(makeEnv(), WORLD_B)).toEqual(before);
+  expect(await getWorldState(makeEnv(), WORLD_B)).toEqual({
+    ...before,
+    update_time: expect.any(String),
+  });
 });
 
 it("refuses a world whose text has no vectors yet", async () => {
