@@ -11,6 +11,7 @@ import { maxImportQuads, maxImportBytes } from "@/lib/abuse";
 import { writeProvenance } from "@/lib/provenance";
 import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
 import { storageRefusal } from "@/lib/world-storage";
+import { finishWithoutClient } from "@/routes/sparql/execute";
 import { countWorldUsage } from "@/lib/world-usage";
 import { worldWriteRefusal } from "@/lib/write-budget";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
@@ -91,25 +92,31 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
     const { data, document } = body;
     const rdf = (client: WorldSdk) =>
       importRdf(c, client, data, mediaType, quadsCap, { provenance, document });
-    if (body.vectors) return importWithVectors(c, env, ref, data, rdf);
-    const client = await getWorldSdk(env, ref);
+    const write = async () => {
+      if (body.vectors) return importWithVectors(c, env, ref, data, rdf);
+      const client = await getWorldSdk(env, ref);
 
-    if (contentType === "application/json") {
-      return importJsonQuads(c, client, body.data, quadsCap, provenance);
-    }
-    if (
-      contentType === "text/plain" ||
-      contentType === "application/x-ndjson"
-    ) {
-      return importTextChunks(c, client, data, quadsCap, {
-        env,
-        ref,
-        provenance,
-      });
-    }
-    if ((RDF_IMPORT_CONTENT_TYPES as readonly string[]).includes(mediaType)) {
-      return rdf(client);
-    }
-    return unsupportedContentType(c, contentType);
+      if (contentType === "application/json") {
+        return importJsonQuads(c, client, body.data, quadsCap, provenance);
+      }
+      if (
+        contentType === "text/plain" ||
+        contentType === "application/x-ndjson"
+      ) {
+        return importTextChunks(c, client, data, quadsCap, {
+          env,
+          ref,
+          provenance,
+        });
+      }
+      if ((RDF_IMPORT_CONTENT_TYPES as readonly string[]).includes(mediaType)) {
+        return rdf(client);
+      }
+      return unsupportedContentType(c, contentType);
+    };
+    // Stopping after the facts are stored would skip the check of their vectors.
+    const response = write();
+    finishWithoutClient(c, response);
+    return response;
   });
 }

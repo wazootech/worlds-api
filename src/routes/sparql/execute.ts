@@ -52,7 +52,7 @@ export type SparqlUpdate = { provenance?: WriteProvenance };
  * finishWithoutClient lets work go on when the client goes away. Cloudflare
  * drops a request then, and doesn't even run its `finally`.
  */
-function finishWithoutClient(c: Context, work: Promise<unknown>): void {
+export function finishWithoutClient(c: Context, work: Promise<unknown>): void {
   const settled = work.then(
     () => undefined,
     () => undefined,

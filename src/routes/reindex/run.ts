@@ -9,6 +9,7 @@ import {
 import { respond } from "@/lib/respond";
 import type { Added } from "@/lib/world-storage";
 import { getWorldState } from "@/lib/embeddings/store";
+import { noteWrite } from "@/lib/embeddings/missed-vectors";
 import { canEmbedForReindex } from "@/lib/embeddings/service";
 import { planReindexWindow } from "@/lib/embeddings/reindex-window";
 import {
@@ -142,6 +143,9 @@ export async function runReindex(
         );
         await recordState(next, plan.windowed ? cursor : null);
       }
+    } else {
+      // The new index has no vectors, for example because the key is invalid.
+      await noteWrite(env, ref, undefined);
     }
     return respond(c, {
       ok: true,
