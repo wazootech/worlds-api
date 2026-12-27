@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Env } from "@/env";
+import { getEmbeddingModel } from "@/lib/embeddings/catalog";
+import { createEmbeddingService } from "@/lib/embeddings/provider";
 import {
   addWorld,
   db,
@@ -204,5 +206,60 @@ describe("a key that really is invalid", () => {
     expect(credential()).toEqual({ status: "invalid", failures: 3 });
     expect(used).toHaveLength(3);
     expect(reads()).toBe(1);
+  });
+});
+
+describe("an open service, when refusals and calls overlap", () => {
+  const service = (fetchImpl: typeof fetch, overrides = {}) =>
+    createEmbeddingService({
+      model: getEmbeddingModel(MODEL)!,
+      getApiKey: async () => OLD_KEY,
+      reserve: async () => {},
+      fetchImpl,
+      ...overrides,
+    });
+
+  it("stops at the first refusal, and a late one of a replaced key does not undo it", async () => {
+    let current = "old";
+    const answers: Array<() => void> = [];
+    const fetchImpl = vi.fn(
+      () =>
+        new Promise<Response>((resolve) =>
+          answers.push(() => resolve(new Response("", { status: 401 }))),
+        ),
+    );
+    const svc = service(fetchImpl as unknown as typeof fetch, {
+      getApiKey: async () => current,
+    });
+    const early = expect(svc.embed(["a"])).rejects.toThrow(REJECTED);
+    const late = expect(svc.embed(["b"])).rejects.toThrow(REJECTED);
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    current = "new";
+    answers[0]();
+    await early;
+    // The new key is refused too, which stops the service.
+    const last = expect(svc.embed(["c"])).rejects.toThrow(REJECTED);
+    await vi.waitFor(() => expect(answers).toHaveLength(3));
+    answers[2]();
+    await last;
+    answers[1]();
+    await late;
+    await expect(svc.embed(["d"])).rejects.toThrow(REJECTED);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("calls the provider no more while a refusal is being recorded", async () => {
+    let recorded = () => {};
+    const fetchImpl = vi.fn(async () => new Response("", { status: 401 }));
+    const svc = service(fetchImpl as unknown as typeof fetch, {
+      onAuthFailure: () => new Promise<void>((resolve) => (recorded = resolve)),
+    });
+    const first = expect(svc.embed(["a"])).rejects.toThrow();
+    await vi.waitFor(() => expect(fetchImpl).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await expect(svc.embed(["b"])).rejects.toThrow();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    recorded();
+    await first;
   });
 });
