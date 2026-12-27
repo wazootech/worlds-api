@@ -24,11 +24,12 @@ export function createEmbeddingService(options: EmbeddingClientOptions) {
   const timeoutMs = options.timeoutMs ?? INDEX_TIMEOUT_MS;
   const maxRetries = options.maxRetries ?? INDEX_MAX_RETRIES;
   // After a 401/403 the rest of this instance's work stops immediately rather
-  // than burning the whole batch on a dead key (design 4.2).
-  let authFailed = false;
+  // than burning the whole batch on a dead key (design 4.2). If the key was
+  // replaced in the meantime, only this call fails and the next uses the new one.
+  let refusedKey: string | undefined;
 
   async function embedBatch(texts: string[]): Promise<number[][]> {
-    if (authFailed) throw new EmbeddingError("auth");
+    if (refusedKey) throw new EmbeddingError("auth");
     await options.reserve(texts.length);
 
     const apiKey = await options.getApiKey();
@@ -64,8 +65,11 @@ export function createEmbeddingService(options: EmbeddingClientOptions) {
       }
 
       if (response.status === 401 || response.status === 403) {
-        authFailed = true;
-        await options.onAuthFailure?.();
+        refusedKey ??= apiKey;
+        await options.onAuthFailure?.(apiKey);
+        const current = await options.getApiKey();
+        const replaced = current !== null && current !== apiKey;
+        if (replaced && refusedKey === apiKey) refusedKey = undefined;
         throw new EmbeddingError("auth");
       }
       if (response.status === 429 || response.status >= 500) {
@@ -118,7 +122,7 @@ export function createEmbeddingService(options: EmbeddingClientOptions) {
         }
         vectors.push(vector as number[]);
       }
-      await options.onSuccess?.();
+      await options.onSuccess?.(apiKey);
       return vectors;
     }
   }

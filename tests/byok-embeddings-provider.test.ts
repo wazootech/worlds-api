@@ -140,6 +140,51 @@ describe("OpenAI provider", () => {
     expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
 
+  it("stops at the first refusal, and a late one of a replaced key does not undo it", async () => {
+    let current = "old";
+    const answers: Array<() => void> = [];
+    const fetchImpl = vi.fn(
+      () =>
+        new Promise<Response>((resolve) =>
+          answers.push(() => resolve(new Response("", { status: 401 }))),
+        ),
+    );
+    const svc = service(fetchImpl as unknown as typeof fetch, {
+      getApiKey: async () => current,
+    });
+    const refused = "embedding provider rejected the credential";
+    const early = expect(svc.embed(["a"])).rejects.toThrow(refused);
+    const late = expect(svc.embed(["b"])).rejects.toThrow(refused);
+    await vi.waitFor(() => expect(answers).toHaveLength(2));
+    current = "new";
+    answers[0]();
+    await early;
+    // The new key is refused too, which stops the service.
+    const last = expect(svc.embed(["c"])).rejects.toThrow(refused);
+    await vi.waitFor(() => expect(answers).toHaveLength(3));
+    answers[2]();
+    await last;
+    answers[1]();
+    await late;
+    await expect(svc.embed(["d"])).rejects.toThrow(refused);
+    expect(fetchImpl).toHaveBeenCalledTimes(3);
+  });
+
+  it("calls the provider no more while a refusal is being recorded", async () => {
+    let recorded = () => {};
+    const fetchImpl = vi.fn(async () => new Response("", { status: 401 }));
+    const svc = service(fetchImpl as unknown as typeof fetch, {
+      onAuthFailure: () => new Promise<void>((resolve) => (recorded = resolve)),
+    });
+    const first = expect(svc.embed(["a"])).rejects.toThrow();
+    await vi.waitFor(() => expect(fetchImpl).toHaveBeenCalledTimes(1));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await expect(svc.embed(["b"])).rejects.toThrow();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    recorded();
+    await first;
+  });
+
   it("retries 429 a bounded number of times then reports rate_limited", async () => {
     const fetchImpl = vi.fn(
       async () => new Response("slow down", { status: 429 }),

@@ -88,6 +88,8 @@ Concrete shape:
   Existing vectors stay and are not queried (a query vector cannot be built).
 - Provider-side `401/403` on use auto-marks the credential `invalid` after N
   consecutive failures so we stop hammering and surface it in the console.
+  A refusal counts only while the credential still holds the refused key
+  (compared by `fingerprint`), and makes the instance read the key again.
 
 ### 2.3 Who may set it
 
