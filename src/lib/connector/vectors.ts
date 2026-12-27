@@ -7,12 +7,12 @@ import { asDatabaseError } from "./database";
 type Index = NonNullable<FactStore["vectorize"]>;
 
 /**
- * Vectors in one request, of 1,536 numbers each. Writing about 20 took 9 to 11 ms
- * of CPU on a real Workers Free account, which allows 10. Reading 20 takes about
- * 80% of that, by our estimate. Vectorize would allow 20.
+ * Vectors in one request, of 1,536 numbers each. Workers Free allows 10 ms of CPU.
+ * On a real account, writing 10 took at least 8 ms, in a phase that reached 10.3.
+ * Reading 10 stayed at 8.0 or less.
  */
 const READ_AT_ONCE = 10;
-const WRITTEN_AT_ONCE = 10;
+const WRITTEN_AT_ONCE = 5;
 
 /** asIndexError turns a failure into what users of a Vectorize binding expect. */
 function asIndexError(error: unknown): unknown {
