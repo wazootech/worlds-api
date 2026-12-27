@@ -77,7 +77,7 @@ beforeEach(() => {
 });
 
 describe("the provenance setting", () => {
-  it("is off by default, and shown on the world, in lists and after changes", async () => {
+  it("is off in a world without a setting, and shown on the world, in lists and after changes", async () => {
     const get = async () =>
       (
         await readJson<{ provenance: boolean }>(
@@ -101,15 +101,58 @@ describe("the provenance setting", () => {
     expect(await get()).toBe(false);
   });
 
-  it("can be set when creating a world", async () => {
+  /** Creates a world and imports a fact with a source into it. */
+  async function createAndImport(settings: object) {
     const created = await http(makeEnv(), "w-token", "/worlds", {
       method: "POST",
-      body: JSON.stringify({ provenance: true }),
+      body: JSON.stringify(settings),
     });
     expect(created.status).toBe(201);
-    const world = await readJson<{ id: string; provenance: boolean }>(created);
-    expect(world.provenance).toBe(true);
-    expect(await read({}, "w-token", world.id)).toEqual([]);
+    const { id, provenance } = await readJson<{
+      id: string;
+      provenance: boolean;
+    }>(created);
+    const stored = await http(makeEnv(), "w-token", `/worlds/${id}`);
+    expect(await readJson(stored)).toMatchObject({ provenance });
+    const imported = await call("w-token", `${id}/import`, {
+      data: `<${CAR}> <${COLOR}> "red" .`,
+      source: "crm",
+    });
+    expect(imported.status).toBe(200);
+    return { id, provenance, answer: await readJson<object>(imported) };
+  }
+
+  it.each([{}, { provenance: true }])(
+    "is on in a world created with %j",
+    async (settings) => {
+      const { id, provenance, answer } = await createAndImport(settings);
+      expect(provenance).toBe(true);
+      expect(answer).toEqual({ imported: { quads: 1, chunks: 0 } });
+      const [row] = await read({}, "w-token", id);
+      expect(row).toMatchObject({ type: "write", source: "crm" });
+    },
+  );
+
+  it("stays off in a world created with it off", async () => {
+    const { id, provenance, answer } = await createAndImport({
+      provenance: false,
+    });
+    expect(provenance).toBe(false);
+    expect(answer).toMatchObject({ sourceIgnored: true });
+    const res = await call("w-token", `${id}/provenance`, { subject: CAR });
+    expect(res.status).toBe(409);
+  });
+
+  it("stays off in an older world that is renamed, imported into, deleted and restored", async () => {
+    await call("w-token", WORLD_A, { displayName: "New name" }, "PATCH");
+    await importColor("red");
+    await http(makeEnv(), "w-token", `/worlds/${WORLD_A}`, {
+      method: "DELETE",
+    });
+    const restored = await call("admin-key", `${WORLD_A}/undelete`, {});
+    expect(restored.status).toBe(200);
+    expect(await readJson(restored)).toMatchObject({ provenance: false });
+    expect(db.raw.prepare("SELECT * FROM world_provenance").all()).toEqual([]);
   });
 
   it("applies to the next write, with no records for what came before", async () => {
@@ -137,6 +180,34 @@ describe("the provenance setting", () => {
       "predicate",
       "subject",
     ]);
+  });
+});
+
+describe("a source that is not saved", () => {
+  const FACT = "<urn:s> <urn:p> <urn:o> .";
+  it.each([
+    ["Turtle", { data: FACT }],
+    [
+      "JSON rows",
+      {
+        data: '[{"subject":"urn:s","predicate":"urn:p","object":"urn:o"}]',
+        contentType: "application/json",
+      },
+    ],
+    ["text", { data: "One line", contentType: "text/plain" }],
+  ])("is named in the answer to an import of %s", async (_, body) => {
+    const send = async (extra: object) => {
+      const res = await call("w-token", `${WORLD_A}/import`, {
+        ...body,
+        ...extra,
+      });
+      expect(res.status).toBe(200);
+      return readJson<object>(res);
+    };
+    expect(await send({ source: "crm" })).toHaveProperty("sourceIgnored", true);
+    expect(await send({})).not.toHaveProperty("sourceIgnored");
+    await setProvenance(WORLD_A, true);
+    expect(await send({ source: "crm" })).not.toHaveProperty("sourceIgnored");
   });
 });
 

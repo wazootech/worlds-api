@@ -355,7 +355,7 @@
           },
           "provenance": {
             "type": "boolean",
-            "description": "Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses."
+            "description": "Record when each fact is written or removed, by which API key and from what source. On when omitted. Each fact written or removed uses about 2 more database rows. Send false for a world that needs no records."
           },
           "shacl": {
             "type": "boolean",
@@ -482,6 +482,13 @@
               "chunks"
             ],
             "description": "Imported quad and chunk counts."
+          },
+          "sourceIgnored": {
+            "type": "boolean",
+            "enum": [
+              true
+            ],
+            "description": "Present when the import had a source that was not saved, because the world doesn't keep provenance. The facts were imported. Turn provenance on with PATCH /worlds/{worldId}; it records later writes only. Omitted otherwise."
           },
           "warningCount": {
             "type": "integer",
@@ -714,7 +721,7 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200,
-            "description": "Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, and ignored otherwise."
+            "description": "Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, as new worlds do unless they were created with provenance off. Otherwise it is not saved, and the answer has sourceIgnored."
           },
           "document": {
             "type": "string",
@@ -1278,7 +1285,7 @@
             "type": "integer",
             "minimum": 1,
             "maximum": 1000000000,
-            "description": "Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 13 rows, or about 18 if its object is text, and long text costs more. With inference on, an asserted quad costs about 13 more, and so does each quad inferred from it."
+            "description": "Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 13 rows, or about 18 if its object is text, and long text costs more. A world that keeps provenance, as new worlds do, uses about 2 more for each quad written or removed. With inference on, an asserted quad costs about 13 more, and so does each quad inferred from it."
           }
         },
         "required": [

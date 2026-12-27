@@ -9,7 +9,7 @@ import {
 } from "@/lib/auth";
 import { maxImportQuads, maxImportBytes } from "@/lib/abuse";
 import { restartWindowedPass } from "@/lib/embeddings/store";
-import { writeProvenance } from "@/lib/provenance";
+import { importStamp } from "@/lib/provenance";
 import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
 import { storageRefusal } from "@/lib/world-storage";
 import { countWorldUsage } from "@/lib/world-usage";
@@ -91,15 +91,15 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
     // windowed reindex that would later record `ready` (worlds-api#127).
     await restartWindowedPass(env, worldId).catch(() => {});
     const quadsCap = maxImportQuads(env);
-    const provenance = writeProvenance(ref, auth, body.source);
+    const stamp = importStamp(ref, auth, body.source);
     const { data, document } = body;
     const rdf = (client: WorldSdk) =>
-      importRdf(c, client, data, mediaType, quadsCap, { provenance, document });
+      importRdf(c, client, data, mediaType, quadsCap, { ...stamp, document });
     if (body.vectors) return importWithVectors(c, env, ref, data, rdf);
     const client = await getWorldSdk(env, ref);
 
     if (contentType === "application/json") {
-      return importJsonQuads(c, client, body.data, quadsCap, provenance);
+      return importJsonQuads(c, client, body.data, quadsCap, stamp);
     }
     if (
       contentType === "text/plain" ||
@@ -108,7 +108,7 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
       return importTextChunks(c, client, data, quadsCap, {
         env,
         ref,
-        provenance,
+        ...stamp,
       });
     }
     if ((RDF_IMPORT_CONTENT_TYPES as readonly string[]).includes(mediaType)) {

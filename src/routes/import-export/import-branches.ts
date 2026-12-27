@@ -4,7 +4,7 @@ import { materializeImportQuads } from "@wazootech/worlds-sdk/quad-store";
 import type { getWorldSdk } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
 import { warningFields } from "@/lib/shacl-warnings";
-import type { WriteProvenance } from "@/lib/provenance";
+import type { ImportStamp } from "@/lib/provenance";
 import { countWorldUsage } from "@/lib/world-usage";
 import { checkJsonRows, JsonRowsError, parseJsonRows } from "./json-rows";
 import { quadToNQuad } from "./nquads";
@@ -21,7 +21,7 @@ export async function importJsonQuads(
   client: WorldSdk,
   data: string,
   quadsCap: number,
-  provenance?: WriteProvenance,
+  { provenance, sourceIgnored }: ImportStamp,
 ) {
   let items: unknown[];
   try {
@@ -55,6 +55,7 @@ export async function importJsonQuads(
   countImported(c, items.length);
   return respond(c, {
     imported: { quads: items.length, chunks: 0 },
+    ...(sourceIgnored && { sourceIgnored }),
     ...(await warningFields(c, result)),
   });
 }

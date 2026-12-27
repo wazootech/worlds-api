@@ -84,9 +84,10 @@ The OpenAPI document that the client is generated from is exported as
 
 ### Provenance
 
-A world created or updated with `provenance: true` records which API key wrote
-each fact, and when. It is off by default, and facts written while it is off
-never get records.
+A world with provenance records which API key wrote each fact, and when. New
+worlds have it on, unless they are created with `provenance: false`. Worlds from
+before this default have it off. Facts written while it is off never get records,
+and an import then answers `sourceIgnored: true` if it had a `source`.
 
 ```ts
 import {
@@ -96,7 +97,7 @@ import {
 } from "@wazootech/worlds-client";
 
 const path = { worldId: "w_<world-uid>" };
-await updateWorld({ client, path, body: { provenance: true } });
+await updateWorld({ client, path, body: { provenance: true } }); // for an older world
 await importWorld({
   client,
   path,

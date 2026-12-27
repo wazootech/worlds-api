@@ -106,7 +106,9 @@ were never explicitly resolved. This section resolves them:
 
 - Worlds: `/worlds`, `/worlds/:worldId`
 - Search: `/worlds/:worldId/search`
-- Provenance (per-world, off by default): `/worlds/:worldId/provenance`
+- Provenance (per-world, on for new worlds): `/worlds/:worldId/provenance`.
+  Worlds created before this default keep it off until it is turned on. An
+  import with a `source` into a world that keeps none answers `sourceIgnored`
 - SHACL shapes (per-world, on by default): put them in the graph
   `https://schema.wazoo.dev/ShapesGraph`, and a write that breaks them gets a 422.
   Shapes at its older address, `https://wazoo.dev/ns/worlds#shapes`, count too

@@ -4,7 +4,7 @@ import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import { sha256Hex } from "@/lib/crypto";
 import { respondError } from "@/lib/error-response";
 import { factStore } from "@/lib/fact-store";
-import type { WriteProvenance } from "@/lib/provenance";
+import type { ImportStamp } from "@/lib/provenance";
 import { respond } from "@/lib/respond";
 import { warningFields } from "@/lib/shacl-warnings";
 import type { WorldDatabaseRef } from "@/lib/world-db";
@@ -15,10 +15,9 @@ import { HTTPS_TEXT } from "./text-predicates";
 const { literal, namedNode, quad } = DataFactory;
 
 /** ImportTextOptions is where the text goes, and who sent it. */
-export interface ImportTextOptions {
+export interface ImportTextOptions extends ImportStamp {
   env: Env;
   ref: WorldDatabaseRef;
-  provenance?: WriteProvenance;
 }
 
 /** importTextChunks stores each line of a text that isn't empty as one fact. */
@@ -27,7 +26,7 @@ export async function importTextChunks(
   client: WorldSdk,
   data: string,
   quadsCap: number,
-  { env, ref, provenance }: ImportTextOptions,
+  { env, ref, provenance, sourceIgnored }: ImportTextOptions,
 ) {
   const lines = data
     .split("\n")
@@ -67,6 +66,7 @@ export async function importTextChunks(
   countImported(c, quads.length);
   return respond(c, {
     imported: { quads: 0, chunks: quads.length },
+    ...(sourceIgnored && { sourceIgnored }),
     ...(await warningFields(c, result)),
   });
 }
