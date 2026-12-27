@@ -17,7 +17,13 @@ import {
   type ExportFormat,
 } from "./constants";
 import { streamedBody, wholeBody } from "./export-body";
-import { type ExportPage, namedGraphIn, readExportPage } from "./export-page";
+import { exportETag, matchesETag } from "./export-etag";
+import {
+  type ExportPage,
+  type ExportPageRequest,
+  namedGraphIn,
+  readExportPage,
+} from "./export-page";
 import { exportRoute } from "./export-route";
 import { textStream } from "./export-stream";
 import { factsWithVectors, vectorsMissing } from "./export-vectors";
@@ -96,15 +102,22 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
     if (missing) {
       return respondError(c, vectorsUnusable(missing));
     }
+    const request: ExportPageRequest = {
+      worldId,
+      format: fmt as ExportFormat,
+      offset,
+      limit,
+      statedOnly: query.includeInferred !== "true",
+    };
+    // Read before the facts, so that a write meanwhile makes it too old, never
+    // too new. A reindex changes the vectors, but not the world's version.
+    const etag = vectors ? undefined : await exportETag(env, ref, request);
+    if (etag && matchesETag(c.req.header("If-None-Match"), etag)) {
+      return c.body(null, 304, { ETag: etag });
+    }
     let page: ExportPage;
     try {
-      page = await readExportPage(db, {
-        worldId,
-        format: fmt as ExportFormat,
-        offset,
-        limit,
-        statedOnly: query.includeInferred !== "true",
-      });
+      page = await readExportPage(db, request);
     } catch (error) {
       if (!lacksDerivedColumn(error)) throw error;
       return respondError(c, statedFactsUnknown);
@@ -132,6 +145,7 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
     // cannot carry a JSON field) signal it too.
     return c.body(body, 200, {
       "Content-Type": fmt,
+      ...(etag && { ETag: etag }),
       ...(page.nextOffset !== undefined && {
         "X-Next-Offset": String(page.nextOffset),
       }),

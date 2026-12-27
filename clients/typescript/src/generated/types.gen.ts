@@ -1409,6 +1409,12 @@ export type ImportWorldResponse = ImportWorldResponses[keyof ImportWorldResponse
 
 export type ExportWorldData = {
     body?: never;
+    headers?: {
+        /**
+         * The ETag of an earlier export with the same query parameters. If the world hasn't changed since, the answer is 304 without a body.
+         */
+        'If-None-Match'?: string;
+    };
     path: {
         /**
          * The world-api-minted world ID, a w_ prefix and a lowercase ULID.
