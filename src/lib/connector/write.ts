@@ -3,15 +3,16 @@ import { type Statement, statementsBody } from "./arguments";
 import type { ConnectorClient } from "./client";
 import { guardError, guardWrite } from "./guard";
 import { mergeStatements } from "./merge";
-import { Pieces } from "./pieces";
+import { costOf, Pieces } from "./pieces";
 import { type Result, resultOf, resultsOf } from "./results";
 
 /**
  * A batch within these is sent as it is, and larger ones in pieces. Bytes cost
  * the connector much more CPU than text, but not in a piece, which it doesn't
  * parse. `bytes` are counted before encoding: two vectors of 1,536 numbers.
+ * `cost` is of the whole body, as costOf counts it.
  */
-const DIRECT = { statements: 50, characters: 100_000, bytes: 15_000 };
+const DIRECT = { statements: 50, cost: 100_000, bytes: 15_000 };
 /** The connector refuses a body over 1,000,000 bytes. */
 const MAX_BODY = 1_000_000;
 const PIECES_AT_ONCE = 6;
@@ -87,8 +88,8 @@ export async function runWrite(
   const direct = statementsBody([guard, ...statements]);
   if (
     statements.length <= DIRECT.statements &&
-    direct.length <= DIRECT.characters &&
-    bytesIn(statements) <= DIRECT.bytes
+    bytesIn(statements) <= DIRECT.bytes &&
+    costOf(direct) <= DIRECT.cost
   ) {
     return commit(client, direct, statements.length);
   }

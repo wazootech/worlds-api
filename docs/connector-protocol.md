@@ -156,7 +156,7 @@ A transfer ID has the form of a request ID. Numbers start at 0.
 ### Import
 
 1. Send each piece, in any order and up to six at a time. A piece is text that
-   the connector doesn't read: normally a JSON list of rows, about 250 KB.
+   the connector doesn't read: normally a JSON list of rows, up to 125 KB.
 1. Commit with one `/v1/write` that has
    `"transfer": { "id": "...", "pieces": 8 }`. Its statements copy the rows with
    `INSERT INTO quads (...) SELECT value->>0, ... FROM wazoo_pieces, json_each(body)`
@@ -177,6 +177,9 @@ and 100,000 characters, with at most 15,000 bytes before encoding. That is two
 vectors of 1,536 numbers. The connector has to parse and decode `base64`, which costs much
 more CPU than a piece that it only passes on. So an import of three or more facts with
 vectors sends a few small pieces first, and one of text usually sends none.
+
+**A character outside ASCII counts as 6** in a piece and in a small write, because its bytes
+cost the connector more CPU.
 
 **A failed piece never leaves a write in doubt**, because it changes no facts. So the driver
 treats `UNKNOWN` for a piece like no answer. Only the write that uses the pieces can be
@@ -260,7 +263,7 @@ either. Send it again with the same request ID.
 | What                     | Limit                         | Reason                              |
 | ------------------------ | ----------------------------- | ----------------------------------- |
 | Request body             | 1,000,000 bytes               | A piece is one D1 row, at most 2 MB |
-| Piece                    | About 250 KB                  | 1-3 ms of CPU                       |
+| Piece                    | 125,000 characters            | The most CPU of all requests        |
 | Text answer              | About 500 KB, never over 2 MB | 2-3 ms of CPU; D1's longest text    |
 | JSON answer              | About 100 KB (estimated)      | The connector converts these itself |
 | Statements in a batch    | About 100 (estimated)         | 201 took 2-4 ms of CPU              |

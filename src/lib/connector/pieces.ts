@@ -1,8 +1,27 @@
 import type { Argument, Statement } from "./arguments";
 import { hex, timedId } from "./signing";
 
-/** The size of a piece in characters: up to 750 KB in UTF-8, normally 250 KB. */
-const PIECE_SIZE = 250_000;
+/**
+ * PIECE_SIZE is the most that a piece costs, as costOf counts it: 125 KB of
+ * English text. A full piece is the request that costs the connector the most
+ * CPU, and Workers Free allows 10 ms.
+ */
+export const PIECE_SIZE = 125_000;
+
+/** What one part of a character outside ASCII costs, compared to a letter. */
+const NOT_ASCII = 6;
+const costAt = (text: string, at: number) =>
+  text.charCodeAt(at) < 128 ? 1 : NOT_ASCII;
+
+/**
+ * costOf is how much CPU a text costs the connector, in ASCII characters. Others
+ * take two or three bytes, and each byte costs up to twice as much, as measured.
+ */
+export function costOf(text: string): number {
+  let cost = 0;
+  for (let at = 0; at < text.length; at++) cost += costAt(text, at);
+  return cost;
+}
 
 /** PieceRange is where some data is, as arguments of FROM_PIECES. */
 export type PieceRange = [transfer: string, first: number, last: number];
@@ -31,9 +50,10 @@ export class Pieces {
       size = 0;
     };
     for (const item of items) {
-      if (size + item.length > PIECE_SIZE) close();
+      const cost = costOf(item);
+      if (size + cost > PIECE_SIZE) close();
       list.push(item);
-      size += item.length + 1;
+      size += cost + 1;
     }
     close();
     return [this.transfer, first, this.bodies.length - 1];
@@ -43,7 +63,11 @@ export class Pieces {
   addText(text: string): PieceRange {
     const first = this.bodies.length;
     for (let at = 0; at < text.length;) {
-      let end = Math.min(at + PIECE_SIZE, text.length);
+      let end = at;
+      for (let cost = 0; end < text.length; end++) {
+        cost += costAt(text, end);
+        if (cost > PIECE_SIZE) break;
+      }
       // A character of two halves must not be cut.
       if (/[\uD800-\uDBFF]/.test(text[end - 1])) end--;
       this.bodies.push(text.slice(at, end));
