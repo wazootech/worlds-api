@@ -1,7 +1,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { ConnectorClient } from "@/lib/connector/client";
 import { connectorDatabase } from "@/lib/connector/database";
-import { Reading, withinRequest } from "@/lib/connector/memory";
+import { Reading, reserveQuery, withinRequest } from "@/lib/connector/memory";
 import { sizeOf } from "@/lib/connector/size";
 import { createKeyPair, openSigningKey } from "@/lib/connections/keys";
 import { currentKek } from "@/lib/embeddings/envelope";
@@ -239,6 +239,65 @@ describe("the memory of an isolate", () => {
     long.close(false);
     expect(() => long.add(1)).toThrow("ANSWER_TOO_LARGE");
     expect(hasRoom()).toBe(true);
+  });
+});
+
+describe("the room of a SPARQL request", () => {
+  const read = (storage: string, bytes: number) => {
+    const reading = new Reading(storage);
+    reading.add(bytes);
+    reading.close(true);
+  };
+
+  it("includes the results that it reads", async () => {
+    const others = new Reading("sto_others");
+    others.add(20_000_000);
+    await withinRequest(async () => {
+      const giveBack = reserveQuery("sto_a", 30_000_000, 1_000)!;
+      // Next to the others, 22 MB would be the most without it.
+      read("sto_a", 29_000_000);
+      expect(reserveQuery("sto_b", 14_000_001, 1_000)).toBeUndefined();
+      const second = reserveQuery("sto_b", 14_000_000, 1_000);
+      expect(second).toBeDefined();
+      second!();
+      expect(() => read("sto_a", 3_000_001)).toThrow("ANSWER_TOO_LARGE");
+      giveBack();
+      // What was read still counts until the request ends.
+      expect(reserveQuery("sto_b", 16_000_000, 1_000)).toBeUndefined();
+    });
+    others.close(false);
+    const all = reserveQuery("sto_b", 64_000_000, 1_000);
+    expect(all).toBeDefined();
+    all!();
+  });
+
+  it("leaves room for other requests, and all of it has a limit", () => {
+    const queries = ["sto_a", "sto_b"].map((storage) =>
+      reserveQuery(storage, 20_000_000, 1_000)!,
+    );
+    // Each request takes half of what is free, on whichever account it is.
+    const sizes = { sto_a: 12_000_000, sto_b: 6_000_000, sto_c: 3_000_000 };
+    const others = Object.entries(sizes).map(([storage, bytes]) => {
+      const reading = new Reading(storage);
+      expect(() => reading.add(bytes + 1)).toThrow("BUSY");
+      reading.add(bytes);
+      return reading;
+    });
+    expect(reserveQuery("sto_d", 3_000_001, 1_000)).toBeUndefined();
+    for (const reading of others) reading.close(false);
+    for (const giveBack of queries) giveBack();
+  });
+
+  it("stays taken when its request ends first", async () => {
+    let giveBack: (() => void) | undefined;
+    await withinRequest(async () => {
+      giveBack = reserveQuery("sto_a", 40_000_000, 1_000);
+    });
+    expect(reserveQuery("sto_b", 40_000_000, 1_000)).toBeUndefined();
+    giveBack!();
+    const next = reserveQuery("sto_b", 40_000_000, 1_000);
+    expect(next).toBeDefined();
+    next!();
   });
 });
 

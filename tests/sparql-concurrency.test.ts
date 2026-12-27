@@ -7,84 +7,17 @@ import {
   sparqlSlotsInUse,
 } from "@/routes/sparql/concurrency";
 import {
-  db,
   executionCtx,
   http,
-  makeEnv,
   useCleanupHarness,
   WORLD_A,
 } from "./helpers/byok-cleanup-harness";
+import { Gate } from "./helpers/gate";
 import { readJson, type ErrorBody } from "./helpers/json";
 
 vi.setConfig({ testTimeout: 30_000, hookTimeout: 60_000 });
 
 useCleanupHarness();
-
-type Statement = {
-  __sql: string;
-  bind(...values: unknown[]): Statement;
-  all(): Promise<unknown>;
-  first(): Promise<unknown>;
-};
-
-/**
- * Gate stands between the engine and the quads. While it is closed every read
- * of them waits, so a request stays inside the engine, holding its slot.
- */
-class Gate {
-  private closed = false;
-  failure?: Error;
-  private reached = 0;
-  private readonly waiting: (() => void)[] = [];
-  private readonly watchers: (() => void)[] = [];
-
-  /** env returns the variables of a Worker whose database reads pass the gate. */
-  env(overrides: Partial<Env> = {}): Env {
-    const wrap = (statement: Statement): Statement => {
-      const pass = async () => {
-        if (/\bquads\b/.test(statement.__sql)) await this.pass();
-      };
-      return {
-        ...statement,
-        bind: (...values) => wrap(statement.bind(...values)),
-        all: async () => (await pass(), statement.all()),
-        first: async () => (await pass(), statement.first()),
-      };
-    };
-    const database = {
-      ...db,
-      prepare: (sql: string) => wrap(db.prepare(sql) as Statement),
-    };
-    return makeEnv({ DB: database as unknown as Env["DB"], ...overrides });
-  }
-
-  /** close makes reads wait from now on, and counts them from zero. */
-  close(): void {
-    this.closed = true;
-    this.reached = 0;
-  }
-
-  /** arrived resolves once that many reads have reached the gate since it closed. */
-  async arrived(count: number): Promise<void> {
-    while (this.reached < count) {
-      await new Promise<void>((resolve) => this.watchers.push(resolve));
-    }
-  }
-
-  open(): void {
-    this.closed = false;
-    for (const resolve of this.waiting.splice(0)) resolve();
-  }
-
-  private async pass(): Promise<void> {
-    if (this.failure) throw this.failure;
-    this.reached++;
-    for (const resolve of this.watchers.splice(0)) resolve();
-    if (this.closed) {
-      await new Promise<void>((resolve) => this.waiting.push(resolve));
-    }
-  }
-}
 
 const sparql = (env: Env, query: string, signal?: AbortSignal) =>
   http(env, "w-token", `/worlds/${WORLD_A}/sparql`, {
