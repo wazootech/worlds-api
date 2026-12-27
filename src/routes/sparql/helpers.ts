@@ -10,6 +10,13 @@ import { ResponseSizeError, type ResponseSize } from "./response-size";
 export const SPARQL_TIMEOUT_MESSAGE = "SPARQL query timed out";
 
 /**
+ * TRUNCATED_HEADER is "true" on a SELECT answer that leaves out results. Like
+ * X-Next-Offset on an export, it is there only when there is more: the SPARQL
+ * results body has no standard field for it.
+ */
+export const TRUNCATED_HEADER = "X-Results-Truncated";
+
+/**
  * rowLimitOf returns the limit when the engine stopped a request for building
  * too many rows, and undefined for any other error. Goes by the error's fields,
  * so it works whichever copy of the engine threw it.
@@ -51,13 +58,14 @@ function rowLimitMessage(limit: number): string {
  * escape the route's try/catch, crashing the Worker with Error 1101.
  * Draining here turns those errors into a rejection the route can map to a
  * structured response. Each row it keeps counts towards size, which throws
- * when the body would pass its limit.
+ * when the body would pass its limit. It keeps at most maxRows rows, and cut
+ * says whether there were more.
  */
 export async function materializeBindings(
   bindings: unknown,
   maxRows: number,
   size: ResponseSize,
-): Promise<unknown> {
+): Promise<{ rows: unknown; cut: boolean }> {
   const count = (row: unknown, index: number) => {
     if (index > 0) size.take(1); // the comma
     size.add(row);
@@ -65,7 +73,7 @@ export async function materializeBindings(
   if (Array.isArray(bindings)) {
     const rows = bindings.slice(0, maxRows);
     rows.forEach(count);
-    return rows;
+    return { rows, cut: bindings.length > maxRows };
   }
   const iterable = bindings as
     | {
@@ -75,14 +83,15 @@ export async function materializeBindings(
   if (iterable && typeof iterable[Symbol.asyncIterator] === "function") {
     const rows: unknown[] = [];
     for await (const row of iterable as AsyncIterable<unknown>) {
+      // One row past the limit shows that there are more, and ends the drain.
+      if (rows.length >= maxRows) return { rows, cut: true };
       count(row, rows.length);
       rows.push(row);
-      if (rows.length >= maxRows) break; // bound drain cost
     }
-    return rows;
+    return { rows, cut: false };
   }
   size.add(bindings);
-  return bindings;
+  return { rows: bindings, cut: false };
 }
 
 /**

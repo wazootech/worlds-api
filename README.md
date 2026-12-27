@@ -179,6 +179,9 @@ skill.
 
 - `WORLDS_API_ADMIN_KEY`: admin key used by `wazoo-api` for provisioning and API-key
   management. This is the only secret worlds-api reads.
+- `SPARQL_MAX_RESULTS` (default `1000`): most results a SPARQL `SELECT` returns.
+  When there are more, the answer has the header `X-Results-Truncated: true`.
+  Invalid values keep the default.
 - `SPARQL_MAX_ROWS` (default `100000`): most rows one SPARQL query or update may
   build while it runs. Long text, or much more work than usual for each row,
   reaches the limit with fewer rows. Past it, the request gets a 400
