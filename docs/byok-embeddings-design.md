@@ -171,7 +171,9 @@ instance. A write can still overlap a change. So a reindex that has written its
 vectors records `partial`, from which on writes get vectors, and then `ready`,
 but only if no text is without one. Each write looks at the state again after it
 is stored. A world that missed vectors is `partial`, and a reindex that missed
-some answers `in_progress`: call it again.
+some answers `in_progress`: call it again. One that fails after another reindex
+has recorded `ready`, or on a database error, makes the world `partial` too,
+because it may have cleared part of the index.
 
 Cost estimate surfaced before spend: `GET /worlds/{id}` (or a dry-run reindex)
 returns `chunkCount`, so the console can show "~N chunks will be embedded".

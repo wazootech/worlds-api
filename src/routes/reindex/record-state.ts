@@ -1,5 +1,9 @@
 import type { Env } from "@/env";
-import { becomeReady, factsVersion } from "@/lib/embeddings/missed-vectors";
+import {
+  becomeReady,
+  factsVersion,
+  leaveReady,
+} from "@/lib/embeddings/missed-vectors";
 import {
   setWorldState,
   type WorldEmbeddingStateValue,
@@ -24,21 +28,36 @@ export async function stateRecorder(
     console.warn("embedding state not recorded after reindex", { worldId });
     return false;
   };
+  const record = async (
+    next: WorldEmbeddingStateValue,
+    cursor: string | null,
+  ): Promise<boolean> => {
+    const time = await setWorldState(env, worldId, next, ref.embeddingModel, {
+      cursor,
+      since,
+    });
+    since = time ?? since;
+    return time !== null;
+  };
   return {
-    recordState: async (
+    recordState: (next: WorldEmbeddingStateValue, cursor: string | null) =>
+      record(next, cursor).catch(notRecorded),
+    /**
+     * Records a reindex that failed. It may have cleared what another one
+     * indexed since, so a `ready` that was recorded since doesn't stay.
+     */
+    recordFailure: async (
       next: WorldEmbeddingStateValue,
       cursor: string | null,
     ): Promise<void> => {
       try {
-        since =
-          (await setWorldState(env, worldId, next, ref.embeddingModel, {
-            cursor,
-            since,
-          })) ?? since;
+        if (!(await record(next, cursor))) await leaveReady(env, ref);
       } catch {
         notRecorded();
       }
     },
+    /** For an error that doesn't say how much of the index was written. */
+    recordInterrupted: () => leaveReady(env, ref).catch(notRecorded),
     /** Text that came during the call, and has no vector, needs another one. */
     finish: async () =>
       (await becomeReady(env, ref, { since, version }).catch(notRecorded))

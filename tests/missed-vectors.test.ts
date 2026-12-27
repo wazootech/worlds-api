@@ -12,6 +12,7 @@ import {
   makeEnv,
   SECRET_KEY,
   useCleanupHarness,
+  vectorize,
   WORLD_A,
 } from "./helpers/byok-cleanup-harness";
 
@@ -63,6 +64,90 @@ it("is partial when an older reindex clears a text that a newer one indexed", as
   expect(await state()).toBe("partial");
   expect(await reindex()).toBe("completed");
   expect(chunkRows(WORLD_A)).toHaveLength(2);
+  expect(await state()).toBe("ready");
+});
+
+/** More text than the engine reads, embeds and writes at once. */
+const importPages = () =>
+  http(env, "w-token", `/worlds/${WORLD_A}/import`, {
+    method: "POST",
+    body: JSON.stringify({
+      data: Array.from(
+        { length: 1500 },
+        (_, i) =>
+          `<urn:s:${i}> <urn:p> ${i % 100 ? `<urn:o:${i}>` : `"water ${i}"`} .`,
+      ).join("\n"),
+    }),
+  });
+
+/** Lets a newer reindex finish while the older one embeds its first page. */
+function newerReindexFirst(thenFail: () => void) {
+  const answer = fetchMock.getMockImplementation() as typeof fetch;
+  fetchMock.mockImplementationOnce(async (url: string, init: RequestInit) => {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(await reindex()).toBe("completed");
+    expect(await state()).toBe("ready");
+    thenFail();
+    return answer(url, init);
+  });
+}
+
+it("is partial when the provider fails an older reindex after a newer one", async () => {
+  await importPages();
+  const all = chunkRows(WORLD_A).length;
+  newerReindexFirst(() => {
+    // The older one clears the index for its first page, and fails on the next.
+    const refused = new Response("{}", { status: 400 });
+    fetchMock.mockResolvedValueOnce(refused);
+  });
+  await reindex();
+  expect(chunkRows(WORLD_A).length).toBeLessThan(all);
+  expect(await state()).toBe("partial");
+  expect(await reindex()).toBe("completed");
+  expect(chunkRows(WORLD_A)).toHaveLength(all);
+  expect(await state()).toBe("ready");
+});
+
+it("stays ready when an older window, which clears nothing, fails", async () => {
+  await addLate();
+  env = makeEnv({ EMBEDDING_REINDEX_MAX_CHUNKS: "1" });
+  fetchMock.mockImplementationOnce(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    expect(await reindex()).toBe("in_progress");
+    expect(await reindex()).toBe("completed");
+    return new Response("{}", { status: 400 });
+  });
+  await reindex();
+  expect(chunkRows(WORLD_A)).toHaveLength(2);
+  expect(await state()).toBe("ready");
+});
+
+it("is partial when Vectorize fails an older reindex after a newer one", async () => {
+  newerReindexFirst(() => {
+    vi.spyOn(vectorize, "upsert").mockRejectedValueOnce(new Error("down"));
+  });
+  expect(await reindex()).toBe("completed_with_vector_errors");
+  expect(await state()).toBe("partial");
+  expect(await reindex()).toBe("completed");
+  expect(await state()).toBe("ready");
+});
+
+it("is partial after a database error in the middle of a reindex", async () => {
+  await importPages();
+  const all = chunkRows(WORLD_A).length;
+  const batch = db.batch.bind(db);
+  const failing = vi.spyOn(db, "batch").mockImplementation(async (list) => {
+    if (chunkRows(WORLD_A).length < all) throw new Error("D1_ERROR: reset");
+    return batch(list);
+  });
+  const path = `/worlds/${WORLD_A}/reindex`;
+  const res = await http(env, "w-token", path, { method: "POST" });
+  expect(res.status).toBe(500);
+  expect(chunkRows(WORLD_A).length).toBeLessThan(all);
+  expect(await state()).toBe("partial");
+  failing.mockRestore();
+  expect(await reindex()).toBe("completed");
+  expect(chunkRows(WORLD_A)).toHaveLength(all);
   expect(await state()).toBe("ready");
 });
 

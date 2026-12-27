@@ -96,11 +96,18 @@ export async function becomeReady(
 
 /** Makes a ready world partial if a text has no vector. */
 async function noLongerReady(env: Env, world: WorldPlace, version?: number) {
-  if (!(await lacksVectors(env, world, version))) return;
+  if (await lacksVectors(env, world, version)) await leaveReady(env, world);
+}
+
+/**
+ * leaveReady makes a ready world partial. The new time of a partial world stops
+ * a reindex that is about to call it ready.
+ */
+export async function leaveReady(env: Env, { worldId }: WorldPlace) {
   await execute(
     getDb(env),
-    "UPDATE world_embedding_state SET state = 'partial', update_time = ? WHERE world_id = ? AND state = 'ready'",
-    [now(), world.worldId],
+    "UPDATE world_embedding_state SET state = 'partial', update_time = ? WHERE world_id = ? AND state IN ('ready', 'partial')",
+    [now(), worldId],
   );
 }
 

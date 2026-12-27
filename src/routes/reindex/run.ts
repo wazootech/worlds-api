@@ -64,7 +64,8 @@ export async function runReindex(
       ? await planReindexWindow(env, ref, cursor)
       : ({ windowed: false } as const);
 
-    const { recordState, finish } = await stateRecorder(env, ref, previous);
+    const { recordState, recordFailure, recordInterrupted, finish } =
+      await stateRecorder(env, ref, previous);
 
     // A resumed pass whose previous window was the last: nothing is left
     // to embed, only the state transition (and any cleanup failure).
@@ -99,14 +100,19 @@ export async function runReindex(
     try {
       report = (await sdk.reindex()) as unknown as ReindexResponse;
     } catch (error) {
-      // The embedder threw (outage, wrong-length vectors): the SDK wrote
-      // nothing for this window. Never `ready`; a windowed pass keeps its
-      // cursor so the next call retries the same window.
       const failure = embeddingFailureOf(error);
-      if (!failure) throw error;
+      if (!failure) {
+        // For example a database error, after the old index was cleared.
+        await recordInterrupted();
+        throw error;
+      }
+      // The embedder threw (outage, wrong-length vectors). Never `ready`. A
+      // windowed pass wrote nothing for this window, and keeps its cursor so
+      // the next call retries it. A full one may have cleared the index.
       console.warn("reindex embedding failure", { worldId, ...failure });
       const next = stateAfterFailedReindex(previous, plan.windowed, 0);
-      await recordState(next, plan.windowed ? cursor : null);
+      if (plan.windowed) await recordState(next, cursor);
+      else await recordFailure(next, null);
       return embeddingFailureResponse(c, failure);
     }
     const vectorSync = withCleanup(readVectorSync(report), cleanup);
@@ -141,7 +147,7 @@ export async function runReindex(
           plan.windowed,
           vectorSync.upserted,
         );
-        await recordState(next, plan.windowed ? cursor : null);
+        await recordFailure(next, plan.windowed ? cursor : null);
       }
     } else {
       // The new index has no vectors, for example because the key is invalid.
