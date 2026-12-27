@@ -26,6 +26,7 @@ import {
   useConnectedDatabase,
 } from "./helpers/connected-database";
 import { FORMATS, WHOLE } from "./helpers/export-harness";
+import { envWith } from "./helpers/overlap";
 
 vi.mock("@/lib/fact-store/connected", () => ({
   openConnectedStore: (env: Env, id: string) => openTestStore(env, id),
@@ -260,6 +261,18 @@ it("changes with each batch of a large import", async () => {
   expect(tags.length).toBeGreaterThan(2);
   expect(tags).not.toContain(null);
   expect(new Set(tags).size).toBe(tags.length);
+});
+
+it("is missing when the world is suspended just before the version is read", async () => {
+  const path = `/worlds/${WORLD_A}/export?${NQUADS}`;
+  expect((await importTurtle(makeEnv(), WORLD_A, KEPT)).status).toBe(200);
+  const { env, ran } = envWith("AS stamp", async () =>
+    db.raw.exec("UPDATE worlds SET state = 'suspended'"),
+  );
+  const headers = { "If-None-Match": "*" };
+  const res = await http(env, "w-token", path, { headers });
+  expect([ran(), res.status]).toEqual([true, 200]);
+  expect(res.headers.get("ETag")).toBeNull();
 });
 
 it.each([
