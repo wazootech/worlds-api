@@ -86,8 +86,8 @@ function mergeDeletes(
   }
   if (count === 0) return undefined;
   return {
-    // The plus sign keeps SQLite from reading the whole world to find them.
-    sql: `${start} (SELECT value ${FROM_PIECES}) AND +world_id = ?`,
+    // The key of `quads` starts with the world, so both parts must be usable.
+    sql: `${start} (SELECT value ${FROM_PIECES}) AND world_id = ?`,
     args: [...pieces.addItems(ids), world],
     count,
   };

@@ -232,6 +232,8 @@ describe("an open service, when refusals and calls overlap", () => {
       getApiKey: async () => current,
     });
     const early = expect(svc.embed(["a"])).rejects.toThrow(REJECTED);
+    // Wait for it, so that answers[0] is the early call.
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
     const late = expect(svc.embed(["b"])).rejects.toThrow(REJECTED);
     await vi.waitFor(() => expect(answers).toHaveLength(2));
     current = "new";
