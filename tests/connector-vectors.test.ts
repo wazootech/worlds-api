@@ -24,9 +24,9 @@ it("sends plain numbers, and few enough vectors at once", async () => {
     sent.push(vectors);
     return { mutationId: "m" };
   });
-  await index.upsert(Array.from({ length: 25 }, (_, i) => vector(i)) as never);
-  expect(sent.map((vectors) => vectors.length)).toEqual([10, 10, 5]);
-  expect(sent[2][4]).toEqual({ ...vector(24), values: [24, 0.5] });
+  await index.upsert(Array.from({ length: 12 }, (_, i) => vector(i)) as never);
+  expect(sent.map((vectors) => vectors.length)).toEqual([5, 5, 2]);
+  expect(sent[2][1]).toEqual({ ...vector(11), values: [11, 0.5] });
 });
 
 it("reads any number of vectors, 10 at a time", async () => {
@@ -106,10 +106,10 @@ describe("a request that takes too much CPU", () => {
   afterEach(() => vi.unstubAllGlobals());
 
   it("is halved at once, and the rest is sent in the smaller size", async () => {
-    const { index, sizes, done } = await limited(5);
+    const { index, sizes, done } = await limited(3);
     const vectors = Array.from({ length: 23 }, (_, i) => vector(i));
     const result = await index.upsert(vectors as never);
-    expect(sizes).toEqual([10, 5, 5, 5, 5, 3]);
+    expect(sizes).toEqual([5, 3, 3, 3, 3, 3, 3, 3, 2]);
     expect(done).toEqual(idsOf(23));
     expect(result).toEqual({ mutationId: "m23" });
   });
