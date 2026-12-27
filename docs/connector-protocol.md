@@ -263,6 +263,35 @@ in the 10 ms of CPU of Workers Free. The CPU times are from
 [#331](https://github.com/wazootech/worlds-api/issues/331#issuecomment-7980207090),
 on our own account. **They still need checking on a real Workers Free account.**
 
+### When vectors take too much CPU
+
+Cloudflare then answers instead of the connector, with its error 1102. The driver calls
+this `CPU_LIMIT`.
+
+- **Reading, writing or deleting several vectors:** the driver doesn't repeat the request
+  at the same size. It halves the batch and sends both halves, down to one vector. The rest
+  of the same operation goes in the smaller size too. The next operation starts with the
+  sizes above.
+- **This is safe**, because vector changes give the same result when repeated.
+- **One vector, or a search:** repeated up to twice, after 0.2 and 1 seconds. Then the
+  operation fails, and nothing more of it is sent.
+- **The number of requests is limited**, because each counts toward the account's daily
+  requests. In the worst case each vector has a request of its own, repeated as above.
+  Before that, finding a size that works takes at most this many failed requests:
+
+  | Operation                       | Failed requests          |
+  | ------------------------------- | ------------------------ |
+  | Write any number                | 4                        |
+  | Read up to 20                   | 5                        |
+  | Search with a filter            | 25: 5 reads, in parallel |
+  | Delete 100, as our cleanup does | 7                        |
+  | Delete 500, as the SDK does     | 9                        |
+
+  These count only `CPU_LIMIT`. A lost answer adds repeats of its own.
+
+- **`/v1/read` and `/v1/write` are never split.** They are repeated whole, with the same
+  request ID.
+
 ## Privacy
 
 - The connector writes no logs, and catches every error so that Cloudflare

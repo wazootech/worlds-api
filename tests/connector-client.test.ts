@@ -78,6 +78,24 @@ it("still knows what a later try says for sure", async () => {
   expect(await codeOf(write(async () => access))).toBe("DAILY_LIMIT");
 });
 
+it("repeats a read or write that took too much CPU, with the same ID", async () => {
+  const client = new ConnectorClient(async () => access, "con_1");
+  for (const [path, code, tries] of [
+    ["/v1/write", "UNKNOWN", 5],
+    ["/v1/read", "CPU_LIMIT", 3],
+  ] as const) {
+    answer.mockClear();
+    answers = Array(9).fill(() => new Response("error code: 1102"));
+    expect(await codeOf(client.call("POST", path, "{}"))).toBe(code);
+    const calls = answer.mock.calls as unknown as Array<[string, RequestInit]>;
+    const ids = calls.map(([, { headers }]) =>
+      new Headers(headers).get("X-Wazoo-Request"),
+    );
+    expect(ids).toHaveLength(tries);
+    expect(new Set(ids).size).toBe(1);
+  }
+});
+
 it("never sends anything without https", async () => {
   access.address = "http://a.b.workers.dev";
   expect(await codeOf(write(async () => access))).not.toBe("done");
