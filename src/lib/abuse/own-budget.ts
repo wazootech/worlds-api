@@ -1,6 +1,20 @@
 import type { Env } from "@/env";
 import { sameSecret } from "@/lib/crypto";
 
+/**
+ * CONNECTIONS matches the path of every call for a namespace's connections, and
+ * captures the namespace: one path segment, so it can't be empty or hold a "/".
+ *
+ * Matches, with the namespace "u1":
+ * - /admin/namespaces/u1/connections
+ * - /admin/namespaces/u1/connections/con_1/activate
+ *
+ * Doesn't match:
+ * - /admin/namespaces/u1/connections-x (another word)
+ * - /admin/namespaces//connections (no namespace)
+ * - /admin/namespaces/u1/worlds/connections (not right after the namespace)
+ * - /v1/admin/namespaces/u1/connections (doesn't start with /admin)
+ */
 const CONNECTIONS = /^\/admin\/namespaces\/([^/]+)\/connections(\/|$)/;
 
 /**
