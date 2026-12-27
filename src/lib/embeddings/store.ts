@@ -26,6 +26,7 @@ export type { SetCredentialResult } from "./store/credential-write";
 export {
   KEY_CACHE_TTL_MS,
   credentialSlot,
+  forgetRefusedKey,
   invalidateKeyCache,
 } from "./store/key-cache";
 export { resolveApiKey } from "./store/resolve-key";

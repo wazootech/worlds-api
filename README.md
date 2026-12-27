@@ -170,6 +170,10 @@ marks it purged. Purged worlds cannot be restored. The world's row stays without
 its name. When an account is deleted, the names of its worlds and keys go at
 once, and its worlds cannot be restored.
 
+A world's own key can delete it here without the platform. So `wazoo-api` asks
+`GET /admin/namespaces/{namespace}/deleted-worlds` which worlds are deleted, and
+until when they can be restored.
+
 The diagram is generated from
 [`docs/diagrams/world-lifecycle.feynman.json`](docs/diagrams/world-lifecycle.feynman.json)
 with the [`feynman-diagram`](https://github.com/EthanThatOneKid/feynman-diagram)
@@ -179,6 +183,9 @@ skill.
 
 - `WORLDS_API_ADMIN_KEY`: admin key used by `wazoo-api` for provisioning and API-key
   management. This is the only secret worlds-api reads.
+- `SPARQL_MAX_RESULTS` (default `1000`): most results a SPARQL `SELECT` returns.
+  When there are more, the answer has the header `X-Results-Truncated: true`.
+  Invalid values keep the default.
 - `SPARQL_MAX_ROWS` (default `100000`): most rows one SPARQL query or update may
   build while it runs. Long text, or much more work than usual for each row,
   reaches the limit with fewer rows. Past it, the request gets a 400

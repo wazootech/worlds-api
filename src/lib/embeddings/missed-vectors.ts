@@ -1,0 +1,147 @@
+import type { Env } from "@/env";
+import { execute, getDb, now, query } from "@/lib/db";
+import { factStore, type WorldPlace } from "@/lib/fact-store";
+import { describeError } from "./errors";
+import { setWorldState, type WorldEmbeddingStateValue } from "./store";
+import { hasText, hasUnindexedText, worldVersion } from "./vector-coverage";
+import { isMissingTable } from "./vectors/constants";
+
+/**
+ * An instance decides whether a write gets vectors before it runs, so a write
+ * can overlap a reindex or a change of model. Two rules keep such a world from
+ * staying `ready`:
+ *
+ * - a world becomes `partial` first, from which on new writes get vectors, and
+ *   `ready` only if no text is without one then (becomeReady)
+ * - a write looks at the state again after it is stored (noteWrite)
+ *
+ * Whichever of the two comes last sees the other.
+ */
+
+/** ReindexStart is what a reindex saw before it read any fact. */
+export type ReindexStart = {
+  /** The time of the world's embedding state. */
+  since?: string;
+  /** The version of its facts. */
+  version?: number;
+};
+
+/** Before the first write a world has no tables, and no text either. */
+async function orWithoutTables<T>(read: Promise<T>, empty: T): Promise<T> {
+  try {
+    return await read;
+  } catch (error) {
+    if (isMissingTable(error)) return empty;
+    throw error;
+  }
+}
+
+/**
+ * factsVersion returns the version of a world's facts, for a ReindexStart. One
+ * that can't be read counts as changed, and doesn't stop the reindex.
+ */
+export async function factsVersion(
+  env: Env,
+  world: WorldPlace,
+): Promise<number> {
+  try {
+    const { db } = factStore(env, world);
+    return await orWithoutTables(worldVersion(db, world.worldId), 0);
+  } catch {
+    return -1;
+  }
+}
+
+/** Says whether a text has no vector, or since `version` is in no index. */
+async function lacksVectors(
+  env: Env,
+  world: WorldPlace,
+  version?: number,
+): Promise<boolean> {
+  const { db } = factStore(env, world);
+  const { worldId } = world;
+  const find = async () =>
+    (await hasText(db, worldId, { withoutVector: true })) ||
+    (version !== undefined &&
+      version !== (await worldVersion(db, worldId)) &&
+      (await hasUnindexedText(db, worldId)));
+  return orWithoutTables(find(), false);
+}
+
+/**
+ * becomeReady records that all vectors of a world are written, and says whether
+ * the world is ready now. It stays `partial` when a text has no vector. After a
+ * reindex, nothing changes if the state was recorded again since its start.
+ */
+export async function becomeReady(
+  env: Env,
+  world: WorldPlace & { embeddingModel: string },
+  { since, version }: ReindexStart = {},
+): Promise<boolean> {
+  const { worldId, embeddingModel } = world;
+  const live = await setWorldState(env, worldId, "partial", embeddingModel, {
+    since,
+  });
+  if (live === null || (await lacksVectors(env, world, version))) return false;
+  const ready = await setWorldState(env, worldId, "ready", embeddingModel, {
+    since: live,
+  });
+  return ready !== null;
+}
+
+/**
+ * noteWrite runs after each write of a world's facts. `model` is the one that
+ * made its vectors, or undefined when it stored none. It never throws, because
+ * the write is done.
+ */
+export async function noteWrite(
+  env: Env,
+  world: WorldPlace,
+  model: string | undefined,
+): Promise<void> {
+  try {
+    await (model === undefined
+      ? noteWithoutVectors(env, world)
+      : noteModel(env, world, model));
+  } catch (error) {
+    console.warn("embedding state not checked after a write", {
+      worldId: world.worldId,
+      reason: describeError(error),
+    });
+  }
+}
+
+/** Vectors of a model that the world no longer has are of no use to search. */
+async function noteModel(env: Env, { worldId }: WorldPlace, model: string) {
+  await execute(
+    getDb(env),
+    `UPDATE world_embedding_state
+        SET state = CASE state WHEN 'ready' THEN 'partial' ELSE state END,
+            reindex_cursor = NULL, update_time = ?
+      WHERE world_id = ? AND model <> ?`,
+    [now(), worldId, model],
+  );
+}
+
+/**
+ * In a stale world, a reindex in several calls starts again, because the text
+ * may be behind its cursor (worlds-api#127). The new time of a partial world
+ * stops a reindex that is about to call it ready.
+ */
+async function noteWithoutVectors(env: Env, world: WorldPlace) {
+  const { worldId } = world;
+  const [row] = await query<{ state: WorldEmbeddingStateValue }>(
+    getDb(env),
+    `UPDATE world_embedding_state
+        SET reindex_cursor = CASE state WHEN 'stale' THEN NULL ELSE reindex_cursor END,
+            update_time = CASE state WHEN 'partial' THEN ? ELSE update_time END
+      WHERE world_id = ? RETURNING state`,
+    [now(), worldId],
+  );
+  if (row?.state !== "ready" || !(await lacksVectors(env, world))) return;
+  await execute(
+    getDb(env),
+    "UPDATE world_embedding_state SET state = 'partial', update_time = ? WHERE world_id = ? AND state = 'ready'",
+    [now(), worldId],
+  );
+}

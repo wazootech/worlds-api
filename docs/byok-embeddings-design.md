@@ -88,6 +88,8 @@ Concrete shape:
   Existing vectors stay and are not queried (a query vector cannot be built).
 - Provider-side `401/403` on use auto-marks the credential `invalid` after N
   consecutive failures so we stop hammering and surface it in the console.
+  A refusal counts only while the credential still holds the refused key
+  (compared by `fingerprint`), and makes the instance read the key again.
 
 ### 2.3 Who may set it
 
@@ -163,6 +165,14 @@ write:
    response returns `embeddingState: "stale"` so clients can prompt. This also
    corrects the endpoint description that currently over-promises.
 
+Each request reads the state with the world, in one query, and it is part of
+the key of the SDK cache, so a change applies to the next request on every
+instance. A write can still overlap a change. So a reindex records `partial`
+first, from which on writes get vectors, and `ready` only if no text is without
+one then. Each write looks at the state again after it is stored. A world that
+missed vectors is `partial`, and a reindex that missed some answers
+`in_progress`: call it again.
+
 Cost estimate surfaced before spend: `GET /worlds/{id}` (or a dry-run reindex)
 returns `chunkCount`, so the console can show "~N chunks will be embedded".
 
@@ -174,7 +184,7 @@ returns `chunkCount`, so the console can show "~N chunks will be embedded".
 - Once `@wazootech/worlds-cloudflare` throws on embedding failure (worlds-cloudflare#91),
   an embedding outage or wrong-length vector no longer arrives as
   `embeddingFailures`. Reindex answers `502 EMBEDDING_FAILED` (or `429
-  EMBEDDING_BUDGET_EXCEEDED` for a mid-run budget), never records `ready`, and a
+EMBEDDING_BUDGET_EXCEEDED` for a mid-run budget), never records `ready`, and a
   windowed pass keeps its cursor so a retry re-runs the same window. SPARQL
   update and import answer the same 502 with nothing written.
 - Provider `429`: bounded retry with backoff inside a batch; remaining chunks

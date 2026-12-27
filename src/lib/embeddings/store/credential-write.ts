@@ -1,6 +1,5 @@
 import type { Env } from "@/env";
 import { ACCOUNT_EXISTS, execute, getDb, now, uid } from "@/lib/db";
-import { sha256Hex } from "@/lib/crypto";
 import {
   modelIdsForProvider,
   type EmbeddingProviderId,
@@ -8,7 +7,7 @@ import {
 import { credentialAad, currentKek, sealKey } from "@/lib/embeddings/envelope";
 import { markNamespaceStale } from "@/lib/embeddings/vectors";
 import type { CredentialRow } from "./credential-types";
-import { getCredential } from "./credentials";
+import { getCredential, keyFingerprint } from "./credentials";
 import { invalidateKeyCache } from "./key-cache";
 
 export type SetCredentialResult =
@@ -30,7 +29,7 @@ export async function setCredential(
   if (!kek) return { ok: false, reason: "kek_unavailable" };
 
   const db = getDb(env);
-  const fingerprint = (await sha256Hex(apiKey)).slice(0, 8);
+  const fingerprint = await keyFingerprint(apiKey);
   const last4 = apiKey.slice(-4);
 
   // The AAD binds the credential_id, so the sealed value must be produced for

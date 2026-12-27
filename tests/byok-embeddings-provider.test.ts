@@ -336,6 +336,7 @@ describe("getWorldSdk wiring", () => {
     chunkSize: 1000,
     topK: 5,
     minScore: 0,
+    embeds: true,
   };
 
   it("threads the world's model with pinned dimensions when ready", async () => {

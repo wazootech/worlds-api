@@ -8,7 +8,8 @@ the user's Cloudflare sign-in. The connector itself is described in the
 
 All endpoints need the admin key, and are under
 `/admin/namespaces/{namespace}/connections`. Errors have the usual
-[form](errors.md).
+[form](errors.md). Each namespace has a rate limit of its own for these calls, so
+people who connect at the same time don't use up each other's, or that of other calls.
 
 | Endpoint                 | What it does                                    |
 | ------------------------ | ----------------------------------------------- |
