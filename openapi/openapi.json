@@ -3149,11 +3149,11 @@
                   "enum": [
                     "true"
                   ],
-                  "description": "Sent only when a SELECT has more results than the server returns, so results are missing from the body. Without it, the answer is complete. To read the rest, page with ORDER BY, LIMIT and OFFSET in the query.",
+                  "description": "Sent only when a SELECT has more results than the server returns, so results are missing from the body. Without it, the answer is complete. To read every result, page from the start with ORDER BY, LIMIT and OFFSET in the query.",
                   "example": "true"
                 },
                 "required": false,
-                "description": "Sent only when a SELECT has more results than the server returns, so results are missing from the body. Without it, the answer is complete. To read the rest, page with ORDER BY, LIMIT and OFFSET in the query."
+                "description": "Sent only when a SELECT has more results than the server returns, so results are missing from the body. Without it, the answer is complete. To read every result, page from the start with ORDER BY, LIMIT and OFFSET in the query."
               }
             },
             "content": {

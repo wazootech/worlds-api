@@ -59,7 +59,7 @@ export const sparqlWorldRoute = createRoute({
       headers: z.object({
         [TRUNCATED_HEADER]: z.literal("true").optional().openapi({
           description:
-            "Sent only when a SELECT has more results than the server returns, so results are missing from the body. Without it, the answer is complete. To read the rest, page with ORDER BY, LIMIT and OFFSET in the query.",
+            "Sent only when a SELECT has more results than the server returns, so results are missing from the body. Without it, the answer is complete. To read every result, page from the start with ORDER BY, LIMIT and OFFSET in the query.",
           example: "true",
         }),
       }),
