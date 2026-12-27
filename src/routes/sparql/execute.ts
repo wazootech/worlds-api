@@ -2,10 +2,8 @@ import { respondError } from "@/lib/error-response";
 import type { Context } from "hono";
 import type { Env } from "@/env";
 import {
-  sparqlMaxConcurrent,
   sparqlMaxResponseBytes,
   sparqlMaxResults,
-  sparqlMaxRows,
   sparqlTimeoutMs,
 } from "@/lib/abuse";
 import {
@@ -41,7 +39,7 @@ import {
 } from "./helpers";
 import { reconcileAfterUpdate } from "./reconcile";
 import { ResponseSize } from "./response-size";
-import { serverBusy, takeSparqlSlot } from "./concurrency";
+import { serverBusy, type SparqlSlot, takeSparqlSlot } from "./concurrency";
 
 type Client = Awaited<ReturnType<typeof getWorldSdk>>;
 
@@ -68,7 +66,8 @@ function finishWithoutClient(c: Context, work: Promise<unknown>): void {
 /**
  * executeSparql runs a request when this isolate has a slot for it, and
  * answers 503 at once when it has none. The slot is held until the response
- * body is built, because that is when the request's memory is let go.
+ * body is built, because that is when the request's memory is let go. A world
+ * in a connected account has a slot of its connection, apart from all others.
  *
  * A query stops when its client goes away. An update goes on: stopping after
  * its write would skip removing the vectors of deleted text.
@@ -81,14 +80,10 @@ export async function executeSparql(
   query: string,
   update?: SparqlUpdate,
 ) {
-  const release = takeSparqlSlot(
-    sparqlMaxConcurrent(env),
-    sparqlTimeoutMs(env),
-  );
-  if (!release) return serverBusy(c);
-  const response = runSparql(c, env, client, world, query, update).finally(
-    release,
-  );
+  const slot = takeSparqlSlot(env, world);
+  if (!slot) return serverBusy(c);
+  const run = runSparql(c, env, client, world, query, slot, update);
+  const response = run.finally(slot.release);
   if (update) finishWithoutClient(c, response);
   return response;
 }
@@ -99,6 +94,7 @@ async function runSparql(
   client: Client,
   world: WorldPlace,
   query: string,
+  slot: SparqlSlot,
   update?: SparqlUpdate,
 ) {
   try {
@@ -106,7 +102,7 @@ async function runSparql(
       query: query,
       ...(!update && { signal: c.req.raw.signal }),
       timeoutMs: sparqlTimeoutMs(env),
-      maxRows: sparqlMaxRows(env),
+      maxRows: slot.maxRows,
       ...(update?.provenance && { provenance: update.provenance }),
     });
     if (result.kind === "select") {
@@ -132,6 +128,7 @@ async function runSparql(
       return respond(c, result.data);
     }
     if (result.kind === "void") {
+      slot.engineDone();
       // The engine deletes quads but leaves their chunk rows, and with
       // them the vectors whose Vectorize metadata carries the removed
       // text. Remove those vectors (and the orphaned chunk rows) now;

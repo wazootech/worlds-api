@@ -1560,7 +1560,7 @@ export type SparqlWorldErrors = {
      */
     502: EmbeddingFailureResponse;
     /**
-     * The server is busy with other SPARQL requests (SERVER_BUSY). The request did not run; retry after the seconds in the Retry-After header.
+     * The server is busy (SERVER_BUSY). The request did not run; retry after the seconds in the Retry-After header.
      */
     503: ErrorResponse;
     /**
