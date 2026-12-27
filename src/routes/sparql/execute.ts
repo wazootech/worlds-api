@@ -37,6 +37,7 @@ import {
   materializeBindings,
   SPARQL_TIMEOUT_MESSAGE,
   tooLargeMessage,
+  TRUNCATED_HEADER,
 } from "./helpers";
 import { reconcileAfterUpdate } from "./reconcile";
 import { ResponseSize } from "./response-size";
@@ -116,18 +117,16 @@ async function runSparql(
         ...result.data,
         results: { ...result.data.results, bindings: [] },
       });
-      const data = {
+      const { rows, cut } = await materializeBindings(
+        result.data.results.bindings,
+        sparqlMaxResults(env),
+        size,
+      );
+      if (cut) c.header(TRUNCATED_HEADER, "true");
+      return respond(c, {
         ...result.data,
-        results: {
-          ...result.data.results,
-          bindings: await materializeBindings(
-            result.data.results.bindings,
-            sparqlMaxResults(env),
-            size,
-          ),
-        },
-      };
-      return respond(c, data);
+        results: { ...result.data.results, bindings: rows },
+      });
     }
     if (result.kind === "ask") {
       return respond(c, result.data);

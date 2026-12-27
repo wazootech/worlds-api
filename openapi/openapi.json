@@ -3141,7 +3141,21 @@
         },
         "responses": {
           "200": {
-            "description": "SPARQL query result: SPARQL JSON results for SELECT and ASK, or an update's SparqlUpdateResponse (see components).",
+            "description": "SPARQL query result: SPARQL JSON results for SELECT and ASK, or an update's SparqlUpdateResponse (see components). A SELECT returns at most the server's maximum number of results (1,000 on the hosted API). When there are more, the X-Results-Truncated header is true; the body is the same standard JSON either way.",
+            "headers": {
+              "X-Results-Truncated": {
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "true"
+                  ],
+                  "description": "Sent only when a SELECT has more results than the server returns, so results are missing from the body. Without it, the answer is complete. To read the rest, page with ORDER BY, LIMIT and OFFSET in the query.",
+                  "example": "true"
+                },
+                "required": false,
+                "description": "Sent only when a SELECT has more results than the server returns, so results are missing from the body. Without it, the answer is complete. To read the rest, page with ORDER BY, LIMIT and OFFSET in the query."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
