@@ -9,6 +9,7 @@ import { EmbeddingFailureResponseSchema } from "@/lib/embeddings/failure";
 import { ERROR_CATALOG } from "@/lib/error-catalog";
 import { concurrentWriteResponses } from "@/lib/concurrent-writes";
 import { shaclFailureResponses } from "@/lib/shacl-failure";
+import { TRUNCATED_HEADER } from "./helpers";
 
 export const sparqlNoWorldRoute = createRoute({
   method: "post",
@@ -54,7 +55,14 @@ export const sparqlWorldRoute = createRoute({
   responses: {
     200: {
       description:
-        "SPARQL query result: SPARQL JSON results for SELECT and ASK, or an update's SparqlUpdateResponse (see components).",
+        "SPARQL query result: SPARQL JSON results for SELECT and ASK, or an update's SparqlUpdateResponse (see components). A SELECT returns at most the server's maximum number of results (1,000 on the hosted API). When there are more, the X-Results-Truncated header is true; the body is the same standard JSON either way.",
+      headers: z.object({
+        [TRUNCATED_HEADER]: z.literal("true").optional().openapi({
+          description:
+            "Sent only when a SELECT has more results than the server returns, so results are missing from the body. Without it, the answer is complete. To read every result, page from the start with ORDER BY, LIMIT and OFFSET in the query.",
+          example: "true",
+        }),
+      }),
       content: {
         "application/json": {
           schema: z.any(),

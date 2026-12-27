@@ -28,6 +28,7 @@ import { registerNamespaceStorageRoutes } from "./routes/namespace-storage";
 import { registerDatabaseSizeRoute } from "./routes/database-size";
 import { registerDeletedWorldsRoute } from "./routes/deleted-worlds";
 import { registerUsageRoutes } from "./routes/usage";
+import { TRUNCATED_HEADER } from "./routes/sparql/helpers";
 import { SparqlUpdateResponseSchema } from "./lib/shacl-warnings";
 
 const app = new OpenAPIHono<{ Bindings: Env }>({
@@ -41,6 +42,8 @@ app.use(
   cors({
     origin: (origin, c) =>
       isOriginAllowed(origin, c.env as unknown as Env) ? origin : null,
+    // A browser hides other response headers from the page.
+    exposeHeaders: [TRUNCATED_HEADER],
   }),
 );
 

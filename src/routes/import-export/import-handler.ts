@@ -8,7 +8,6 @@ import {
   unauthorized,
 } from "@/lib/auth";
 import { maxImportQuads, maxImportBytes } from "@/lib/abuse";
-import { restartWindowedPass } from "@/lib/embeddings/store";
 import { writeProvenance } from "@/lib/provenance";
 import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
 import { storageRefusal } from "@/lib/world-storage";
@@ -87,9 +86,6 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
     const full = await storageRefusal(env, ref);
     if (full) return respondError(c, full);
 
-    // Chunks this import cannot embed must not be hidden by a running
-    // windowed reindex that would later record `ready` (worlds-api#127).
-    await restartWindowedPass(env, worldId).catch(() => {});
     const quadsCap = maxImportQuads(env);
     const provenance = writeProvenance(ref, auth, body.source);
     const { data, document } = body;

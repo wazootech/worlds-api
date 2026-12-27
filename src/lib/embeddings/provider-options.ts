@@ -33,9 +33,13 @@ export type EmbeddingClientOptions = {
    * Must throw EmbeddingError("budget_exceeded") when spend is not allowed.
    */
   reserve: (units: number) => Promise<void>;
-  /** Called on provider 401/403 and on a success after prior failures. */
-  onAuthFailure?: () => Promise<void> | void;
-  onSuccess?: () => Promise<void> | void;
+  /**
+   * Called with the key that was used: on a provider 401/403, and on each
+   * success. After a refusal getApiKey is asked again, so onAuthFailure must
+   * make it forget the refused key.
+   */
+  onAuthFailure?: (apiKey: string) => Promise<void> | void;
+  onSuccess?: (apiKey: string) => Promise<void> | void;
   fetchImpl?: typeof fetch;
   sleep?: (ms: number) => Promise<void>;
   /** Deadline for one provider request, including reading the body. */
