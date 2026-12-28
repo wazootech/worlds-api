@@ -17,8 +17,11 @@ import type { CallOptions } from "./send";
 const SMALL = 100;
 /** Most bytes of them. It is far more than normal rows need. */
 const MAX_SMALL = 1_000_000;
-/** A result up to this many bytes is one text. */
-const ONE_TEXT = 500_000;
+/**
+ * A result up to this many bytes is one text. More would cost the connector too
+ * much CPU, above all with characters outside ASCII.
+ */
+const ONE_TEXT = 200_000;
 /** Stands for a result that doesn't fit in one text. It is no JSON. */
 const TOO_LONG = "-";
 

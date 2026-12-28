@@ -73,7 +73,7 @@ describe("an answer that takes much more memory than its length", () => {
     ["rows that are too long", "[1,2,3,4,5]"],
     ["rows with lists in them", "[[],[],[],[]]"],
   ])("is refused with %s", async (_, row) => {
-    for (const bytes of [50, 400_000]) {
+    for (const bytes of [50, 190_000]) {
       answer(list(row, bytes));
       const read = databaseOf(current).all();
       await expect(read).rejects.toMatchObject({ reason: "unreachable" });
@@ -145,14 +145,14 @@ describe("the memory of an isolate", () => {
     outcomes.filter((other) => other === outcome).length;
 
   it("is shared, and one user can't take all of it", async () => {
-    answer(rows(490_000));
-    const greedy = await hold((current = "sto_greedy"), 60);
+    answer(rows(190_000));
+    const greedy = await hold((current = "sto_greedy"), 160);
     expect(count(greedy, "read")).toBeGreaterThan(5);
-    expect(count(greedy, "read") + count(greedy, "busy")).toBe(60);
+    expect(count(greedy, "read") + count(greedy, "busy")).toBe(160);
     expect(count(greedy, "busy")).toBeGreaterThan(0);
 
     // Others have room for large results, even next to several such users.
-    const second = await hold((current = "sto_greedy2"), 60);
+    const second = await hold((current = "sto_greedy2"), 160);
     const other = await hold((current = "sto_other"), 2);
     expect(count(other, "read")).toBe(2);
 
@@ -195,7 +195,7 @@ describe("the memory of an isolate", () => {
   });
 
   it("counts all results of a request, since the engine keeps them", async () => {
-    answer(rows(490_000));
+    answer(rows(190_000));
     current = "sto_join";
     const read = { count: 0 };
     const join = withinRequest(async () => {
@@ -203,9 +203,9 @@ describe("the memory of an isolate", () => {
     });
     // It never fits, so another try would not help.
     await expect(join).rejects.toMatchObject({ reason: "tooLarge" });
-    // About 1 MB each: the text once, and its values.
-    expect(read.count).toBeGreaterThan(20);
-    expect(read.count).toBeLessThan(40);
+    // About 0.4 MB each: the text once, and its values.
+    expect(read.count).toBeGreaterThan(50);
+    expect(read.count).toBeLessThan(100);
     expect(hasRoom()).toBe(true);
   }, 60_000);
 

@@ -180,7 +180,7 @@ describe("large writes", () => {
 describe("large results", () => {
   it.each([
     [1_000, 100, 0],
-    [3_000, 1_000, 8],
+    [3_000, 1_000, 16],
   ])("%i rows of %i bytes are exact", async (rows, size, pages) => {
     await db.batch(many(rows, "é".repeat(size / 2)));
     network.sent = [];
