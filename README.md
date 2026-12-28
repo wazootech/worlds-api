@@ -170,6 +170,10 @@ marks it purged. Purged worlds cannot be restored. The world's row stays without
 its name. When an account is deleted, the names of its worlds and keys go at
 once, and its worlds cannot be restored.
 
+A world's own key can delete it here without the platform. So `wazoo-api` asks
+`GET /admin/namespaces/{namespace}/deleted-worlds` which worlds are deleted, and
+until when they can be restored.
+
 The diagram is generated from
 [`docs/diagrams/world-lifecycle.feynman.json`](docs/diagrams/world-lifecycle.feynman.json)
 with the [`feynman-diagram`](https://github.com/EthanThatOneKid/feynman-diagram)
@@ -179,6 +183,9 @@ skill.
 
 - `WORLDS_API_ADMIN_KEY`: admin key used by `wazoo-api` for provisioning and API-key
   management. This is the only secret worlds-api reads.
+- `SPARQL_MAX_RESULTS` (default `1000`): most results a SPARQL `SELECT` returns.
+  When there are more, the answer has the header `X-Results-Truncated: true`.
+  Invalid values keep the default.
 - `SPARQL_MAX_ROWS` (default `100000`): most rows one SPARQL query or update may
   build while it runs. Long text, or much more work than usual for each row,
   reaches the limit with fewer rows. Past it, the request gets a 400
@@ -187,10 +194,15 @@ skill.
   `SELECT` may return. A larger result gets a 400 `QUERY_TOO_LARGE` and is never
   shortened to fit. Invalid values keep the default, as above.
 - `SPARQL_MAX_CONCURRENT` (default `1`): most SPARQL requests one Worker isolate
-  runs at once. One more gets a 503 `SERVER_BUSY` with `Retry-After: 1` right
+  runs at once on worlds in our own database. One more gets a 503 `SERVER_BUSY` with `Retry-After: 1` right
   away and is not queued. Raise it only when one request's worst case (about
   65 MB with the row limit above) times the value fits in the 128 MB an isolate
   has. Invalid values keep the default, as above.
+- SPARQL requests on worlds in connected Cloudflare accounts have slots of their
+  own, so a slow account doesn't delay others. An isolate runs two at once, and one
+  for each connection. Each may build 30,000 rows, or `SPARQL_MAX_ROWS` if that is
+  less. Their memory (about 20 MB each) is part of the 64 MB that all answers of
+  connected accounts share. Without room, the answer is the same 503.
 
 Deployed secrets live in Infisical (`prod`, and `preview` for PR previews) and
 reach the prod and preview Workers through the Cloudflare Workers Secret Sync;

@@ -8,11 +8,8 @@ import {
 } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
 import type { Added } from "@/lib/world-storage";
-import {
-  getWorldState,
-  setWorldState,
-  type WorldEmbeddingStateValue,
-} from "@/lib/embeddings/store";
+import { getWorldState } from "@/lib/embeddings/store";
+import { noteWrite } from "@/lib/embeddings/missed-vectors";
 import { canEmbedForReindex } from "@/lib/embeddings/service";
 import { planReindexWindow } from "@/lib/embeddings/reindex-window";
 import {
@@ -24,6 +21,7 @@ import {
   embeddingFailureResponse,
 } from "@/lib/embeddings/failure";
 import { stateAfterFailedReindex } from "./failure-state";
+import { stateRecorder } from "./record-state";
 import { readVectorSync, vectorSyncFailed, withCleanup } from "./vector-sync";
 
 type WorldRef = NonNullable<Awaited<ReturnType<typeof resolveWorldDatabase>>>;
@@ -66,30 +64,18 @@ export async function runReindex(
       ? await planReindexWindow(env, ref, cursor)
       : ({ windowed: false } as const);
 
-    const recordState = async (
-      next: WorldEmbeddingStateValue,
-      nextCursor: string | null,
-    ) => {
-      try {
-        await setWorldState(env, worldId, next, ref.embeddingModel, {
-          cursor: nextCursor,
-        });
-      } catch {
-        console.warn("embedding state not recorded after reindex", {
-          worldId,
-        });
-      }
-    };
+    const { recordState, recordFailure, recordInterrupted, finish } =
+      await stateRecorder(env, ref, previous);
 
     // A resumed pass whose previous window was the last: nothing is left
     // to embed, only the state transition (and any cleanup failure).
     if (plan.windowed && plan.subjects.length === 0) {
       const synced = withCleanup(undefined, cleanup);
       const bad = vectorSyncFailed(synced);
-      await recordState(bad ? "stale" : "ready", null);
+      if (bad) await recordState("stale", null);
       return respond(c, {
         ok: true,
-        status: bad ? "completed_with_vector_errors" : "completed",
+        status: bad ? "completed_with_vector_errors" : await finish(),
         processedQuadCount: 0,
         chunkRowCount: 0,
         ...(synced && { vectorSync: synced }),
@@ -114,14 +100,19 @@ export async function runReindex(
     try {
       report = (await sdk.reindex()) as unknown as ReindexResponse;
     } catch (error) {
-      // The embedder threw (outage, wrong-length vectors): the SDK wrote
-      // nothing for this window. Never `ready`; a windowed pass keeps its
-      // cursor so the next call retries the same window.
       const failure = embeddingFailureOf(error);
-      if (!failure) throw error;
+      if (!failure) {
+        // For example a database error, after the old index was cleared.
+        await recordInterrupted();
+        throw error;
+      }
+      // The embedder threw (outage, wrong-length vectors). Never `ready`. A
+      // windowed pass wrote nothing for this window, and keeps its cursor so
+      // the next call retries it. A full one may have cleared the index.
       console.warn("reindex embedding failure", { worldId, ...failure });
       const next = stateAfterFailedReindex(previous, plan.windowed, 0);
-      await recordState(next, plan.windowed ? cursor : null);
+      if (plan.windowed) await recordState(next, cursor);
+      else await recordFailure(next, null);
       return embeddingFailureResponse(c, failure);
     }
     const vectorSync = withCleanup(readVectorSync(report), cleanup);
@@ -129,7 +120,8 @@ export async function runReindex(
 
     // Reconcile embedding state from what the engine actually wrote:
     // ready only with zero failures, partial once some vectors landed. A
-    // failed state write leaves the world stale (keyword-only), never a 500.
+    // failed state write leaves the world as it was, never a 500.
+    let status: "completed" | "in_progress" = "completed";
     if (vectorSync?.enabled) {
       if (plan.windowed && !failed && !plan.done) {
         // Window finished cleanly with more to go: keep the state (a
@@ -146,7 +138,7 @@ export async function runReindex(
         });
       }
       if (!failed) {
-        await recordState("ready", null);
+        status = await finish();
       } else {
         // A windowed pass keeps its cursor: the next call retries this same
         // window and never re-embeds the windows already finished.
@@ -155,12 +147,15 @@ export async function runReindex(
           plan.windowed,
           vectorSync.upserted,
         );
-        await recordState(next, plan.windowed ? cursor : null);
+        await recordFailure(next, plan.windowed ? cursor : null);
       }
+    } else {
+      // The new index has no vectors, for example because the key is invalid.
+      await noteWrite(env, ref, undefined);
     }
     return respond(c, {
       ok: true,
-      status: failed ? "completed_with_vector_errors" : "completed",
+      status: failed ? "completed_with_vector_errors" : status,
       processedQuadCount: report.processedQuadCount,
       chunkRowCount: report.chunkRowCount,
       ...(vectorSync && { vectorSync }),

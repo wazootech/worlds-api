@@ -8,7 +8,7 @@ import type {
   NotFoundHandler,
 } from "hono";
 import type { Env } from "@/env";
-import { checkRateLimit, isOriginAllowed } from "./abuse";
+import { checkRateLimit, isOriginAllowed, ownBudget } from "./abuse";
 import {
   concurrentWriteResponse,
   isConcurrentWriteError,
@@ -56,7 +56,9 @@ export const rateLimitMiddleware: MiddlewareHandler<AppEnv> = async (
     ? header.slice("Bearer ".length).trim()
     : "";
   const key = token ? await sha256Hex(token) : "anonymous";
-  const decision = checkRateLimit(`key:${key}`, c.env as unknown as Env);
+  const env = c.env as unknown as Env;
+  const own = await ownBudget(c, path, token);
+  const decision = checkRateLimit(`key:${key}${own}`, env);
   if (!decision.allowed) {
     c.header("Retry-After", String(decision.retryAfterSeconds));
     return respondError(c, {

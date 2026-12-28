@@ -10,6 +10,7 @@ import {
 } from "./provider";
 import {
   byokEnabled,
+  forgetRefusedKey,
   getCredential,
   getWorldState,
   recordAuthFailure,
@@ -132,19 +133,20 @@ export async function resolveEmbeddingService(
         );
         if (!ok) throw new EmbeddingError("budget_exceeded");
       },
-      onAuthFailure: async () => {
+      onAuthFailure: async (apiKey) => {
+        forgetRefusedKey(ref.namespace, model.provider, apiKey);
         try {
-          await recordAuthFailure(env, credentialId);
+          await recordAuthFailure(env, credentialId, apiKey);
         } catch (error) {
           console.warn("embedding auth failure not recorded", {
             reason: describeError(error),
           });
         }
       },
-      onSuccess: async () => {
+      onSuccess: async (apiKey) => {
         if (credential.consecutive_auth_failures > 0) {
           try {
-            await recordAuthSuccess(env, credentialId);
+            await recordAuthSuccess(env, credentialId, apiKey);
           } catch {
             // Counter reset is best effort.
           }

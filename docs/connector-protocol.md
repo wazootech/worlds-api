@@ -172,6 +172,16 @@ A transfer ID has the form of a request ID. Numbers start at 0.
   `SELECT number FROM wazoo_pieces WHERE transfer = ?`.
 - Bytes inside a piece are hex text, and the SQL reads them with `unhex()`.
 
+**A small write goes directly**, as one `/v1/write` without pieces: up to 50 statements
+and 100,000 characters, with at most 15,000 bytes before encoding. That is two
+vectors of 1,536 numbers. The connector has to parse and decode `base64`, which costs much
+more CPU than a piece that it only passes on. So an import of three or more facts with
+vectors sends a few small pieces first, and one of text usually sends none.
+
+**A failed piece never leaves a write in doubt**, because it changes no facts. So the driver
+treats `UNKNOWN` for a piece like no answer. Only the write that uses the pieces can be
+unknown.
+
 ### Large results
 
 The database writes the JSON, so that the connector doesn't have to.
@@ -255,13 +265,44 @@ either. Send it again with the same request ID.
 | JSON answer              | About 100 KB (estimated)      | The connector converts these itself |
 | Statements in a batch    | About 100 (estimated)         | 201 took 2-4 ms of CPU              |
 | Parameters per statement | 100                           | D1                                  |
-| Vectors read by ID       | 20                            | Vectorize                           |
+| Bytes in a direct write  | 15,000 before encoding        | See [Import](#import)               |
+| Vectors read by ID       | 10                            | 20 take about 80% of writing 20     |
 | Vectors written          | 10                            | About 20 took 9-11 ms of CPU        |
 
 The first is checked. The driver keeps to the others, so that a request fits
 in the 10 ms of CPU of Workers Free. The CPU times are from
 [#331](https://github.com/wazootech/worlds-api/issues/331#issuecomment-7980207090),
-on our own account. **They still need checking on a real Workers Free account.**
+on our own account. **They still need checking on a real Workers Free account.** The
+limits for bytes and for vectors read come from a measurement of the connector on a rented
+virtual machine, not on Cloudflare.
+
+### When vectors take too much CPU
+
+Cloudflare then answers instead of the connector, with its error 1102. The driver calls
+this `CPU_LIMIT`.
+
+- **Reading, writing or deleting several vectors:** the driver doesn't repeat the request
+  at the same size. It halves the batch and sends both halves, down to one vector. The rest
+  of the same operation goes in the smaller size too. The next operation starts with the
+  sizes above.
+- **This is safe**, because vector changes give the same result when repeated.
+- **One vector, or a search:** repeated up to twice, after 0.2 and 1 seconds. Then the
+  operation fails, and nothing more of it is sent.
+- **The number of requests is limited**, because each counts toward the account's daily
+  requests. In the worst case each vector has a request of its own, repeated as above.
+  Before that, finding a size that works takes at most this many failed requests:
+
+  | Operation                       | Failed requests          |
+  | ------------------------------- | ------------------------ |
+  | Write or read any number        | 4                        |
+  | Search with a filter            | 20: 5 reads, in parallel |
+  | Delete 100, as our cleanup does | 7                        |
+  | Delete 500, as the SDK does     | 9                        |
+
+  These count only `CPU_LIMIT`. A lost answer adds repeats of its own.
+
+- **`/v1/read` and `/v1/write` are never split.** They are repeated whole, with the same
+  request ID.
 
 ## Privacy
 
