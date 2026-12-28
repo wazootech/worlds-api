@@ -74,13 +74,19 @@ it("is for the admin key only, and needs 1 to 100 world IDs", async () => {
   expect((await ask("admin-key", many(100))).status).toBe(200);
 });
 
-it("has a rate limit of its own, so that it can't block other admin calls", async () => {
-  const env = makeEnv({ RATE_LIMIT_RPM: "1", RATE_LIMIT_BURST: "1" });
-  const status = async (path: string) =>
-    (await http(env, "rate-test-key", path)).status;
-  const path = `/admin/namespaces/ns-1/deleted-worlds?worldIds=${WORLD_A}`;
+it("has a rate limit of its own for each user", async () => {
+  const env = makeEnv({
+    WORLDS_API_ADMIN_KEY: "rate-test-key",
+    RATE_LIMIT_RPM: "1",
+    RATE_LIMIT_BURST: "1",
+  });
+  const status = async (namespace: string, call: string) =>
+    (await http(env, "rate-test-key", `/admin/namespaces/${namespace}/${call}`))
+      .status;
+  const list = `deleted-worlds?worldIds=${WORLD_A}`;
   const statuses = [];
-  for (let n = 0; n < 5; n++) statuses.push(await status(path));
-  expect(statuses.at(-1)).toBe(429);
-  expect(await status("/admin/database-size")).not.toBe(429);
+  for (let n = 0; n < 3; n++) statuses.push(await status("ns-1", list));
+  expect(statuses).toEqual([200, 200, 429]);
+  expect(await status("ns-2", list)).toBe(200);
+  expect(await status("ns-1", "write-budget")).toBe(200);
 });

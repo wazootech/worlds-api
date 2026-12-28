@@ -3,74 +3,113 @@ import type { Env } from "@/env";
 import { sameSecret } from "@/lib/crypto";
 import { getDb } from "@/lib/db";
 
+/** OwnBudget is one user's part of what the platform's key may send. */
+export interface OwnBudget {
+  /** What the calls are for. Each user has a budget for each of these. */
+  kind: "api-keys" | "connections" | "deleted-worlds" | "worlds";
+  /** The user's namespace. */
+  owner: string;
+}
+
+/** Found is a budget whose owner may be unknown, or "unlimited" for no limit. */
+type Found = { kind: OwnBudget["kind"]; owner?: string } | "unlimited";
+
 /**
- * CONNECTIONS matches the path of every call for a namespace's connections, and
- * captures the namespace: one path segment, so it can't be empty or hold a "/".
- *
- * Matches, with the namespace "u1":
- * - /admin/namespaces/u1/connections
- * - /admin/namespaces/u1/connections/con_1/activate
- *
- * Doesn't match:
- * - /admin/namespaces/u1/connections-x (another word)
- * - /admin/namespaces//connections (no namespace)
- * - /admin/namespaces/u1/worlds/connections (not right after the namespace)
- * - /v1/admin/namespaces/u1/connections (doesn't start with /admin)
+ * NAMESPACE matches the calls that name a namespace in their path, and captures
+ * it and the word after it. NAMESPACE, API_KEYS and WORLD capture one path
+ * segment as an ID, so it can't be empty or hold a "/".
  */
-const CONNECTIONS = /^\/admin\/namespaces\/([^/]+)\/connections(\/|$)/;
+const NAMESPACE = /^(?:\/admin)?\/namespaces\/([^/]+)\/([^/]+)/;
 
 /** API_KEYS matches /api-keys, and /api-keys/{keyId}, whose ID it captures. */
 const API_KEYS = /^\/api-keys(?:\/([^/]+))?$/;
 
-/**
- * keysNamespace returns the namespace whose keys a call creates, lists or
- * revokes. A call that doesn't say one, or is for an unknown key, has none.
- */
+/** WORLD matches every call for one world, and captures its ID and "/suspend". */
+const WORLD = /^\/worlds\/([^/]+)(\/suspend$)?/;
+
+/** keyOwner reads which namespace a stored key belongs to: one row. */
+async function keyOwner(env: Env, id: string): Promise<string | undefined> {
+  const row = await getDb(env)
+    .prepare("SELECT namespace FROM api_keys WHERE uid = ?")
+    .bind(decodeURIComponent(id))
+    .first<{ namespace: string }>();
+  return row?.namespace;
+}
+
+/** worldBudget returns the budget of a call for one stored world: one row. */
+async function worldBudget(
+  env: Env,
+  id: string,
+  suspends: boolean,
+): Promise<Found> {
+  const row = await getDb(env)
+    .prepare("SELECT namespace, state FROM worlds WHERE world_id = ?")
+    .bind(decodeURIComponent(id))
+    .first<{ namespace: string; state: string }>();
+  // Suspending always works. Once it is saved, the world has to be resumed
+  // before the next one, and that has a limit.
+  if (suspends && row?.state === "active") return "unlimited";
+  return { kind: "worlds", owner: row?.namespace };
+}
+
+/** keysNamespace returns the namespace whose keys a call creates, lists or revokes. */
 async function keysNamespace(
   c: Context<{ Bindings: Env }>,
   keyId: string | undefined,
 ): Promise<string | undefined> {
-  try {
-    if (keyId) {
-      const key = await getDb(c.env)
-        .prepare("SELECT namespace FROM api_keys WHERE uid = ?")
-        .bind(keyId)
-        .first<{ namespace: string }>();
-      return key?.namespace;
-    }
-    if (c.req.method !== "POST") return c.req.query("namespace");
-    // Hono keeps the body, so the route can read it again.
-    const { namespace } = await c.req.json<{ namespace?: unknown }>();
-    return typeof namespace === "string" ? namespace : undefined;
-  } catch {
-    // The route answers what is wrong with the body, or with the database.
-    return undefined;
+  if (keyId) return keyOwner(c.env, keyId);
+  if (c.req.method !== "POST") return c.req.query("namespace");
+  // Hono keeps the body, so the route can read it again.
+  const { namespace } = await c.req.json<{ namespace?: unknown }>();
+  return typeof namespace === "string" ? namespace : undefined;
+}
+
+/** find returns the budget of a call with the platform's key, if it has one. */
+async function find(
+  c: Context<{ Bindings: Env }>,
+  path: string,
+): Promise<Found | undefined> {
+  const named = NAMESPACE.exec(path);
+  if (named) {
+    const owner = decodeURIComponent(named[1]);
+    // The platform asks for "connections" every few seconds while a user
+    // connects an account, and for "deleted-worlds" with each list of worlds.
+    return named[2] === "connections" || named[2] === "deleted-worlds"
+      ? { kind: named[2], owner }
+      : { kind: "worlds", owner };
   }
+  // It creates and revokes a key each time an agent asks a world something.
+  const keys = API_KEYS.exec(path);
+  if (keys) {
+    return { kind: "api-keys", owner: await keysNamespace(c, keys[1]) };
+  }
+  const world = WORLD.exec(path);
+  if (!world) return undefined;
+  const suspends = c.req.method === "POST" && world[2] !== undefined;
+  return worldBudget(c.env, world[1], suspends);
 }
 
 /**
- * ownBudget returns what to add to a key's name in the rate limit when a call
- * has a budget apart from the key's other requests. The platform sends the
- * requests of all users with one key, which also creates worlds.
+ * ownBudget returns the budget that a call counts for. The platform sends the
+ * requests of all users with one key, so each user has budgets of their own and
+ * can't use up those of the others. Undefined for any other key, which has one
+ * budget, and for a call that is for no known user, such as /admin/purge.
+ * "unlimited" for suspending an active world.
  */
 export async function ownBudget(
   c: Context<{ Bindings: Env }>,
   path: string,
   token: string,
-): Promise<string> {
-  // The platform asks this for each list of worlds that it shows.
-  if (path.endsWith("/deleted-worlds")) return ":deleted-worlds";
-  const connections = CONNECTIONS.exec(path);
-  const keys = API_KEYS.exec(path);
-  if (!connections && !keys) return "";
-  // A key of a user has no other budget here, as it can't make these calls.
+): Promise<OwnBudget | "unlimited" | undefined> {
   const admin = c.env.WORLDS_API_ADMIN_KEY;
-  if (!admin || !(await sameSecret(token, admin))) return "";
-  // It asks again every few seconds while a user connects an account, so each
-  // user has a budget.
-  if (connections) return `:connections:${connections[1]}`;
-  // It creates and revokes a key each time an agent asks a world something. So
-  // each user has a budget for that too, and can't use up that of the others.
-  const namespace = await keysNamespace(c, keys?.[1]);
-  return namespace ? `:api-keys:${namespace}` : "";
+  if (!admin || !(await sameSecret(token, admin))) return undefined;
+  try {
+    const found = await find(c, path);
+    if (found === "unlimited") return found;
+    const { kind, owner } = found ?? {};
+    return kind && owner ? { kind, owner } : undefined;
+  } catch {
+    // The route answers what is wrong with the path, the body or the database.
+    return undefined;
+  }
 }
