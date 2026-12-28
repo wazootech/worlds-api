@@ -46,8 +46,8 @@ async function worldBudget(
     .prepare("SELECT namespace, state FROM worlds WHERE world_id = ?")
     .bind(decodeURIComponent(id))
     .first<{ namespace: string; state: string }>();
-  // Suspending always works. To repeat it, the world has to be resumed first,
-  // which has a limit.
+  // Suspending always works. Once it is saved, the world has to be resumed
+  // before the next one, and that has a limit.
   if (suspends && row?.state === "active") return "unlimited";
   return { kind: "worlds", owner: row?.namespace };
 }

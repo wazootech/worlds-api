@@ -7,9 +7,9 @@ import {
   flushUsageMiddleware,
   onAppError,
   onNotFound,
-  rateLimitMiddleware,
   schemaInitMiddleware,
 } from "./lib/app-middleware";
+import { rateLimitMiddleware } from "./lib/abuse/rate-limit-middleware";
 import { withinRequest } from "./lib/connector/memory";
 import { validationHook } from "./lib/validation-hook";
 import { registerHealthRoutes } from "./routes/health";
