@@ -13,6 +13,7 @@ import {
   checkRateLimit,
   isOriginAllowed,
   ownBudget,
+  rateLimitRpm,
 } from "./abuse";
 import {
   concurrentWriteResponse,
@@ -55,13 +56,15 @@ export const rateLimitMiddleware: MiddlewareHandler<AppEnv> = async (
   if (path === "/health" || path === "/ready" || path === "/openapi.json") {
     return next();
   }
+  const env = c.env as unknown as Env;
+  // Without a limit, there is no need to look up whom a call is for.
+  if (rateLimitRpm(env) <= 0) return next();
 
   const header = c.req.header("Authorization");
   const token = header?.startsWith("Bearer ")
     ? header.slice("Bearer ".length).trim()
     : "";
   const key = token ? await sha256Hex(token) : "anonymous";
-  const env = c.env as unknown as Env;
   const own = await ownBudget(c, path, token);
   let decision = own
     ? checkRateLimit(`key:${key}:${own.kind}:${own.namespace}`, env)
