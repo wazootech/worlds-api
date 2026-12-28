@@ -67,11 +67,13 @@ export const rateLimitMiddleware: MiddlewareHandler<AppEnv> = async (
   const key = token ? await sha256Hex(token) : "anonymous";
   const own = await ownBudget(c, path, token);
   let decision = own
-    ? checkRateLimit(`key:${key}:${own.kind}:${own.namespace}`, env)
+    ? checkRateLimit(`key:${key}:${own.kind}:${own.owner}`, env)
     : checkRateLimit(`key:${key}`, env);
   if (own && decision.allowed) {
-    // All users together have a limit too. A refused call doesn't count here.
-    decision = checkRateLimit(`key:${key}:all-users`, env, ALL_USERS_LIMIT);
+    // All users together have a limit too, for each kind of call. A refused
+    // call doesn't count here.
+    const all = `key:${key}:all-users:${own.kind}`;
+    decision = checkRateLimit(all, env, ALL_USERS_LIMIT);
   }
   if (!decision.allowed) {
     c.header("Retry-After", String(decision.retryAfterSeconds));

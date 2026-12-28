@@ -35,7 +35,6 @@ const calls = (namespace: string, world: string) => [
   `GET /worlds/${world}`,
   `PATCH /worlds/${world}`,
   `GET /worlds/${world}/usage`,
-  `POST /worlds/${world}/suspend`,
   `POST /worlds/${world}/resume`,
   `DELETE /worlds/${world}`,
   `POST /worlds/${world}/undelete`,
@@ -76,6 +75,18 @@ it("keeps what a user's agents and lists use apart from the user's worlds", asyn
   }
 });
 
+it("can suspend a world while its user is at every other limit", async () => {
+  const ask = platform("admin-suspend");
+  const suspend = (world: string) => ask(`POST /worlds/${world}/suspend`);
+  for (let n = 0; n < 4; n++) await ask(`POST /worlds/${WORLD_A}/resume`);
+  expect(await ask(`POST /worlds/${WORLD_A}/resume`)).toBe(429);
+  // Only that call has this budget.
+  expect(await ask(`POST /worlds/${WORLD_A}/suspend/x`)).toBe(429);
+  for (let n = 0; n < 3; n++) expect(await suspend(WORLD_A)).toBe(200);
+  expect(await suspend(WORLD_A)).toBe(429);
+  expect(await suspend(WORLD_B)).toBe(200);
+});
+
 it("finds the same user however the path is written", async () => {
   const ask = platform("admin-encoded");
   expect(await ask("GET /admin/namespaces/ns%2D1/write-budget")).toBe(200);
@@ -112,7 +123,8 @@ it("limits all users together, without counting refused calls", async () => {
   }
   expect(await ask(budget(all))).toBe(429);
   expect(await ask(`GET /worlds/${WORLD_A}`)).toBe(429);
-  // What the platform does for itself still works.
+  // Other kinds of calls, and what the platform does for itself, still work.
+  expect(await ask("GET /api-keys?namespace=ns-1")).toBe(200);
   expect(await ask("GET /admin/database-size")).not.toBe(429);
 });
 

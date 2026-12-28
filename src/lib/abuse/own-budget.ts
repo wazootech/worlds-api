@@ -3,11 +3,12 @@ import type { Env } from "@/env";
 import { sameSecret } from "@/lib/crypto";
 import { getDb } from "@/lib/db";
 
-/** OwnBudget is a user's part of what the platform's key may send. */
+/** OwnBudget is one user's part of what the platform's key may send. */
 export interface OwnBudget {
   /** What the calls are for. Each user has a budget for each of these. */
-  kind: "api-keys" | "connections" | "deleted-worlds" | "worlds";
-  namespace: string;
+  kind: "api-keys" | "connections" | "deleted-worlds" | "suspend" | "worlds";
+  /** The user's namespace, or the ID of the world for "suspend". */
+  owner: string;
 }
 
 /**
@@ -20,8 +21,8 @@ const NAMESPACE = /^(?:\/admin)?\/namespaces\/([^/]+)\/([^/]+)/;
 /** API_KEYS matches /api-keys, and /api-keys/{keyId}, whose ID it captures. */
 const API_KEYS = /^\/api-keys(?:\/([^/]+))?$/;
 
-/** WORLD matches every call for one world, and captures its ID. */
-const WORLD = /^\/worlds\/([^/]+)/;
+/** WORLD matches every call for one world, and captures its ID and "/suspend". */
+const WORLD = /^\/worlds\/([^/]+)(\/suspend$)?/;
 
 /** ownerOf reads which namespace a stored world or key belongs to: one row. */
 async function ownerOf(
@@ -53,25 +54,27 @@ async function keysNamespace(
 async function find(
   c: Context<{ Bindings: Env }>,
   path: string,
-): Promise<{ kind: OwnBudget["kind"]; namespace?: string } | undefined> {
+): Promise<{ kind: OwnBudget["kind"]; owner?: string } | undefined> {
   const named = NAMESPACE.exec(path);
   if (named) {
-    const namespace = decodeURIComponent(named[1]);
+    const owner = decodeURIComponent(named[1]);
     // The platform asks for "connections" every few seconds while a user
     // connects an account, and for "deleted-worlds" with each list of worlds.
     return named[2] === "connections" || named[2] === "deleted-worlds"
-      ? { kind: named[2], namespace }
-      : { kind: "worlds", namespace };
+      ? { kind: named[2], owner }
+      : { kind: "worlds", owner };
   }
   // It creates and revokes a key each time an agent asks a world something.
   const keys = API_KEYS.exec(path);
   if (keys) {
-    return { kind: "api-keys", namespace: await keysNamespace(c, keys[1]) };
+    return { kind: "api-keys", owner: await keysNamespace(c, keys[1]) };
   }
   const world = WORLD.exec(path);
-  return world
-    ? { kind: "worlds", namespace: await ownerOf(c.env, "worlds", world[1]) }
-    : undefined;
+  if (!world) return undefined;
+  // Each world has its own, so that its user can't hold up a suspension.
+  return world[2]
+    ? { kind: "suspend", owner: decodeURIComponent(world[1]) }
+    : { kind: "worlds", owner: await ownerOf(c.env, "worlds", world[1]) };
 }
 
 /**
@@ -88,8 +91,8 @@ export async function ownBudget(
   const admin = c.env.WORLDS_API_ADMIN_KEY;
   if (!admin || !(await sameSecret(token, admin))) return undefined;
   try {
-    const { kind, namespace } = (await find(c, path)) ?? {};
-    return kind && namespace ? { kind, namespace } : undefined;
+    const { kind, owner } = (await find(c, path)) ?? {};
+    return kind && owner ? { kind, owner } : undefined;
   } catch {
     // The route answers what is wrong with the path, the body or the database.
     return undefined;

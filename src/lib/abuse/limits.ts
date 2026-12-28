@@ -19,8 +19,8 @@ export const LIMITS = {
 
 /**
  * ALL_USERS_LIMIT is how many times the rate limit all users together may send
- * through the platform's key in one isolate. One user has four budgets, so one
- * or two users can't use it up.
+ * through the platform's key in one isolate, for each kind of call. Fewer users
+ * than this can't use it up.
  */
 export const ALL_USERS_LIMIT = 10;
 
