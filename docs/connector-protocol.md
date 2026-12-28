@@ -156,7 +156,8 @@ A transfer ID has the form of a request ID. Numbers start at 0.
 ### Import
 
 1. Send each piece, in any order and up to six at a time. A piece is text that
-   the connector doesn't read: normally a JSON list of rows, about 250 KB.
+   the connector doesn't read: normally a JSON list of rows, up to 125 KB
+   of ASCII text.
 1. Commit with one `/v1/write` that has
    `"transfer": { "id": "...", "pieces": 8 }`. Its statements copy the rows with
    `INSERT INTO quads (...) SELECT value->>0, ... FROM wazoo_pieces, json_each(body)`
@@ -177,6 +178,13 @@ and 100,000 characters, with at most 15,000 bytes before encoding. That is two
 vectors of 1,536 numbers. The connector has to parse and decode `base64`, which costs much
 more CPU than a piece that it only passes on. So an import of three or more facts with
 vectors sends a few small pieces first, and one of text usually sends none.
+
+**With any character outside ASCII, the limit is half,** in bytes of UTF-8: 62,500 for a piece
+and 50,000 for a small write. One such character, like a curly quote, makes every byte cost
+the connector up to twice as much CPU.
+
+**A row too long for one piece** has a statement of its own, with its values as pieces. An
+import of 5 MB can have about 80 of these, which makes about 170 statements in the last write.
 
 **A failed piece never leaves a write in doubt**, because it changes no facts. So the driver
 treats `UNKNOWN` for a piece like no answer. Only the write that uses the pieces can be
@@ -264,7 +272,7 @@ either. Send it again with the same request ID.
 | What                     | Limit                         | Reason                              |
 | ------------------------ | ----------------------------- | ----------------------------------- |
 | Request body             | 1,000,000 bytes               | A piece is one D1 row, at most 2 MB |
-| Piece                    | About 250 KB                  | 1-3 ms of CPU                       |
+| Piece                    | 125,000 bytes, or 62,500      | The most CPU of all requests        |
 | Text answer              | About 500 KB, never over 2 MB | 2-3 ms of CPU; D1's longest text    |
 | Page of a large result   | About 200 KB                  | Less CPU than one long text         |
 | JSON answer              | About 100 KB (estimated)      | The connector converts these itself |
