@@ -187,7 +187,7 @@ export type CreateWorldRequest = {
     minScore?: number;
     inference?: InferenceSetting & unknown;
     /**
-     * Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses.
+     * Record when each fact is written or removed, by which API key and from what source. On when omitted. Each fact written or removed uses about 2 more database rows. Send false for a world that needs no records.
      */
     provenance?: boolean;
     /**
@@ -257,6 +257,10 @@ export type ImportResponse = {
          */
         chunks: number;
     };
+    /**
+     * Present when the import had a source that was not saved, because the world doesn't keep provenance. The facts were imported. Turn provenance on with PATCH /worlds/{worldId}; it records later writes only. Omitted otherwise.
+     */
+    sourceIgnored?: true;
     /**
      * How many new results at sh:Warning or sh:Info the write added. It was written anyway. Omitted when there are none.
      */
@@ -353,7 +357,7 @@ export type ImportRequest = {
      */
     contentType?: string;
     /**
-     * Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, and ignored otherwise.
+     * Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, as new worlds do unless they were created with provenance off. Otherwise it is not saved, and the answer has sourceIgnored.
      */
     source?: string;
     /**
@@ -691,7 +695,7 @@ export type NamespaceWriteBudget = {
 
 export type SetNamespaceWriteBudgetRequest = {
     /**
-     * Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 13 rows, or about 18 if its object is text, and long text costs more. With inference on, an asserted quad costs about 13 more, and so does each quad inferred from it.
+     * Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 13 rows, or about 18 if its object is text, and long text costs more. A world that keeps provenance, as new worlds do, uses about 2 more for each quad written or removed. With inference on, an asserted quad costs about 13 more, and so does each quad inferred from it.
      */
     dailyRows: number;
 };

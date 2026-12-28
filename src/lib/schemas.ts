@@ -159,7 +159,7 @@ export const CreateWorldRequestSchema = z
       }),
       provenance: z.boolean().optional().openapi({
         description:
-          "Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses.",
+          "Record when each fact is written or removed, by which API key and from what source. On when omitted. Each fact written or removed uses about 2 more database rows. Send false for a world that needs no records.",
       }),
       shacl: z.boolean().optional().openapi({
         description:
@@ -365,7 +365,7 @@ export const ImportRequestSchema = z
     }),
     source: z.string().min(1).max(200).optional().openapi({
       description:
-        "Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, and ignored otherwise.",
+        "Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, as new worlds do unless they were created with provenance off. Otherwise it is not saved, and the answer has sourceIgnored.",
     }),
     document: z.string().min(1).max(200).optional().openapi({
       description:
@@ -436,7 +436,7 @@ export const ProvenanceResponseSchema = z
   })
   .openapi("ProvenanceResponse");
 
-/** ImportCountsSchema is the part of ImportResponse that counts what was imported; import-route adds the SHACL warnings. */
+/** ImportCountsSchema is the part of ImportResponse that says what was imported; import-route adds the SHACL warnings. */
 export const ImportCountsSchema = z.object({
   imported: z
     .object({
@@ -451,6 +451,10 @@ export const ImportCountsSchema = z.object({
     .openapi({
       description: "Imported quad and chunk counts.",
     }),
+  sourceIgnored: z.literal(true).optional().openapi({
+    description:
+      "Present when the import had a source that was not saved, because the world doesn't keep provenance. The facts were imported. Turn provenance on with PATCH /worlds/{worldId}; it records later writes only. Omitted otherwise.",
+  }),
 });
 
 export const QuadSchema = z

@@ -106,14 +106,13 @@ describe("a connection in use", () => {
   it("allows everything that we ever create in its database", async () => {
     const { id } = await connect();
     const world = await newWorld();
-    for (const table of ["world_provenance", "world_inference"]) {
-      await cloud.ours
-        .prepare(
-          `INSERT INTO ${table} (world_id, enabled, update_time) VALUES (?, 1, '')`,
-        )
-        .bind(world)
-        .run();
-    }
+    // A new world already keeps provenance.
+    await cloud.ours
+      .prepare(
+        "INSERT INTO world_inference (world_id, enabled, update_time) VALUES (?, 1, '')",
+      )
+      .bind(world)
+      .run();
     clearSdkCache();
     const data = "<urn:a> <urn:b> <urn:c> .";
     const imported = await user("POST", `/worlds/${world}/import`, { data });

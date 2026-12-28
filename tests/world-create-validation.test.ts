@@ -14,6 +14,10 @@ vi.mock("../src/lib/auth", async (importOriginal) => ({
 }));
 
 vi.mock("../src/lib/d1-provision", () => ({ provisionWorld: vi.fn() }));
+vi.mock("../src/lib/provenance", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("../src/lib/provenance")>()),
+  setProvenanceSetting: vi.fn(),
+}));
 vi.mock("../src/lib/embeddings/store", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../src/lib/embeddings/store")>()),
   loadEmbeddingStatuses: vi.fn().mockResolvedValue(new Map()),

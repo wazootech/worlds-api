@@ -6,6 +6,13 @@ import { execute, getDb, now, query, queryOne } from "./db";
 /** The writer recorded for the platform's admin key, which has no key ID. */
 export const ADMIN_WRITER = "admin";
 
+/**
+ * Whether a new world keeps provenance when its creator doesn't say. Only
+ * creating a world reads this. A world without a stored setting keeps none, so
+ * worlds from before the default changed stay as they are.
+ */
+export const NEW_WORLD_PROVENANCE = true;
+
 /** What a write is stamped with in a world that keeps provenance. */
 export type WriteProvenance = { writer?: string; source?: string };
 
@@ -21,6 +28,23 @@ export function writeProvenance(
   if (!ref.provenance) return undefined;
   const writer = auth.admin ? ADMIN_WRITER : auth.keyId;
   return { ...(writer && { writer }), ...(source && { source }) };
+}
+
+/** What an import does with its `source`: stamps the facts, or says it wasn't saved. */
+export type ImportStamp = {
+  provenance?: WriteProvenance;
+  sourceIgnored?: true;
+};
+
+/** importStamp is writeProvenance for an import, whose caller can name a source. */
+export function importStamp(
+  ref: { provenance?: boolean },
+  auth: AuthResult,
+  source?: string,
+): ImportStamp {
+  const provenance = writeProvenance(ref, auth, source);
+  if (provenance) return { provenance };
+  return source ? { sourceIgnored: true } : {};
 }
 
 /** Whether the world keeps provenance. A world with no row does not. */
