@@ -110,7 +110,7 @@ describe("large writes", () => {
     await db.batch(many(5_000, "x".repeat(150)));
     expect(await count()).toBe(5_000);
     expect(network.sent.filter((path) => path.startsWith("PUT"))).toHaveLength(
-      4,
+      7,
     );
     const left = await network.database
       .prepare("SELECT count(*) AS n FROM wazoo_pieces")
@@ -180,7 +180,7 @@ describe("large writes", () => {
 describe("large results", () => {
   it.each([
     [1_000, 100, 0],
-    [3_000, 1_000, 8],
+    [3_000, 1_000, 16],
   ])("%i rows of %i bytes are exact", async (rows, size, pages) => {
     await db.batch(many(rows, "é".repeat(size / 2)));
     network.sent = [];
