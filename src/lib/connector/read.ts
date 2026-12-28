@@ -18,10 +18,10 @@ const SMALL = 100;
 /** Most bytes of them. It is far more than normal rows need. */
 const MAX_SMALL = 1_000_000;
 /**
- * A result up to this many bytes is one text. More would cost the connector too
- * much CPU, above all with characters outside ASCII.
+ * A result up to this many bytes is one text. One character outside ASCII makes
+ * the whole text cost the connector much more CPU, so the limit is then lower.
  */
-const ONE_TEXT = 200_000;
+const ONE_TEXT = { ascii: 500_000, other: 200_000 };
 /** Stands for a result that doesn't fit in one text. It is no JSON. */
 const TOO_LONG = "-";
 
@@ -79,7 +79,8 @@ export class ResultReader {
     }
     const rows = rowsAsJson(sql, columns);
     const text = await this.text(
-      `${rows} SELECT iif((SELECT total(octet_length(j) + 1) FROM wazoo_rows) <= ${ONE_TEXT},
+      `${rows} SELECT iif((SELECT total(octet_length(j) + 1) < iif(total(octet_length(j)) = total(length(j)),
+          ${ONE_TEXT.ascii}, ${ONE_TEXT.other}) FROM wazoo_rows),
         '[' || (SELECT coalesce(group_concat(j), '') FROM wazoo_rows) || ']', '${TOO_LONG}')`,
       args,
     );
@@ -106,7 +107,7 @@ export class ResultReader {
     }
   }
 
-  /** text returns the rows as one text, by default up to ONE_TEXT bytes. */
+  /** text returns the rows as one text, by default up to the size of one text. */
   async text(
     sql: string,
     args: Argument[],
@@ -114,7 +115,7 @@ export class ResultReader {
   ): Promise<string> {
     const guarded = guardText(this.client.storage, sql);
     const body = statementsBody([{ sql: guarded, args }], { text: true });
-    const limits = { maxAnswer: ONE_TEXT, rows: true, ...options };
+    const limits = { maxAnswer: ONE_TEXT.ascii, rows: true, ...options };
     return checkText(await this.send(body, limits));
   }
 }

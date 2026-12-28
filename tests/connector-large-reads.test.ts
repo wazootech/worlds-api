@@ -35,30 +35,42 @@ async function store(rows: ReturnType<typeof rowsOf>) {
   network.sent = [];
 }
 
+/** 1,000 bytes for each row as JSON, with its comma, less `spare` in all. */
+function exactRows(kilobytes: number, spare: number, first = "") {
+  const rows = rowsOf("", kilobytes).map((row) => ({
+    ...row,
+    body: "x".repeat(985),
+  }));
+  const rest = 985 - Buffer.byteLength(first) - spare;
+  rows[0].body = first + "x".repeat(rest);
+  return rows;
+}
+
+// One look at the first rows, and one text. Or a write, a count, the pages and
+// a write that deletes them, after both.
 it.each([
-  ["English", "one text", ENGLISH, 200, 2],
-  ["English", "pages", ENGLISH, 500, 8],
-  ["Japanese", "one text", JAPANESE, 140, 2],
-  ["Japanese", "pages", JAPANESE, 500, 9],
-])(
-  "reads %s rows as %s, in small answers",
-  async (_, __, text, count, sent) => {
-    const rows = rowsOf(text, count);
-    await store(rows);
-    // An imitation of Workers Free: the real limit is of CPU time. Pages can be
-    // longer than 200 KB by one row.
-    network.fault = async (send) => {
-      const response = await send();
-      const size = (await response.clone().arrayBuffer()).byteLength;
-      return size > 202_000
-        ? new Response("error code: 1102", { status: 503 })
-        : response;
-    };
-    const { results } = await connect().prepare(ALL).all();
-    expect(results).toEqual(rows);
-    expect(network.sent.length).toBe(sent);
-  },
-);
+  ["ASCII just under 500 KB", exactRows(500, 1), 2],
+  ["ASCII just over 500 KB", exactRows(500, 0), 8],
+  ["just under 200 KB with one curly quote", exactRows(200, 1, "’"), 2],
+  ["just over 200 KB with one curly quote", exactRows(200, 0, "’"), 6],
+  ["400 KB with one curly quote", exactRows(400, 0, "’"), 7],
+  ["Japanese text", rowsOf(JAPANESE, 500), 9],
+])("reads %s, in small answers", async (_, rows, sent) => {
+  await store(rows);
+  // An imitation of Workers Free: the real limit is of CPU time. Pages can be
+  // longer than 200 KB by one row.
+  network.fault = async (send) => {
+    const response = await send();
+    const text = await response.clone().text();
+    const size = Buffer.byteLength(text);
+    return size > (size === text.length ? 500_000 : 202_000)
+      ? new Response("error code: 1102", { status: 503 })
+      : response;
+  };
+  const { results } = await connect().prepare(ALL).all();
+  expect(results).toEqual(rows);
+  expect(network.sent.length).toBe(sent);
+});
 
 it("reads one moment, while someone else changes the rows", async () => {
   const rows = rowsOf(ENGLISH, 2_000);
