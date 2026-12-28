@@ -1,7 +1,11 @@
 import { beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { ConnectorClient } from "@/lib/connector/client";
 import { connectorDatabase } from "@/lib/connector/database";
-import { CONNECTION, useConnectorNetwork } from "./helpers/connector-network";
+import {
+  CONNECTION,
+  type Fault,
+  useConnectorNetwork,
+} from "./helpers/connector-network";
 
 vi.setConfig({ testTimeout: 60_000 });
 const network = useConnectorNetwork();
@@ -36,40 +40,69 @@ async function store(rows: ReturnType<typeof rowsOf>) {
 }
 
 /** 1,000 bytes for each row as JSON, with its comma, less `spare` in all. */
-function exactRows(kilobytes: number, spare: number, first = "") {
-  const rows = rowsOf("", kilobytes).map((row) => ({
-    ...row,
-    body: "x".repeat(985),
-  }));
-  const rest = 985 - Buffer.byteLength(first) - spare;
-  rows[0].body = first + "x".repeat(rest);
+function exactRows(kilobytes: number, spare: number) {
+  const rows = rowsOf("", kilobytes);
+  for (const row of rows) row.body = "x".repeat(985);
+  rows[0].body = "x".repeat(985 - spare);
   return rows;
 }
+
+/** 300 KB, which cost more CPU than as much ASCII. */
+const ACCENTS = rowsOf("é", 300).map((row) => ({
+  ...row,
+  body: "é".repeat(492),
+}));
+const overCpu = () => new Response("error code: 1102", { status: 503 });
+const refused = () =>
+  Response.json(
+    { error: { code: "ROWS_WRITTEN_LIMIT", message: "" } },
+    { status: 503, headers: { "X-Wazoo-Connector": "1" } },
+  );
+const isWrite = (request: Request) => request.url.endsWith("/v1/write");
+/** An imitation of the CPU limit. Pages can be longer than 200 KB by one row. */
+const limitCpu: Fault = async (send) => {
+  const response = await send();
+  const { byteLength } = await response.clone().arrayBuffer();
+  return byteLength > 202_000 ? overCpu() : response;
+};
 
 // One look at the first rows, and one text. Or a write, a count, the pages and
 // a write that deletes them, after both.
 it.each([
-  ["ASCII just under 500 KB", exactRows(500, 1), 2],
-  ["ASCII just over 500 KB", exactRows(500, 0), 8],
-  ["just under 200 KB with one curly quote", exactRows(200, 1, "’"), 2],
-  ["just over 200 KB with one curly quote", exactRows(200, 0, "’"), 6],
-  ["400 KB with one curly quote", exactRows(400, 0, "’"), 7],
-  ["Japanese text", rowsOf(JAPANESE, 500), 9],
-])("reads %s, in small answers", async (_, rows, sent) => {
+  ["just under 500 KB", exactRows(500, 1), 2],
+  ["just over 500 KB", exactRows(500, 0), 8],
+  ["Japanese text of 670 KB", rowsOf(JAPANESE, 500), 9],
+])("reads %s, in pages only when it is too long", async (_, rows, sent) => {
   await store(rows);
-  // An imitation of Workers Free: the real limit is of CPU time. Pages can be
-  // longer than 200 KB by one row.
-  network.fault = async (send) => {
-    const response = await send();
-    const text = await response.clone().text();
-    const size = Buffer.byteLength(text);
-    return size > (size === text.length ? 500_000 : 202_000)
-      ? new Response("error code: 1102", { status: 503 })
-      : response;
-  };
   const { results } = await connect().prepare(ALL).all();
   expect(results).toEqual(rows);
   expect(network.sent.length).toBe(sent);
+});
+
+it("reads pages at once when one text reaches the CPU limit", async () => {
+  await store(ACCENTS);
+  network.fault = limitCpu;
+  const { results } = await connect().prepare(ALL).all();
+  expect(results).toEqual(ACCENTS);
+  // Not the same text again: the look, the text, a write, a count, 2 pages, a write.
+  expect(network.sent.length).toBe(7);
+});
+
+it("reads 300 KB when the account can't write any more", async () => {
+  await store(ACCENTS);
+  network.fault = async (send, request) =>
+    isWrite(request) ? refused() : send();
+  const { results } = await connect().prepare(ALL).all();
+  expect(results).toEqual(ACCENTS);
+});
+
+it("names the limit when it needs pages and can't write them", async () => {
+  await store(ACCENTS);
+  network.fault = async (send, request) =>
+    isWrite(request) ? refused() : limitCpu(send, request);
+  await expect(connect().prepare(ALL).all()).rejects.toMatchObject({
+    message: expect.stringMatching(/used up its free rows written of today/),
+  });
 });
 
 it("reads one moment, while someone else changes the rows", async () => {
