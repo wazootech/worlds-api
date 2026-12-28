@@ -11,8 +11,8 @@ import { isMissingTable } from "./vectors/constants";
  * can overlap a reindex or a change of model. Two rules keep such a world from
  * staying `ready`:
  *
- * - a world becomes `partial` first, from which on new writes get vectors, and
- *   `ready` only if no text is without one then (becomeReady)
+ * - when its vectors are written, a world becomes `partial`, from which on new
+ *   writes get vectors, and then `ready`, if no text is without one (becomeReady)
  * - a write looks at the state again after it is stored (noteWrite)
  *
  * Whichever of the two comes last sees the other.
@@ -71,7 +71,9 @@ async function lacksVectors(
 /**
  * becomeReady records that all vectors of a world are written, and says whether
  * the world is ready now. It stays `partial` when a text has no vector. After a
- * reindex, nothing changes if the state was recorded again since its start.
+ * reindex, a state that was recorded since its start stays, except a `ready`
+ * that isn't true any more: the reindex may have cleared text of another one, or
+ * written vectors of the model that the world had before.
  */
 export async function becomeReady(
   env: Env,
@@ -82,17 +84,39 @@ export async function becomeReady(
   const live = await setWorldState(env, worldId, "partial", embeddingModel, {
     since,
   });
-  if (live === null || (await lacksVectors(env, world, version))) return false;
+  if (live === null) {
+    await noteModel(env, world, embeddingModel);
+    await noLongerReady(env, world, version);
+    return false;
+  }
+  if (await lacksVectors(env, world, version)) return false;
   const ready = await setWorldState(env, worldId, "ready", embeddingModel, {
     since: live,
   });
   return ready !== null;
 }
 
+/** Makes a ready world partial if a text has no vector. */
+async function noLongerReady(env: Env, world: WorldPlace, version?: number) {
+  if (await lacksVectors(env, world, version)) await leaveReady(env, world);
+}
+
 /**
- * noteWrite runs after each write of a world's facts. `model` is the one that
- * made its vectors, or undefined when it stored none. It never throws, because
- * the write is done.
+ * leaveReady makes a ready world partial. The new time of a partial world stops
+ * a reindex that is about to call it ready.
+ */
+export async function leaveReady(env: Env, { worldId }: WorldPlace) {
+  await execute(
+    getDb(env),
+    "UPDATE world_embedding_state SET state = 'partial', update_time = ? WHERE world_id = ? AND state IN ('ready', 'partial')",
+    [now(), worldId],
+  );
+}
+
+/**
+ * noteWrite runs after each write of a world's facts, or of its search index.
+ * `model` is the one that made its vectors, or undefined when it stored none.
+ * It never throws, because the write is done.
  */
 export async function noteWrite(
   env: Env,
@@ -138,10 +162,5 @@ async function noteWithoutVectors(env: Env, world: WorldPlace) {
       WHERE world_id = ? RETURNING state`,
     [now(), worldId],
   );
-  if (row?.state !== "ready" || !(await lacksVectors(env, world))) return;
-  await execute(
-    getDb(env),
-    "UPDATE world_embedding_state SET state = 'partial', update_time = ? WHERE world_id = ? AND state = 'ready'",
-    [now(), worldId],
-  );
+  if (row?.state === "ready") await noLongerReady(env, world);
 }
