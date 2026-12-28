@@ -16,8 +16,9 @@ interface Bucket {
 }
 
 const buckets = new Map<string, Bucket>();
-const BUCKET_IDLE_MS = 10 * 60 * 1000;
-const MAX_BUCKETS = 10_000;
+
+/** MAX_BUCKETS is the most budgets that one isolate remembers. */
+export const MAX_BUCKETS = 10_000;
 
 export type RateLimitDecision =
   | { allowed: true }
@@ -26,38 +27,48 @@ export type RateLimitDecision =
       retryAfterSeconds: number;
     };
 
-// Sweep is lazy (no timers — Cloudflare Workers forbid module-scope timers):
-// when the bucket map grows past a threshold, idle buckets are dropped.
-function sweepIdleBuckets(now: number) {
-  const cutoff = now - BUCKET_IDLE_MS;
-  for (const [key, bucket] of buckets) {
-    if (bucket.last < cutoff) buckets.delete(key);
+/**
+ * dropBuckets makes room for a new bucket. The map is in the order of last use,
+ * so this looks only at buckets that it drops, and at one more. A bucket that
+ * had time to fill up is the same as none. At the most, the one that was not
+ * used for the longest time goes.
+ */
+function dropBuckets(now: number, fillMs: number) {
+  for (const [key, { last }] of buckets) {
+    if (now - last < fillMs && buckets.size < MAX_BUCKETS) return;
+    buckets.delete(key);
   }
 }
 
-export function checkRateLimit(key: string, env: Env): RateLimitDecision {
-  const rpm = rateLimitRpm(env);
+/** rateLimitBuckets tells how many budgets this isolate remembers. */
+export function rateLimitBuckets(): number {
+  return buckets.size;
+}
+
+/** checkRateLimit counts a request for `key`, with `times` the usual limit. */
+export function checkRateLimit(
+  key: string,
+  env: Env,
+  times = 1,
+): RateLimitDecision {
+  const rpm = rateLimitRpm(env) * times;
   if (rpm <= 0) return { allowed: true }; // explicitly disabled
 
-  const burst = rateLimitBurst(env);
+  const burst = Math.max(1, rateLimitBurst(env) * times);
   const now = Date.now();
-
-  if (buckets.size >= MAX_BUCKETS) {
-    sweepIdleBuckets(now);
-  }
-
   const bucket = buckets.get(key);
   if (!bucket) {
-    buckets.set(key, { tokens: Math.max(1, burst), last: now });
+    dropBuckets(now, (burst * 60_000) / rpm);
+    buckets.set(key, { tokens: burst, last: now });
     return { allowed: true };
   }
 
   const elapsedSeconds = (now - bucket.last) / 1000;
-  bucket.tokens = Math.min(
-    Math.max(1, burst),
-    bucket.tokens + (elapsedSeconds * rpm) / 60,
-  );
+  bucket.tokens = Math.min(burst, bucket.tokens + (elapsedSeconds * rpm) / 60);
   bucket.last = now;
+  // Moves it to the end, where the last used ones are.
+  buckets.delete(key);
+  buckets.set(key, bucket);
 
   if (bucket.tokens >= 1) {
     bucket.tokens -= 1;
