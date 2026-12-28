@@ -198,8 +198,12 @@ The database writes the JSON, so that the connector doesn't have to.
   returns one text, for example with `json_group_array`. The answer is that text
   as it is. No row returns `NOT_FOUND`.
 - **Larger:** one `/v1/write` stores the whole result as numbered pages in
-  `wazoo_pieces`, with one `INSERT ... SELECT`. Then each page is read as text,
-  and all are deleted at the end.
+  `wazoo_pieces`, with one `INSERT ... SELECT`. Then each page of about 200 KB is
+  read as text, up to 80 of them, and all are deleted at the end.
+
+**When one text reaches the CPU limit,** the driver doesn't ask for it again, and reads the
+result in pages. This is most likely with characters outside ASCII: as measured on a laptop,
+one of them makes a long text cost up to twice as much CPU.
 
 **Pages stay correct while someone else writes**, because one statement stores
 them all, from one moment. Reading them doesn't look at the facts again.
@@ -270,6 +274,7 @@ either. Send it again with the same request ID.
 | Request body             | 1,000,000 bytes               | A piece is one D1 row, at most 2 MB |
 | Piece                    | 125,000 bytes, or 62,500      | The most CPU of all requests        |
 | Text answer              | About 500 KB, never over 2 MB | 2-3 ms of CPU; D1's longest text    |
+| Page of a large result   | About 200 KB                  | Less CPU than one long text         |
 | JSON answer              | About 100 KB (estimated)      | The connector converts these itself |
 | Statements in a batch    | About 100 (estimated)         | 201 took 2-4 ms of CPU              |
 | Parameters per statement | 100                           | D1                                  |

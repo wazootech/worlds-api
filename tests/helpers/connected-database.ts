@@ -93,7 +93,7 @@ export async function rowsIn(
 export const FACTS_SQL =
   /\b(FROM|INTO|UPDATE|JOIN|ON|EXISTS)\s+(quads|chunks|chunks_fts|provenance|world_versions)\b/;
 
-/** Call it after useCleanupHarness, whose hooks must run first. */
+/** Call it after useCleanupHarness, whose hooks must run first. Returns the network. */
 export function useConnectedDatabase() {
   const network = useConnectorNetwork();
   beforeAll(() => {
@@ -123,4 +123,5 @@ export function useConnectedDatabase() {
       await other.prepare(`DROP TABLE ${name}`).run();
     }
   });
+  return network;
 }

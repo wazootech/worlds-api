@@ -17,7 +17,7 @@ import type { CallOptions } from "./send";
 const SMALL = 100;
 /** Most bytes of them. It is far more than normal rows need. */
 const MAX_SMALL = 1_000_000;
-/** A result up to this many bytes is one text. */
+/** A result up to this many bytes is one text, unless its CPU is too much. */
 const ONE_TEXT = 500_000;
 /** Stands for a result that doesn't fit in one text. It is no JSON. */
 const TOO_LONG = "-";
@@ -76,10 +76,16 @@ export class ResultReader {
     }
     const rows = rowsAsJson(sql, columns);
     const text = await this.text(
-      `${rows} SELECT iif((SELECT total(octet_length(j) + 1) FROM wazoo_rows) <= ${ONE_TEXT},
+      `${rows} SELECT iif((SELECT total(octet_length(j) + 1) FROM wazoo_rows) < ${ONE_TEXT},
         '[' || (SELECT coalesce(group_concat(j), '') FROM wazoo_rows) || ']', '${TOO_LONG}')`,
       args,
-    );
+      { splits: true },
+    ).catch((error: unknown) => {
+      if (error instanceof ConnectorFailure && error.code === "CPU_LIMIT") {
+        return TOO_LONG;
+      }
+      throw error;
+    });
     if (text !== TOO_LONG) return resultOf(toRows(text, columns));
     return resultOf(await readPages(this, { rows, args, columns }));
   }
