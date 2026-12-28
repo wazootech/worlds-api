@@ -53,8 +53,8 @@ it("gives other keys and other paths no budget of their own", async () => {
   const ask = platform("admin-others");
   for (let n = 0; n < 3; n++) {
     expect(await ask(connections(`u${n}`), "not-the-admin-key")).toBe(403);
-    expect(await ask(`/admin/namespaces/u${n}/connections-x`)).toBe(404);
+    expect(await ask(`/admin/connections/u${n}/connections`)).toBe(404);
   }
   expect(await ask(connections("u9"), "not-the-admin-key")).toBe(429);
-  expect(await ask("/admin/namespaces/u9/connections-x")).toBe(429);
+  expect(await ask("/admin/connections/u9/connections")).toBe(429);
 });

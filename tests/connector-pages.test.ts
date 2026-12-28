@@ -42,7 +42,7 @@ it("limits the bytes of each page", async () => {
 });
 
 it("does not start when there are too many pages", async () => {
-  const { asked, read } = hostile(41, pageOf(1));
+  const { asked, read } = hostile(81, pageOf(1));
   await expect(read()).rejects.toMatchObject({ code: "ANSWER_TOO_LARGE" });
   expect(asked).toEqual([]);
 });
