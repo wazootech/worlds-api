@@ -52,3 +52,23 @@ it("never remembers more than the most, and drops the least used first", () => {
   expect(allowed("first")).toBe(false);
   expect(allowed("second")).toBe(true);
 });
+
+it("multiplies both the burst and the rate, and says when to retry", () => {
+  const ask = () => checkRateLimit("many", env, 3);
+  for (let n = 0; n < 7; n++) expect(ask()).toEqual({ allowed: true });
+  // 3 times 4 a minute is one in 5 seconds.
+  expect(ask()).toEqual({ allowed: false, retryAfterSeconds: 5 });
+  vi.setSystemTime(start + 2_000);
+  expect(ask()).toEqual({ allowed: false, retryAfterSeconds: 3 });
+  vi.setSystemTime(start + 5_000);
+  expect([ask().allowed, ask().allowed]).toEqual([true, false]);
+});
+
+it("limits and remembers nothing when it is off", () => {
+  const before = rateLimitBuckets();
+  const off = { ...env, RATE_LIMIT_RPM: "0" } as Env;
+  for (let n = 0; n < 9; n++) {
+    expect(checkRateLimit("off", off, 3)).toEqual({ allowed: true });
+  }
+  expect(rateLimitBuckets()).toBe(before);
+});
