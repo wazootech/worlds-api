@@ -92,4 +92,6 @@ it("gives a key that isn't the admin key one budget, and reads nothing for it", 
     429,
   );
   expect(prepare).not.toHaveBeenCalled();
+  const other = status("/admin/database-size", "GET", undefined, token);
+  expect(await other).toBe(429);
 });
