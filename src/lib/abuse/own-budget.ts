@@ -6,10 +6,13 @@ import { getDb } from "@/lib/db";
 /** OwnBudget is one user's part of what the platform's key may send. */
 export interface OwnBudget {
   /** What the calls are for. Each user has a budget for each of these. */
-  kind: "api-keys" | "connections" | "deleted-worlds" | "suspend" | "worlds";
-  /** The user's namespace, or the ID of the world for "suspend". */
+  kind: "api-keys" | "connections" | "deleted-worlds" | "worlds";
+  /** The user's namespace. */
   owner: string;
 }
+
+/** Found is a budget whose owner may be unknown, or "unlimited" for no limit. */
+type Found = { kind: OwnBudget["kind"]; owner?: string } | "unlimited";
 
 /**
  * NAMESPACE matches the calls that name a namespace in their path, and captures
@@ -24,18 +27,29 @@ const API_KEYS = /^\/api-keys(?:\/([^/]+))?$/;
 /** WORLD matches every call for one world, and captures its ID and "/suspend". */
 const WORLD = /^\/worlds\/([^/]+)(\/suspend$)?/;
 
-/** ownerOf reads which namespace a stored world or key belongs to: one row. */
-async function ownerOf(
-  env: Env,
-  table: "worlds" | "api_keys",
-  id: string,
-): Promise<string | undefined> {
-  const column = table === "worlds" ? "world_id" : "uid";
+/** keyOwner reads which namespace a stored key belongs to: one row. */
+async function keyOwner(env: Env, id: string): Promise<string | undefined> {
   const row = await getDb(env)
-    .prepare(`SELECT namespace FROM ${table} WHERE ${column} = ?`)
+    .prepare("SELECT namespace FROM api_keys WHERE uid = ?")
     .bind(decodeURIComponent(id))
     .first<{ namespace: string }>();
   return row?.namespace;
+}
+
+/** worldBudget returns the budget of a call for one stored world: one row. */
+async function worldBudget(
+  env: Env,
+  id: string,
+  suspends: boolean,
+): Promise<Found> {
+  const row = await getDb(env)
+    .prepare("SELECT namespace, state FROM worlds WHERE world_id = ?")
+    .bind(decodeURIComponent(id))
+    .first<{ namespace: string; state: string }>();
+  // Suspending always works. To repeat it, the world has to be resumed first,
+  // which has a limit.
+  if (suspends && row?.state === "active") return "unlimited";
+  return { kind: "worlds", owner: row?.namespace };
 }
 
 /** keysNamespace returns the namespace whose keys a call creates, lists or revokes. */
@@ -43,7 +57,7 @@ async function keysNamespace(
   c: Context<{ Bindings: Env }>,
   keyId: string | undefined,
 ): Promise<string | undefined> {
-  if (keyId) return ownerOf(c.env, "api_keys", keyId);
+  if (keyId) return keyOwner(c.env, keyId);
   if (c.req.method !== "POST") return c.req.query("namespace");
   // Hono keeps the body, so the route can read it again.
   const { namespace } = await c.req.json<{ namespace?: unknown }>();
@@ -54,7 +68,7 @@ async function keysNamespace(
 async function find(
   c: Context<{ Bindings: Env }>,
   path: string,
-): Promise<{ kind: OwnBudget["kind"]; owner?: string } | undefined> {
+): Promise<Found | undefined> {
   const named = NAMESPACE.exec(path);
   if (named) {
     const owner = decodeURIComponent(named[1]);
@@ -71,10 +85,8 @@ async function find(
   }
   const world = WORLD.exec(path);
   if (!world) return undefined;
-  // Each world has its own, so that its user can't hold up a suspension.
-  return world[2]
-    ? { kind: "suspend", owner: decodeURIComponent(world[1]) }
-    : { kind: "worlds", owner: await ownerOf(c.env, "worlds", world[1]) };
+  const suspends = c.req.method === "POST" && world[2] !== undefined;
+  return worldBudget(c.env, world[1], suspends);
 }
 
 /**
@@ -82,16 +94,19 @@ async function find(
  * requests of all users with one key, so each user has budgets of their own and
  * can't use up those of the others. Undefined for any other key, which has one
  * budget, and for a call that is for no known user, such as /admin/purge.
+ * "unlimited" for suspending an active world.
  */
 export async function ownBudget(
   c: Context<{ Bindings: Env }>,
   path: string,
   token: string,
-): Promise<OwnBudget | undefined> {
+): Promise<OwnBudget | "unlimited" | undefined> {
   const admin = c.env.WORLDS_API_ADMIN_KEY;
   if (!admin || !(await sameSecret(token, admin))) return undefined;
   try {
-    const { kind, owner } = (await find(c, path)) ?? {};
+    const found = await find(c, path);
+    if (found === "unlimited") return found;
+    const { kind, owner } = found ?? {};
     return kind && owner ? { kind, owner } : undefined;
   } catch {
     // The route answers what is wrong with the path, the body or the database.

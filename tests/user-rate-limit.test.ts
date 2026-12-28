@@ -75,16 +75,28 @@ it("keeps what a user's agents and lists use apart from the user's worlds", asyn
   }
 });
 
-it("can suspend a world while its user is at every other limit", async () => {
+it("can always suspend an active world, and limits repeating it", async () => {
   const ask = platform("admin-suspend");
-  const suspend = (world: string) => ask(`POST /worlds/${world}/suspend`);
-  for (let n = 0; n < 4; n++) await ask(`POST /worlds/${WORLD_A}/resume`);
-  expect(await ask(`POST /worlds/${WORLD_A}/resume`)).toBe(429);
-  // Only that call has this budget.
-  expect(await ask(`POST /worlds/${WORLD_A}/suspend/x`)).toBe(429);
-  for (let n = 0; n < 3; n++) expect(await suspend(WORLD_A)).toBe(200);
-  expect(await suspend(WORLD_A)).toBe(429);
-  expect(await suspend(WORLD_B)).toBe(200);
+  const change = (call: string) => ask(`POST /worlds/${WORLD_A}/${call}`);
+  const activate = () =>
+    db.prepare("UPDATE worlds SET state = 'active'").bind().run();
+  // Its user suspends it over and over, until every budget of theirs is empty.
+  const statuses = [];
+  for (let n = 0; n < 5; n++) statuses.push(await change("suspend"));
+  expect(statuses).toEqual([200, 200, 200, 200, 429]);
+  expect(await change("resume")).toBe(429);
+  await activate();
+  // Only that exact call has no limit.
+  expect(await change("suspend/x")).toBe(429);
+  expect(await ask(`GET /worlds/${WORLD_A}/suspend`)).toBe(429);
+  expect(await change("suspend")).toBe(200);
+  expect(await change("suspend")).toBe(429);
+  // Nor does the limit of all users together hold it up.
+  for (let n = 0; n <= 2 * ALL_USERS_LIMIT; n++) {
+    await ask(`GET /admin/namespaces/u${n}/usage`);
+  }
+  expect(await ask(`GET /worlds/${WORLD_B}`)).toBe(429);
+  expect(await ask(`POST /worlds/${WORLD_B}/suspend`)).toBe(200);
 });
 
 it("finds the same user however the path is written", async () => {

@@ -66,6 +66,7 @@ export const rateLimitMiddleware: MiddlewareHandler<AppEnv> = async (
     : "";
   const key = token ? await sha256Hex(token) : "anonymous";
   const own = await ownBudget(c, path, token);
+  if (own === "unlimited") return next();
   let decision = own
     ? checkRateLimit(`key:${key}:${own.kind}:${own.owner}`, env)
     : checkRateLimit(`key:${key}`, env);
