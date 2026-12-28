@@ -3,15 +3,16 @@ import { type Statement, statementsBody } from "./arguments";
 import type { ConnectorClient } from "./client";
 import { guardError, guardWrite } from "./guard";
 import { mergeStatements } from "./merge";
-import { Pieces } from "./pieces";
+import { Pieces, textFits } from "./pieces";
 import { type Result, resultOf, resultsOf } from "./results";
 
 /**
  * A batch within these is sent as it is, and larger ones in pieces. Bytes cost
  * the connector much more CPU than text, but not in a piece, which it doesn't
  * parse. `bytes` are counted before encoding: two vectors of 1,536 numbers.
+ * The whole body has at most `text` bytes, or half of it when not all is ASCII.
  */
-const DIRECT = { statements: 50, characters: 100_000, bytes: 15_000 };
+const DIRECT = { statements: 50, text: 100_000, bytes: 15_000 };
 /** The connector refuses a body over 1,000,000 bytes. */
 const MAX_BODY = 1_000_000;
 const PIECES_AT_ONCE = 6;
@@ -33,11 +34,16 @@ function pieceFailed(cause: unknown): never {
 async function sendPieces(client: ConnectorClient, pieces: Pieces) {
   const { transfer, bodies } = pieces;
   let next = 0;
+  const failed = (error: unknown) => {
+    // Without this piece, the others are of no use.
+    next = bodies.length;
+    return pieceFailed(error);
+  };
   const sendNext = async () => {
     while (next < bodies.length) {
       const number = next++;
       const path = `/v1/transfers/${transfer}/${number}`;
-      await client.call("PUT", path, bodies[number]).catch(pieceFailed);
+      await client.call("PUT", path, bodies[number]).catch(failed);
     }
   };
   await Promise.all(Array.from({ length: PIECES_AT_ONCE }, sendNext));
@@ -87,8 +93,8 @@ export async function runWrite(
   const direct = statementsBody([guard, ...statements]);
   if (
     statements.length <= DIRECT.statements &&
-    direct.length <= DIRECT.characters &&
-    bytesIn(statements) <= DIRECT.bytes
+    bytesIn(statements) <= DIRECT.bytes &&
+    textFits(direct, DIRECT.text)
   ) {
     return commit(client, direct, statements.length);
   }

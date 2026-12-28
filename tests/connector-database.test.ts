@@ -110,7 +110,7 @@ describe("large writes", () => {
     await db.batch(many(5_000, "x".repeat(150)));
     expect(await count()).toBe(5_000);
     expect(network.sent.filter((path) => path.startsWith("PUT"))).toHaveLength(
-      4,
+      7,
     );
     const left = await network.database
       .prepare("SELECT count(*) AS n FROM wazoo_pieces")
