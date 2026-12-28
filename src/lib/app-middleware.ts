@@ -57,7 +57,7 @@ export const rateLimitMiddleware: MiddlewareHandler<AppEnv> = async (
     : "";
   const key = token ? await sha256Hex(token) : "anonymous";
   const env = c.env as unknown as Env;
-  const own = await ownBudget(path, token, env);
+  const own = await ownBudget(c, path, token);
   const decision = checkRateLimit(`key:${key}${own}`, env);
   if (!decision.allowed) {
     c.header("Retry-After", String(decision.retryAfterSeconds));
