@@ -6,6 +6,9 @@ on:
     - cron: "41 13 * * 1"
 permissions:
   contents: read
+# Two runs at once would delete each other's World and rewind its database.
+concurrency:
+  group: real-providers
 jobs:
   cloudflare:
     if: vars.E2E_CLOUDFLARE == 'true'
@@ -23,4 +26,5 @@ jobs:
         env:
           WAZOO_TRIAL_TOKEN: ${{ secrets.WAZOO_TRIAL_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.TRIAL_CLOUDFLARE_API_TOKEN }}
-          TRIAL_CLOUDFLARE_ACCOUNT_ID: ${{ vars.TRIAL_CLOUDFLARE_ACCOUNT_ID }}
+          # A secret, because these logs are public and show variables.
+          TRIAL_CLOUDFLARE_ACCOUNT_ID: ${{ secrets.TRIAL_CLOUDFLARE_ACCOUNT_ID }}

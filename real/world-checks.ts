@@ -7,6 +7,9 @@ const COUNT = `SELECT (COUNT(*) AS ?n) { ?s <${LABEL}> ?o }`;
 /** How long to wait between tries while vectors become searchable. */
 const VECTOR_WAIT_MS = 10_000;
 
+/** The most requests that one reindex may take, with retries. */
+const REINDEX_CALLS = 5;
+
 const fact = (id: string, text: string) =>
   `<urn:e2e:${id}> <${LABEL}> "${text}" .`;
 
@@ -57,6 +60,16 @@ export async function checkData(data: Client, world: string) {
   expect(exported).toHaveLength(701);
 }
 
+/** reindex gives every fact its vector, which a change of model asks for. */
+async function reindex(data: Client, world: string) {
+  let status: string | undefined;
+  for (let call = 0; call < REINDEX_CALLS; call++) {
+    ({ status } = await data("POST", `/worlds/${world}/reindex`));
+    if (status === "completed") return;
+  }
+  throw new Error(`reindex ended as ${status}`);
+}
+
 /**
  * checkMeaning searches with words the fact does not contain, using the
  * embedding key stored on the account.
@@ -65,6 +78,7 @@ export async function checkMeaning(data: Client, world: string) {
   await data("PATCH", `/worlds/${world}`, {
     embeddingModel: "openai/text-embedding-3-small",
   });
+  await reindex(data, world);
   await add(data, world, [
     fact("bread", "Sourdough needs a long rise in a cool kitchen"),
     fact("bees", "Honeybees dance to tell the hive where flowers are"),
@@ -79,4 +93,29 @@ export async function checkMeaning(data: Client, world: string) {
     await new Promise((done) => setTimeout(done, VECTOR_WAIT_MS));
   }
   throw new Error("search by meaning never found the fact");
+}
+
+/** Rewind takes a database back to what it held before `change` ran. */
+export type Rewind = (
+  databaseId: string,
+  change: () => Promise<void>,
+) => Promise<void>;
+
+/** checkRewind adds a fact, and expects the rewind to take it away again. */
+export async function checkRewind(
+  data: Client,
+  world: string,
+  databaseId: string,
+  rewind: Rewind,
+  settleMs: number,
+) {
+  const before = await countOf(data, world);
+  await rewind(databaseId, async () => {
+    await add(data, world, [fact("later", "Written after the bookmark")]);
+    expect(await countOf(data, world)).toBe(before + 1);
+  });
+  // A restore cancels queries, so the first ones may fail.
+  await expect
+    .poll(() => countOf(data, world), { timeout: settleMs, interval: 5_000 })
+    .toBe(before);
 }
