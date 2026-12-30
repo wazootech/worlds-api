@@ -140,7 +140,7 @@ describe("a world's storage", () => {
       `INSERT INTO world_inference (world_id, enabled, update_time) VALUES ('${WORLD_A}', 1, '')`,
     );
     const rdfs = "http://www.w3.org/2000/01/rdf-schema#";
-    const data = `<urn:C> <${rdfs}subClassOf> <urn:D> . <urn:i> a <urn:C> .`;
+    const data = `<urn:C> <${rdfs}subClassOf> <urn:D> . <urn:i> a <urn:C> . <urn:j> a <urn:C> . <urn:k> a <urn:C> .`;
     expect(await call(undefined, "import", { data })).toEqual(OK);
     const written = quads();
     expect(written).toBeGreaterThan(2);

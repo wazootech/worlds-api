@@ -29,7 +29,8 @@ export const inferRoute = createRoute({
               description: "Inferred quads stored after the back-fill.",
             }),
             derivedRemoved: z.number().int().nonnegative().openapi({
-              description: "Inferred quads removed because they no longer follow.",
+              description:
+                "Inferred quads removed because they no longer follow.",
             }),
             inconsistencyCount: z.number().int().nonnegative().openapi({
               description:

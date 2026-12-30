@@ -30,6 +30,8 @@ export async function runBackfill(env: Env, ref: WorldDatabaseRef) {
   } catch (error) {
     const plan = plannedWrite(error);
     if (!plan) throw error;
-    return await run(reservedDatabase(env, ref, plan));
+    // Other writes may infer facts in a full world. A back-fill may not.
+    const { bytes } = plan;
+    return await run(reservedDatabase(env, ref, { bytes, limited: bytes > 0 }));
   }
 }
