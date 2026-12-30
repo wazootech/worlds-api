@@ -35,7 +35,12 @@ describe("every user flow is verified without a person", () => {
   it("gives each flow a test that exists", () => {
     for (const { flow, tests } of flows) {
       expect(tests.length, flow).toBeGreaterThan(0);
-      for (const test of tests) expect(existsSync(test), test).toBe(true);
+      for (const test of tests) {
+        expect(test, "only these run on a pull request").toMatch(
+          /^tests\/.+\.test\.ts$/,
+        );
+        expect(existsSync(test), test).toBe(true);
+      }
     }
   });
 });

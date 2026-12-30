@@ -282,3 +282,18 @@ describe("POST /worlds/:worldId/sparql endpoint", () => {
     expect(body.error.message).toContain("SPARQL UPDATE");
   });
 });
+
+it("says to name a World when the path has none", async () => {
+  const res = await app.request(
+    "/worlds/sparql",
+    {
+      method: "POST",
+      headers: { authorization: "Bearer test-admin-key" },
+    },
+    env,
+    executionCtx,
+  );
+  expect(res.status).toBe(400);
+  const { error } = await readJson<ErrorBody>(res);
+  expect(error.message).toContain("/worlds/:worldId/sparql");
+});
