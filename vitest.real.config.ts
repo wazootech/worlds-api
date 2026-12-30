@@ -2,5 +2,5 @@ import { defineConfig } from "vitest/config";
 
 // Tests against the real providers. Run by .github/workflows/real-providers.yml.
 export default defineConfig({
-  test: { include: ["real/**/*.test.ts"], testTimeout: 600_000 },
+  test: { include: ["real/**/*.test.ts"], testTimeout: 900_000 },
 });

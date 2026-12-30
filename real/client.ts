@@ -7,14 +7,23 @@ export type Send = (path: string, init: RequestInit) => Promise<Response>;
 export type Answer = {
   connection: {
     state: string;
-    searchByMeaning?: boolean;
-    resources: { databaseId: string };
-  };
+    accountId: string | null;
+    searchByMeaning: boolean;
+    resources: { databaseId: string | null } | null;
+  } | null;
   world: { id: string; storageLocation?: string };
   token: { token: string };
   results: { bindings: { n: { value: string } }[] };
   mode?: string;
+  status?: string;
 };
+
+/** The body as JSON when it is that, else as text. */
+async function bodyOf(res: Response): Promise<unknown> {
+  const text = await res.text();
+  const json = res.headers.get("content-type")?.includes("json") && text;
+  return json ? JSON.parse(text) : text;
+}
 
 /** client returns a caller that signs requests and checks their status. */
 export function client(send: Send, token: string) {
@@ -32,13 +41,11 @@ export function client(send: Send, token: string) {
       },
       ...(body !== undefined && { body: JSON.stringify(body) }),
     });
-    expect(res.status, `${method} ${path}`).toBe(status);
-    const text = await res.text();
-    return (
-      res.headers.get("content-type")?.includes("json") && text
-        ? JSON.parse(text)
-        : text
-    ) as T;
+    const answer = await bodyOf(res);
+    // Only the code of an error is shown, because the logs are public.
+    const { error } = Object(answer) as { error?: { code?: string } };
+    expect(res.status, `${method} ${path} ${error?.code ?? ""}`).toBe(status);
+    return answer as T;
   };
 }
 
