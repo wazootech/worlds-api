@@ -20,8 +20,8 @@
     "canary:prod": "node scripts/prod-canary.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
-    "format": "prettier \"src/**/*.ts\" \"tests/**/*.ts\" \"connector/**/*.ts\" --write",
-    "format:check": "prettier \"src/**/*.ts\" \"tests/**/*.ts\" \"connector/**/*.ts\" --check",
+    "format": "prettier \"src/**/*.ts\" \"tests/**/*.ts\" \"connector/**/*.ts\" \"real/**/*.ts\" --write",
+    "format:check": "prettier \"src/**/*.ts\" \"tests/**/*.ts\" \"connector/**/*.ts\" \"real/**/*.ts\" --check",
     "lint": "eslint . --max-warnings 0",
     "test:coverage": "vitest run --coverage",
     "typecheck:tests": "tsc -p tsconfig.tests.json"
