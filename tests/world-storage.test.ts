@@ -151,6 +151,14 @@ describe("a world's storage", () => {
     // Inferring the same facts again needs no room, even in a full world.
     expect(await call(100, "infer", {})).toEqual(OK);
     expect(quads()).toBe(written);
+    // Adding one that is missing does, whatever the others already take.
+    db.raw.exec(
+      "DELETE FROM quads WHERE quad_id = (SELECT MIN(quad_id) FROM quads WHERE derived = 1)",
+    );
+    expect(await call(100, "infer", {})).toEqual(FULL);
+    expect(quads()).toBe(written - 1);
+    expect(await call(undefined, "infer", {})).toEqual(OK);
+    expect(quads()).toBe(written);
     expect(await update(`DELETE DATA { ${data} }`, 100)).toEqual(OK);
     expect(quads()).toBeLessThan(written);
     db.raw.exec("DELETE FROM world_provenance; DELETE FROM world_inference");

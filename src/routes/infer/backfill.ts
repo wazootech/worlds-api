@@ -6,15 +6,15 @@ import type { WorldDatabaseRef } from "@/lib/world-db";
 import {
   dryDatabase,
   plannedWrite,
-  replacedBytes,
   reservedDatabase,
 } from "@/lib/world-storage";
 import { meterDatabase } from "@/lib/write-budget";
 
 /**
- * runBackfill writes a world's inferred facts again. They take several batches,
- * the first of which clears the old ones, so a run that writes nothing finds
- * their size first. A world without room for them is left as it was.
+ * runBackfill adds the inferred facts that a world misses, and removes those
+ * that no longer follow. They can take several batches, so a run that writes
+ * nothing finds the size of the missing ones first. A world without room for
+ * them is left as it was.
  */
 export async function runBackfill(env: Env, ref: WorldDatabaseRef) {
   const run = (database: Env["DB"], counted: string | null = ref.namespace) =>
@@ -30,10 +30,6 @@ export async function runBackfill(env: Env, ref: WorldDatabaseRef) {
   } catch (error) {
     const plan = plannedWrite(error);
     if (!plan) throw error;
-    const old = await replacedBytes(env, ref.worldId, plan.quads ?? []);
-    const bytes = Math.max(0, plan.bytes - old);
-    // Finding the same facts again needs no room.
-    const added = { bytes, limited: bytes > 0 };
-    return await run(reservedDatabase(env, ref, added));
+    return await run(reservedDatabase(env, ref, plan));
   }
 }
