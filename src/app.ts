@@ -48,9 +48,10 @@ app.use(
   }),
 );
 
-app.use("*", rateLimitMiddleware);
-
+// First, because the rate limit reads the body of some calls.
 app.use("*", bodyLimitMiddleware);
+
+app.use("*", rateLimitMiddleware);
 
 app.openAPIRegistry.registerComponent("securitySchemes", "bearerWorldsToken", {
   type: "http",
