@@ -104,8 +104,10 @@ async function* jsonLdTexts(
   yield '{"@context":{},"@graph":[';
   let before = '{"@graph":[';
   for await (const quads of parts("default")) {
-    yield before +
-      list(quadsToJsonLdGraphs(quads).flatMap((graph) => graph["@graph"]));
+    yield (
+      before +
+      list(quadsToJsonLdGraphs(quads).flatMap((graph) => graph["@graph"]))
+    );
     before = ",";
   }
   const hasDefault = before === ",";
