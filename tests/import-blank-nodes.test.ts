@@ -144,6 +144,13 @@ describe("limits of an RDF import", () => {
     expect(storedQuads()).toBe(1);
   });
 
+  it("stops reading a document at the quad limit", async () => {
+    const env = makeEnv({ MAX_IMPORT_QUADS: "2" });
+    // The end is not Turtle, so only a full read would answer 400.
+    const res = await post("<urn:s> <urn:p> 1, 2, 3, 4 . §", {}, env);
+    expect(res.status).toBe(413);
+  });
+
   it("answers 413 above the quad limit, counting nested nodes", async () => {
     const env = makeEnv({ MAX_IMPORT_QUADS: "2" });
     const two = ann('[ <urn:city> "Turin" ]');
