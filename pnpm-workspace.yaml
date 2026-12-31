@@ -11,3 +11,8 @@ allowBuilds:
 # consumed right after they publish, so they bypass that delay.
 minimumReleaseAgeExclude:
   - "@wazootech/*"
+
+# Keep the API and every store on one engine. Separate copies can reuse
+# blank node IDs across requests. Change the direct dependency to upgrade.
+overrides:
+  "@wazootech/sparql-engine": "$@wazootech/sparql-engine"
