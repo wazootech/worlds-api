@@ -190,10 +190,10 @@ importers:
     dependencies:
       '@hono/zod-openapi':
         specifier: ^1.5.1
-        version: 1.6.4(hono@4.13.24)(zod@4.6.7)
+        version: 1.7.1(hono@4.13.28)(zod@4.6.7)
       '@langchain/core':
         specifier: ^1.2.3
-        version: 1.5.2(ws@8.23.1)
+        version: 1.5.7(ws@8.23.1)
       '@rdfjs/types':
         specifier: ^2.0.1
         version: 2.0.1
@@ -214,7 +214,7 @@ importers:
         version: 0.16.16(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)
       hono:
         specifier: ^4.10.3
-        version: 4.13.24
+        version: 4.13.28
       zod:
         specifier: ^4.4.3
         version: 4.6.7
@@ -578,15 +578,15 @@ packages:
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
 
-  '@hono/zod-openapi@1.6.4':
-    resolution: {integrity: sha512-lovYu5WjAAKLZA+wuTfEqQUpdLJK5TSlBQoQmNscoUd+Z0W1jf9cBBtS839oA/KXhLrUKQ/DN+70U5t20slzmw==}
+  '@hono/zod-openapi@1.7.1':
+    resolution: {integrity: sha512-gUPCziW7Aq+t2W1axxj4q6KtJGTiRCuNVEf0WIofAbgFKmyorBWXxpgxfbaHosbWkQZDGmXJ0Rd53swdD1lvkA==}
     engines: {node: '>=16.0.0'}
     peerDependencies:
-      hono: '>=4.10.0'
+      hono: '>=4.13.18'
       zod: ^4.0.0
 
-  '@hono/zod-validator@0.9.1':
-    resolution: {integrity: sha512-iiv6w0qrIc0arfvCtUqBWsvl4fXjzaTcQcCJTTtCnkawF9HHGE+KjEl0ox3gQJ6rKZEgE3mLExlQCF72M+mNuw==}
+  '@hono/zod-validator@0.9.3':
+    resolution: {integrity: sha512-QSFMEU++rM9Y8RYI1KWR7kvHEgC/uIRHsVDYijJ8I1VIyCz9H4nv/x6gC05WhYJeJ5340cgbS9HqD/cpxBv13Q==}
     peerDependencies:
       hono: '>=4.11.2'
       zod: ^3.25.0 || ^4.0.0
@@ -801,8 +801,8 @@ packages:
   '@keyv/serialize@1.1.1':
     resolution: {integrity: sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA==}
 
-  '@langchain/core@1.5.2':
-    resolution: {integrity: sha512-qWVSMSnLu/7VQP0vqGCO+rj62LYONOZw1Yhy7pfN7WTOhyx827FSANvexFYQs64Cq8j2dQg8GiGHcBKpnrrB2w==}
+  '@langchain/core@1.5.7':
+    resolution: {integrity: sha512-xJRbQnoCqRsgZSL5DxKoyGVyA3KCIPEIiUJBzY69Wi9sJiMTQD1WJje8AflMsxRKq0NOv1RCwU+XzAj8GY3jUw==}
     engines: {node: '>=20'}
 
   '@langchain/textsplitters@1.0.1':
@@ -1420,8 +1420,8 @@ packages:
     resolution: {integrity: sha512-iZyKG96/JwPz1N55vj2Ie2vXbhu440zfUfJvSwEqEbeLluk7NnapfGqa7LH0mOsnDxTF85Mx8/dyR6HfqcbmbQ==}
     engines: {node: '>=20'}
 
-  hono@4.13.24:
-    resolution: {integrity: sha512-p981GJXImXdtToFBi2P9SiopUeDDqGiFYj/J29F0bNw9QiiTS/pyU5MwA2VhJCOdg0BD9rCamVrxVSv23PxPeg==}
+  hono@4.13.28:
+    resolution: {integrity: sha512-LasKPaq2ZPkVTAOZj374th7lD1UXJx3Pl6dBmGzMi1KAoLd9JIiRABP8mlA3oKKF5JQmVD3EtBMUjVY6CtCwtw==}
     engines: {node: '>=16.9.0'}
 
   hookified@1.15.1:
@@ -2284,17 +2284,17 @@ snapshots:
       '@eslint/core': 1.2.1
       levn: 0.4.1
 
-  '@hono/zod-openapi@1.6.4(hono@4.13.24)(zod@4.6.7)':
+  '@hono/zod-openapi@1.7.1(hono@4.13.28)(zod@4.6.7)':
     dependencies:
       '@asteasolutions/zod-to-openapi': 9.1.0(zod@4.6.7)
-      '@hono/zod-validator': 0.9.1(hono@4.13.24)(zod@4.6.7)
-      hono: 4.13.24
+      '@hono/zod-validator': 0.9.3(hono@4.13.28)(zod@4.6.7)
+      hono: 4.13.28
       openapi3-ts: 4.6.0
       zod: 4.6.7
 
-  '@hono/zod-validator@0.9.1(hono@4.13.24)(zod@4.6.7)':
+  '@hono/zod-validator@0.9.3(hono@4.13.28)(zod@4.6.7)':
     dependencies:
-      hono: 4.13.24
+      hono: 4.13.28
       zod: 4.6.7
 
   '@humanfs/core@0.19.2':
@@ -2445,7 +2445,7 @@ snapshots:
 
   '@keyv/serialize@1.1.1': {}
 
-  '@langchain/core@1.5.2(ws@8.23.1)':
+  '@langchain/core@1.5.7(ws@8.23.1)':
     dependencies:
       '@cfworker/json-schema': 4.1.8
       '@standard-schema/spec': 1.1.0
@@ -2462,9 +2462,9 @@ snapshots:
       - openai
       - ws
 
-  '@langchain/textsplitters@1.0.1(@langchain/core@1.5.2(ws@8.23.1))':
+  '@langchain/textsplitters@1.0.1(@langchain/core@1.5.7(ws@8.23.1))':
     dependencies:
-      '@langchain/core': 1.5.2(ws@8.23.1)
+      '@langchain/core': 1.5.7(ws@8.23.1)
       js-tiktoken: 1.0.21
 
   '@napi-rs/wasm-runtime@1.1.6(@emnapi/core@1.11.1)(@emnapi/runtime@1.11.1)':
@@ -2816,8 +2816,8 @@ snapshots:
 
   '@wazootech/worlds-cloudflare@0.16.16(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)':
     dependencies:
-      '@langchain/core': 1.5.2(ws@8.23.1)
-      '@langchain/textsplitters': 1.0.1(@langchain/core@1.5.2(ws@8.23.1))
+      '@langchain/core': 1.5.7(ws@8.23.1)
+      '@langchain/textsplitters': 1.0.1(@langchain/core@1.5.7(ws@8.23.1))
       '@rdfjs/types': 2.0.1
       '@wazootech/reasoner': 0.5.1
       '@wazootech/sparql-engine': 0.6.1
@@ -2854,8 +2854,8 @@ snapshots:
 
   '@wazootech/worlds-sqlite@0.16.16(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)':
     dependencies:
-      '@langchain/core': 1.5.2(ws@8.23.1)
-      '@langchain/textsplitters': 1.0.1(@langchain/core@1.5.2(ws@8.23.1))
+      '@langchain/core': 1.5.7(ws@8.23.1)
+      '@langchain/textsplitters': 1.0.1(@langchain/core@1.5.7(ws@8.23.1))
       '@rdfjs/types': 2.0.1
       '@wazootech/sparql-engine': 0.6.1
       '@wazootech/worlds-sdk': 0.16.16(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)
@@ -3117,7 +3117,7 @@ snapshots:
     dependencies:
       hookified: 1.15.1
 
-  hono@4.13.24: {}
+  hono@4.13.28: {}
 
   hookified@1.15.1: {}
 
