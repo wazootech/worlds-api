@@ -16,10 +16,10 @@ const bytesOf = (columns: string) =>
     .join(" + ");
 
 /** SQL for the bytes of a world's facts; `world` is an SQL expression. */
-export const quadBytes = (world: string, only = "") =>
+export const quadBytes = (world: string) =>
   `(SELECT COALESCE(SUM(${QUAD_COPIES} * size + CASE WHEN size > ${LONG_QUAD_BYTES} THEN ${LONG_QUAD_PAGES} ELSE 0 END), 0)
     FROM (SELECT ${bytesOf("quad_id s s_type p o o_type o_datatype o_lang g g_type world_id")} AS size
-      FROM quads WHERE world_id = ${world}${only}))`;
+      FROM quads WHERE world_id = ${world}))`;
 
 /** SQL for the bytes of a world's search chunks, whether their facts are left or not. */
 export const chunkBytes = (world: string) =>
@@ -35,36 +35,6 @@ export const recordBytes = (world: string) =>
   `(SELECT COALESCE(SUM(${RECORD_BYTES} + ${bytesOf("r.writer r.source r.commit_id")}), 0)
     FROM quads q CROSS JOIN provenance r ON r.world_id = q.world_id AND r.quad_id = q.quad_id
     WHERE q.world_id = ${world})`;
-
-/** How many IDs one statement binds, about 0.5 MB of the 2 MB that D1 takes. */
-const IDS_AT_ONCE = 10_000;
-
-/**
- * replacedBytes is what a backfill doesn't add: the inferred facts it clears,
- * and the facts it finds again (`quads`) that the world states itself.
- */
-export async function replacedBytes(
-  env: Env,
-  worldId: string,
-  quads: string[],
-): Promise<number> {
-  const sum = async (only: string, ...args: string[]) => {
-    const row = await queryOne<{ bytes: number }>(
-      getDb(env),
-      `SELECT ${quadBytes("?1", only)} AS bytes`,
-      [worldId, ...args],
-    );
-    return Number(row?.bytes ?? 0);
-  };
-  let bytes = await sum(" AND derived = 1");
-  for (let i = 0; i < quads.length; i += IDS_AT_ONCE) {
-    bytes += await sum(
-      " AND derived = 0 AND quad_id IN (SELECT value FROM json_each(?2))",
-      JSON.stringify(quads.slice(i, i + IDS_AT_ONCE)),
-    );
-  }
-  return bytes;
-}
 
 /**
  * reindexGrowth is about how much larger a world gets when all its chunks are

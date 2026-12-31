@@ -111,6 +111,21 @@ describe("API key expiry", () => {
     expect((await listWorlds(key.token)).status).toBe(401);
   });
 
+  it("refuses a revoked key, and leaves the others", async () => {
+    const revoked = await issuedKey();
+    const other = await issuedKey();
+    expect((await listWorlds(revoked.token)).status).toBe(200);
+    const res = await app.request(
+      `/api-keys/${revoked.uid}`,
+      { method: "DELETE", headers: { Authorization: `Bearer ${ADMIN_KEY}` } },
+      env,
+      ctx,
+    );
+    expect(res.status).toBe(204);
+    expect((await listWorlds(revoked.token)).status).toBe(401);
+    expect((await listWorlds(other.token)).status).toBe(200);
+  });
+
   it("enforces the scope issued by the admin and rejects unknown scopes", async () => {
     expect((await createKey({ scopes: ["data:delete"] })).status).toBe(400);
     const readKey = await issuedKey({ scopes: ["data:read"] });

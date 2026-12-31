@@ -185,14 +185,14 @@ importers:
         specifier: 0.5.19
         version: 0.5.19
       '@wazootech/worlds-cloudflare':
-        specifier: 0.16.14
-        version: 0.16.14(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)
+        specifier: 0.16.15
+        version: 0.16.15(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)
       '@wazootech/worlds-sdk':
-        specifier: 0.16.14
-        version: 0.16.14(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)
+        specifier: 0.16.15
+        version: 0.16.15(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)
       '@wazootech/worlds-sqlite':
-        specifier: 0.16.14
-        version: 0.16.14(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)
+        specifier: 0.16.15
+        version: 0.16.15(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)
       hono:
         specifier: ^4.10.3
         version: 4.13.24
@@ -1208,12 +1208,12 @@ packages:
     resolution: {integrity: sha512-MEXWeB0+/+v4qlaZas/dfKlIkw/Udo1qvG89QhhycPQ/vaz8tsASf7TnqfBQT5TjRElzT6ECZYtZq3AIQJPFDw==}
     engines: {node: '>=22'}
 
-  '@wazootech/worlds-cloudflare@0.16.14':
-    resolution: {integrity: sha512-/8etJCogV9MOrxZTpT4VqBvp7/HBB7G12OGR9TikSXeurU2uzw9enSdt1KG67hoBme7LPI8VkKMzOk3cAnrnNA==}
+  '@wazootech/worlds-cloudflare@0.16.15':
+    resolution: {integrity: sha512-DxFHkBh2PjZBY8YhmfZlPk6AM7hcV3waePKOGrRdk4yWaMe79IrULddF9WtPfwC/mCJfVe24kc4aNMK9KyafwQ==}
     engines: {node: '>=22.13'}
 
-  '@wazootech/worlds-sdk@0.16.14':
-    resolution: {integrity: sha512-EeZn2cHG5m0T+bBsztHRYxaCnrRGe1aRH3CvwVmB2BmQEjpysqMG0g6hjnFV7csh1NzZt2UsQGXUEIrK51/5EQ==}
+  '@wazootech/worlds-sdk@0.16.15':
+    resolution: {integrity: sha512-O32zaOjmVVcnPGWqwcGJZlkbRv/lguOtqDPc2zvjMUQ3vaJeyX1+L8PQRJrNAvU78ZizgBOMDEShKbu/2uzLLQ==}
     engines: {node: '>=22'}
     peerDependencies:
       '@tensorflow/tfjs': ^4.22.0
@@ -1227,8 +1227,8 @@ packages:
       '@tensorflow/tfjs-core':
         optional: true
 
-  '@wazootech/worlds-sqlite@0.16.14':
-    resolution: {integrity: sha512-iSJ6Kkyab0B05xhbcBdrqBviCCt8oOqxjofsQ05gMaMEzixAaIcjQH0InUehBCKCfPpLB4iRQSg3S+qHQqIEhg==}
+  '@wazootech/worlds-sqlite@0.16.15':
+    resolution: {integrity: sha512-79TAAXaUexpqoy9RSFavcT9t70fTcop6TyL7sG5rRbtE6AQv90CGTGizqFF0BnNf/i9wDZQlDB4gH92NaR0qbA==}
     engines: {node: '>=22.13'}
 
   '@webgpu/types@0.1.38':
@@ -3165,15 +3165,15 @@ snapshots:
 
   '@wazootech/worlds-client@0.9.0': {}
 
-  '@wazootech/worlds-cloudflare@0.16.14(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)':
+  '@wazootech/worlds-cloudflare@0.16.15(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)':
     dependencies:
       '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.23.1)
       '@langchain/textsplitters': 1.0.1(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.23.1))
       '@rdfjs/types': 2.0.1
       '@wazootech/reasoner': 0.5.0
       '@wazootech/sparql-engine': 0.5.19
-      '@wazootech/worlds-sdk': 0.16.14(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)
-      '@wazootech/worlds-sqlite': 0.16.14(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)
+      '@wazootech/worlds-sdk': 0.16.15(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)
+      '@wazootech/worlds-sqlite': 0.16.15(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)
       re2js: 2.11.0
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
@@ -3188,7 +3188,7 @@ snapshots:
       - supports-color
       - ws
 
-  '@wazootech/worlds-sdk@0.16.14(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)':
+  '@wazootech/worlds-sdk@0.16.15(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)':
     dependencies:
       '@rdfjs/types': 2.0.1
       '@wazootech/sparql-engine': 0.5.19
@@ -3207,13 +3207,13 @@ snapshots:
       - '@tpluscode/rdf-ns-builders'
       - supports-color
 
-  '@wazootech/worlds-sqlite@0.16.14(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)':
+  '@wazootech/worlds-sqlite@0.16.15(@opentelemetry/api@1.9.1)(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)(ws@8.23.1)':
     dependencies:
       '@langchain/core': 1.5.2(@opentelemetry/api@1.9.1)(ws@8.23.1)
       '@langchain/textsplitters': 1.0.1(@langchain/core@1.5.2(@opentelemetry/api@1.9.1)(ws@8.23.1))
       '@rdfjs/types': 2.0.1
       '@wazootech/sparql-engine': 0.5.19
-      '@wazootech/worlds-sdk': 0.16.14(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)
+      '@wazootech/worlds-sdk': 0.16.15(@tensorflow/tfjs-backend-wasm@4.22.0(@tensorflow/tfjs-core@4.22.0))(@tensorflow/tfjs-core@4.22.0)(@tensorflow/tfjs@4.22.0(seedrandom@3.0.5))(@tpluscode/rdf-ns-builders@5.1.0)(supports-color@10.2.2)
       sqlite-vec: 0.1.9
     transitivePeerDependencies:
       - '@modelcontextprotocol/sdk'
