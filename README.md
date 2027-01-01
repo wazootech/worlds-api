@@ -243,7 +243,7 @@ namespace, SPARQL updates need write scope, provenance writers come from the
 key, and the world SDK opens only through `getWorldSdk`). Each invariant names
 a test, which runs with the rest of `pnpm test`. To check that the specs and
 their tests still agree, run
-[Coherence](https://www.npmjs.com/package/@posthog/coherence) by hand. Nothing
+[Coherence](https://npmx.dev/package/@posthog/coherence) by hand. Nothing
 runs it automatically:
 
 ```sh
