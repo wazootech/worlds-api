@@ -8,7 +8,6 @@ import {
   unauthorized,
 } from "@/lib/auth";
 import { vectorsUnusable } from "@/lib/embeddings/vectors-unusable";
-import { factStore } from "@/lib/fact-store";
 import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
 import { countWorldUsage } from "@/lib/world-usage";
 import {
@@ -91,7 +90,7 @@ export function registerExport(app: OpenAPIHono<{ Bindings: Env }>) {
 
     // The SDK creates the data-plane tables when they are missing.
     await getWorldSdk(env, ref);
-    const { db } = factStore(env, ref);
+    const db = env.DB;
     const missing = vectors && (await vectorsMissing(env, db, ref));
     if (missing) {
       return respondError(c, vectorsUnusable(missing));

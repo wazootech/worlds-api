@@ -66,7 +66,6 @@ it("keeps what a user's agents and lists use apart from the user's worlds", asyn
   const kinds = [
     `GET /worlds/${WORLD_A}`,
     "GET /api-keys?namespace=ns-1",
-    "GET /admin/namespaces/ns-1/connections",
     `GET /admin/namespaces/ns-1/deleted-worlds?worldIds=${WORLD_A}`,
   ];
   for (const call of kinds) {

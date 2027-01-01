@@ -1,8 +1,8 @@
 import type { z } from "@hono/zod-openapi";
 import { buildSearchResultId } from "@wazootech/worlds-sqlite/sql-core";
 import type { Env } from "@/env";
-import { factStore, type WorldPlace } from "@/lib/fact-store";
 import type { SearchRequestSchema } from "@/lib/schemas";
+import type { WorldScope } from "@/lib/world-db";
 
 type SearchBody = z.infer<typeof SearchRequestSchema>;
 
@@ -14,7 +14,7 @@ const FILTER_COLUMNS = { subjects: "s", predicates: "p", graphs: "g" } as const;
  */
 export async function fallbackSearch(
   env: Env,
-  world: WorldPlace,
+  world: WorldScope,
   body: SearchBody,
 ) {
   const filter = filterConditions(body.filter);
@@ -25,10 +25,9 @@ export async function fallbackSearch(
     "(s LIKE ? OR p LIKE ? OR o LIKE ?) AND world_id = ?",
     ...filter.conditions,
   ];
-  const { results } = await factStore(env, world)
-    .db.prepare(
-      `SELECT s, p, o, g FROM quads WHERE ${conditions.join(" AND ")} ORDER BY s LIMIT ?`,
-    )
+  const { results } = await env.DB.prepare(
+    `SELECT s, p, o, g FROM quads WHERE ${conditions.join(" AND ")} ORDER BY s LIMIT ?`,
+  )
     .bind(pattern, pattern, pattern, world.worldId, ...filter.args, body.limit)
     .all<{ s: string; p: string; o: string; g: string }>();
 

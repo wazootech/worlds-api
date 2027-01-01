@@ -36,8 +36,6 @@ export async function storageRefusal(
   env: Env,
   owner: StorageOwner,
 ): Promise<typeof storageLimitError | null> {
-  // The limit protects our own database.
-  if (owner.database) return null;
   try {
     return (await roomFor(env, owner, 1)) === false ? storageLimitError : null;
   } catch (error) {

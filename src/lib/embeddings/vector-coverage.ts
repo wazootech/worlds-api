@@ -1,5 +1,5 @@
 import { queryOne } from "@/lib/db";
-import type { FactsDatabase } from "@/lib/fact-store";
+import type { Env } from "@/env";
 import { VECTOR_BYTES } from "./vector-lines";
 
 /**
@@ -8,7 +8,7 @@ import { VECTOR_BYTES } from "./vector-lines";
  * until a reindex, doesn't count.
  */
 export async function hasText(
-  db: FactsDatabase,
+  db: Env["DB"],
   worldId: string,
   { withoutVector = false } = {},
 ): Promise<boolean> {
@@ -37,7 +37,7 @@ const WHITE_SPACE =
  * with it those that another request has added in between.
  */
 export async function hasUnindexedText(
-  db: FactsDatabase,
+  db: Env["DB"],
   worldId: string,
 ): Promise<boolean> {
   const row = await queryOne(
@@ -57,7 +57,7 @@ export async function hasUnindexedText(
 
 /** worldVersion is a number that each write of the world's facts raises. */
 export async function worldVersion(
-  db: FactsDatabase,
+  db: Env["DB"],
   worldId: string,
 ): Promise<number> {
   const row = await queryOne<{ version: number }>(

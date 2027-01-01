@@ -1,9 +1,7 @@
 import type { Env } from "@/env";
-import { deriveKey, type KekPurpose } from "./kek-purpose";
 
 /**
- * AES-256-GCM sealing of customer provider keys (design section 2.1), and of our
- * keys to connected Cloudflare accounts, which use a key of their own.
+ * AES-256-GCM sealing of customer provider keys (design section 2.1).
  *
  * - The KEK is a Worker secret (`EMBEDDING_KEK_V<n>`, base64 of 32 bytes).
  * - Every record has its own random 96-bit IV.
@@ -43,16 +41,18 @@ function rawKek(env: Env, version: number): string | undefined {
   return undefined;
 }
 
-async function importKek(
-  raw: string | undefined,
-  version: number,
-  purpose: KekPurpose,
-) {
+async function importKek(raw: string | undefined, version: number) {
   if (!raw) return null;
   const bytes = fromBase64(raw);
   // A malformed KEK is treated as absent: fail closed, never throw.
   if (!bytes || bytes.length !== KEK_BYTES) return null;
-  const key = await deriveKey(bytes, purpose);
+  const key = await crypto.subtle.importKey(
+    "raw",
+    bytes as BufferSource,
+    "AES-GCM",
+    false,
+    ["encrypt", "decrypt"],
+  );
   return { version, key } satisfies KekRef;
 }
 
@@ -66,14 +66,11 @@ async function importKek(
  * secret is fixed. Older versions are only ever consulted per stored record
  * (kekForVersion), never as a write fallback.
  */
-export async function currentKek(
-  env: Env,
-  purpose: KekPurpose = "embedding",
-): Promise<KekRef | null> {
+export async function currentKek(env: Env): Promise<KekRef | null> {
   for (const version of KEK_VERSIONS) {
     const raw = rawKek(env, version);
     if (!raw) continue;
-    return importKek(raw, version, purpose);
+    return importKek(raw, version);
   }
   return null;
 }
@@ -82,9 +79,8 @@ export async function currentKek(
 export async function kekForVersion(
   env: Env,
   version: number,
-  purpose: KekPurpose = "embedding",
 ): Promise<KekRef | null> {
-  return importKek(rawKek(env, version), version, purpose);
+  return importKek(rawKek(env, version), version);
 }
 
 export function credentialAad(

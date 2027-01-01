@@ -1,16 +1,16 @@
 import type { Env } from "@/env";
 import { queryOne } from "@/lib/db";
-import type { WorldPlace } from "@/lib/fact-store";
 import { clampInference, type InferenceSetting } from "@/lib/inference";
 import { withSchema } from "@/lib/schema-recovery";
-import { PLACE_COLUMNS, PLACE_JOIN, placeOf, type PlaceRow } from "./place";
+
+/** WorldScope names the world whose facts a call reads or writes. */
+export type WorldScope = { worldId: string };
 
 /**
- * Per-world database reference: where the world's facts are, and the metadata
- * needed to initialize the SDK. Every world is filtered by world_id, whichever
- * database it is in.
+ * Per-world database reference: the metadata needed to initialize the SDK.
+ * Every world is in one database, filtered by world_id.
  */
-export type WorldDatabaseRef = WorldPlace & {
+export type WorldDatabaseRef = WorldScope & {
   namespace: string;
   embeddingModel: string;
   chunkSize: number;
@@ -29,7 +29,8 @@ export type WorldDatabaseRef = WorldPlace & {
   shacl?: boolean;
 };
 
-type WorldMetadataRow = PlaceRow & {
+type WorldMetadataRow = {
+  world_id: string;
   namespace: string;
   embedding_model: string;
   chunk_size: number;
@@ -65,7 +66,7 @@ export async function resolveWorldDatabase(
   const find = () =>
     queryOne<WorldMetadataRow>(
       env.DB,
-      `SELECT ${PLACE_COLUMNS}, w.namespace, w.embedding_model, w.chunk_size, w.top_k, w.min_score,
+      `SELECT w.world_id, w.namespace, w.embedding_model, w.chunk_size, w.top_k, w.min_score,
             i.enabled AS inference_enabled, i.graphs AS inference_graphs,
             i.max_asserted_quads AS inference_max_asserted_quads,
             p.enabled AS provenance_enabled, s.enabled AS shacl_enabled,
@@ -73,14 +74,13 @@ export async function resolveWorldDatabase(
      FROM worlds w LEFT JOIN world_inference i ON i.world_id = w.world_id
      LEFT JOIN world_provenance p ON p.world_id = w.world_id
      LEFT JOIN world_shacl s ON s.world_id = w.world_id
-     ${PLACE_JOIN}
      WHERE w.world_id = ? AND w.state = 'active'`,
       [worldId],
     );
   const row = await withSchema(env.DB, find);
   if (!row) return null;
   return {
-    ...placeOf(row),
+    worldId: row.world_id,
     namespace: row.namespace,
     embeddingModel: row.embedding_model,
     chunkSize: row.chunk_size,

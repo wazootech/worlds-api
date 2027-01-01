@@ -6,33 +6,15 @@ import {
   indexChunksByWorld,
   purgeBudget,
 } from "./purge-data";
-import { factStore } from "./fact-store";
-import { forgetWorlds } from "./forget-worlds";
-import { databaseUnavailable } from "./fact-store/unavailable";
 import { cleanupOk, cleanupWorldVectors } from "./embeddings/vectors";
 import { PAGE_SIZE } from "./embeddings/vectors/constants";
-import {
-  PLACE_COLUMNS,
-  PLACE_JOIN,
-  placeOf,
-  type PlaceRow,
-} from "./world-db/place";
 
 /** Queries a world takes besides its vectors and rows. */
 const QUERIES_PER_WORLD = 10;
 
-/** Expired worlds whose account the user disconnected. */
-const OUT_OF_REACH = `SELECT w.world_id FROM worlds w
-  WHERE w.state = 'deleted' AND w.purge_status != 'purged' AND w.expire_time <= ?1
-    AND EXISTS (SELECT 1 FROM connected_databases cd
-      WHERE cd.database_id = w.database_id AND cd.namespace = w.namespace AND cd.state = 'disconnected')`;
-
 /**
  * Sweeps soft-deleted worlds whose 30-day grace period has elapsed and marks
- * them purged. Worlds in our own database go first. Those in connected ones
- * follow in any order, so that one that never answers can't hold up the rest,
- * and wait while their account is lost or blocked. When it is disconnected, only
- * our side is purged: the user keeps what is in their account.
+ * them purged, the longest expired first.
  *
  * Before marking a world purged the sweep deletes its vectors, then its
  * provenance records, chunks (with FTS entries), quads, inference setting and
@@ -45,31 +27,25 @@ export async function runPurgeSweep(
   limit = 100,
 ): Promise<{ purged: number; failed: number }> {
   const db = getDb(env);
-  const rows = await query<PlaceRow>(
+  const rows = await query<{ world_id: string }>(
     db,
-    `SELECT ${PLACE_COLUMNS} FROM worlds w ${PLACE_JOIN}
-     WHERE w.state = 'deleted' AND w.purge_status != 'purged' AND w.expire_time IS NOT NULL AND w.expire_time <= ?
-       AND (w.database_id IS NULL OR cd.state = 'connected')
-     ORDER BY w.database_id IS NOT NULL, CASE WHEN w.database_id IS NULL THEN w.expire_time END, RANDOM() LIMIT ?`,
+    `SELECT world_id FROM worlds
+     WHERE state = 'deleted' AND purge_status != 'purged' AND expire_time IS NOT NULL AND expire_time <= ?
+     ORDER BY expire_time LIMIT ?`,
     [now(), limit],
   );
 
-  const time = now();
-  const forgotten = await db.batch(forgetWorlds(db, OUT_OF_REACH, time, time));
-  let purged = forgotten.at(-1)?.meta.changes ?? 0;
+  let purged = 0;
   let failed = 0;
   const budget = purgeBudget();
-  const indexed = new Set<string | undefined>();
-  const unreachable = new Set<string>();
+  let indexed = false;
   for (const row of rows) {
     if (budget.batches <= 0 || Date.now() >= budget.until) break; // the rest wait for the next sweep
-    const world = placeOf(row);
-    const databaseId = world.database?.id;
-    if (databaseId && unreachable.has(databaseId)) continue;
+    const world = { worldId: row.world_id };
     try {
-      if (!indexed.has(databaseId)) {
-        await indexChunksByWorld(factStore(env, world).db);
-        indexed.add(databaseId);
+      if (!indexed) {
+        await indexChunksByWorld(db);
+        indexed = true;
       }
       // Remove the world's vectors (their metadata holds chunk text) before
       // marking it purged. A failed or incomplete cleanup leaves the world
@@ -96,7 +72,6 @@ export async function runPurgeSweep(
       purged += rowsAffected;
     } catch (err) {
       failed++;
-      if (databaseId && databaseUnavailable(err)) unreachable.add(databaseId);
       console.error(
         `purge failed for ${row.world_id}: ${
           err instanceof Error ? err.message : String(err)

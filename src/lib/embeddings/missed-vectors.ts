@@ -1,6 +1,6 @@
 import type { Env } from "@/env";
 import { execute, getDb, now, query } from "@/lib/db";
-import { factStore, type WorldPlace } from "@/lib/fact-store";
+import type { WorldScope } from "@/lib/world-db/resolve";
 import { describeError } from "./errors";
 import { setWorldState, type WorldEmbeddingStateValue } from "./store";
 import { hasText, hasUnindexedText, worldVersion } from "./vector-coverage";
@@ -42,10 +42,10 @@ async function orWithoutTables<T>(read: Promise<T>, empty: T): Promise<T> {
  */
 export async function factsVersion(
   env: Env,
-  world: WorldPlace,
+  world: WorldScope,
 ): Promise<number> {
   try {
-    const { db } = factStore(env, world);
+    const db = env.DB;
     return await orWithoutTables(worldVersion(db, world.worldId), 0);
   } catch {
     return -1;
@@ -55,10 +55,10 @@ export async function factsVersion(
 /** Says whether a text has no vector, or since `version` is in no index. */
 async function lacksVectors(
   env: Env,
-  world: WorldPlace,
+  world: WorldScope,
   version?: number,
 ): Promise<boolean> {
-  const { db } = factStore(env, world);
+  const db = env.DB;
   const { worldId } = world;
   const find = async () =>
     (await hasText(db, worldId, { withoutVector: true })) ||
@@ -77,7 +77,7 @@ async function lacksVectors(
  */
 export async function becomeReady(
   env: Env,
-  world: WorldPlace & { embeddingModel: string },
+  world: WorldScope & { embeddingModel: string },
   { since, version }: ReindexStart = {},
 ): Promise<boolean> {
   const { worldId, embeddingModel } = world;
@@ -97,7 +97,7 @@ export async function becomeReady(
 }
 
 /** Makes a ready world partial if a text has no vector. */
-async function noLongerReady(env: Env, world: WorldPlace, version?: number) {
+async function noLongerReady(env: Env, world: WorldScope, version?: number) {
   if (await lacksVectors(env, world, version)) await leaveReady(env, world);
 }
 
@@ -105,7 +105,7 @@ async function noLongerReady(env: Env, world: WorldPlace, version?: number) {
  * leaveReady makes a ready world partial. The new time of a partial world stops
  * a reindex that is about to call it ready.
  */
-export async function leaveReady(env: Env, { worldId }: WorldPlace) {
+export async function leaveReady(env: Env, { worldId }: WorldScope) {
   await execute(
     getDb(env),
     "UPDATE world_embedding_state SET state = 'partial', update_time = ? WHERE world_id = ? AND state IN ('ready', 'partial')",
@@ -120,7 +120,7 @@ export async function leaveReady(env: Env, { worldId }: WorldPlace) {
  */
 export async function noteWrite(
   env: Env,
-  world: WorldPlace,
+  world: WorldScope,
   model: string | undefined,
 ): Promise<void> {
   try {
@@ -136,7 +136,7 @@ export async function noteWrite(
 }
 
 /** Vectors of a model that the world no longer has are of no use to search. */
-async function noteModel(env: Env, { worldId }: WorldPlace, model: string) {
+async function noteModel(env: Env, { worldId }: WorldScope, model: string) {
   await execute(
     getDb(env),
     `UPDATE world_embedding_state
@@ -152,7 +152,7 @@ async function noteModel(env: Env, { worldId }: WorldPlace, model: string) {
  * may be behind its cursor (worlds-api#127). The new time of a partial world
  * stops a reindex that is about to call it ready.
  */
-async function noteWithoutVectors(env: Env, world: WorldPlace) {
+async function noteWithoutVectors(env: Env, world: WorldScope) {
   const { worldId } = world;
   const [row] = await query<{ state: WorldEmbeddingStateValue }>(
     getDb(env),

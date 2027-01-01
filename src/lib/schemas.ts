@@ -106,14 +106,6 @@ export const WorldResourceSchema = z
       description:
         "Whether imports and SPARQL updates are checked against the world's own SHACL shapes, the facts in the graph https://schema.wazoo.dev/ShapesGraph. Shapes at its older address, https://wazoo.dev/ns/worlds#shapes, count too. On by default, and without effect while the world has no shapes.",
     }),
-    storageLocation: z.enum(STORAGE_LOCATIONS).openapi({
-      description:
-        "Where the world's facts are stored: WAZOO in Wazoo's own database, or CLOUDFLARE in the Cloudflare account that its owner connected. Set when the world is created, and never changes.",
-    }),
-    storageId: z.string().optional().openapi({
-      description:
-        "Internal. Only Wazoo's own server gets it, when it reads one world that is stored in a connected account.",
-    }),
     createTime: z.string().openapi({
       description: "ISO 8601 timestamp when the world was created.",
     }),

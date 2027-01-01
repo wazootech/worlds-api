@@ -1,10 +1,8 @@
 import type { Context } from "hono";
 import { GRACE_MS } from "@/routes/worlds/shared";
-import { raiseVersion } from "@/lib/fact-store/raise-version";
-import { clearSdkCacheForWorld } from "@/lib/world-db";
+import { clearSdkCacheForWorld, type WorldScope } from "@/lib/world-db";
 import type { Env } from "@/env";
 import { getDb, queryOne } from "@/lib/db";
-import { factStore, type WorldPlace } from "@/lib/fact-store";
 
 /** The world's version, which each write of its facts raises. */
 const VERSION =
@@ -19,45 +17,23 @@ const revisionOf = (version: string) => `SELECT json_array(w.update_time,
  AS stamp FROM worlds w WHERE w.world_id=? AND w.state='active'`;
 
 /** currentRevision identifies the active world read by a preview. */
-export async function currentRevision(env: Env, world: WorldPlace) {
-  const id = world.worldId;
-  const args: unknown[] = [id];
-  if (world.database) {
-    const row = await queryOne<{ version: number }>(
-      factStore(env, world).db,
-      "SELECT version FROM world_versions WHERE world_id=?",
-      [id],
-    );
-    args.unshift(row?.version ?? 0);
-  }
-  const sql = revisionOf(world.database ? "?" : VERSION);
-  return (await queryOne<{ stamp: string }>(getDb(env), sql, args))?.stamp;
+export async function currentRevision(env: Env, { worldId }: WorldScope) {
+  const sql = revisionOf(VERSION);
+  return (await queryOne<{ stamp: string }>(getDb(env), sql, [worldId]))?.stamp;
 }
 
-/**
- * commitGuard aborts the entire D1 batch on a stale revision. In a connected
- * database it only sees the version, which raiseVersion raises after a change
- * of the world's state or settings.
- */
-export function commitGuard(env: Env, world: WorldPlace, stamp: string) {
-  const { worldId: id } = world;
-  const { db } = factStore(env, world);
+/** commitGuard aborts the entire D1 batch on a stale revision. */
+export function commitGuard(
+  env: Env,
+  { worldId: id }: WorldScope,
+  stamp: string,
+) {
   // A failed condition deliberately violates the same NOT NULL constraint
   // used by the SDK's optimistic concurrency check. D1 rolls the batch back.
-  const abort = "INSERT INTO world_versions(world_id,version) SELECT ?,NULL";
-  if (world.database) {
-    const [, version] = JSON.parse(stamp) as [string, number];
-    return db
-      .prepare(
-        `${abort} WHERE COALESCE((SELECT version FROM world_versions WHERE world_id=?),0)<>?`,
-      )
-      .bind(id, id, version);
-  }
-  return db
-    .prepare(
-      `${abort} WHERE NOT EXISTS(SELECT 1 FROM (${revisionOf(VERSION)}) WHERE stamp=?)`,
-    )
-    .bind(id, id, stamp);
+  return env.DB.prepare(
+    `INSERT INTO world_versions(world_id,version) SELECT ?,NULL
+     WHERE NOT EXISTS(SELECT 1 FROM (${revisionOf(VERSION)}) WHERE stamp=?)`,
+  ).bind(id, id, stamp);
 }
 
 /** stale asks the caller to refresh the preview. */
@@ -77,7 +53,7 @@ export function stale() {
 /** dropWorld soft-deletes only the version shown in the preview. */
 export async function dropWorld(
   c: Context<{ Bindings: Env }>,
-  world: WorldPlace,
+  world: WorldScope,
   stamp: string,
   revision?: string,
 ) {
@@ -95,12 +71,9 @@ export async function dropWorld(
   const ts = Date.now();
   const deletedAt = new Date(ts).toISOString(),
     expireAt = new Date(ts + GRACE_MS).toISOString();
-  // The caller has just compared the whole stamp. With the facts in another
-  // database, only the world's own row can still be checked with the update.
-  const guard = world.database ? [] : [commitGuard(env, world, stamp)];
   try {
     const results = await db.batch([
-      ...guard,
+      commitGuard(env, world, stamp),
       db
         .prepare(
           `UPDATE worlds SET state='deleted',delete_time=?,expire_time=?,purge_status='pending',update_time=?
@@ -113,7 +86,6 @@ export async function dropWorld(
     if ((await currentRevision(env, world)) !== stamp) return stale();
     throw error;
   }
-  await raiseVersion(env, { world_id: id, database_id: world.database?.id });
   clearSdkCacheForWorld(id);
   return c.json({ deletedAt, expireAt });
 }

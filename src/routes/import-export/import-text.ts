@@ -3,7 +3,6 @@ import type { Env } from "@/env";
 import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import { sha256Hex } from "@/lib/crypto";
 import { respondError } from "@/lib/error-response";
-import { factStore } from "@/lib/fact-store";
 import type { ImportStamp } from "@/lib/provenance";
 import { respond } from "@/lib/respond";
 import { warningFields } from "@/lib/shacl-warnings";
@@ -57,7 +56,7 @@ export async function importTextChunks(
   const result = await client.import({
     source: {
       kind: "quads",
-      quads: await withoutHttpText(factStore(env, ref).db, ref, quads),
+      quads: await withoutHttpText(env.DB, ref, quads),
     },
     ...(provenance && { provenance }),
   });

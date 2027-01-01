@@ -18,15 +18,10 @@ import {
   inferenceFailureResponse,
   isInferenceSizeGuard,
 } from "@/lib/inference-failure";
-import {
-  databaseUnavailable,
-  WorldDatabaseUnavailableError,
-} from "@/lib/fact-store/unavailable";
 import { isDatabaseError } from "@/lib/database-error";
 import { restartWindowedPass } from "@/lib/embeddings/store";
-import type { WorldPlace } from "@/lib/fact-store";
 import type { WriteProvenance } from "@/lib/provenance";
-import type { getWorldSdk } from "@/lib/world-db";
+import type { getWorldSdk, WorldScope } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
 import { isShaclError, shaclFailureResponse } from "@/lib/shacl-failure";
 import { isStorageLimitError, storageLimitResponse } from "@/lib/world-storage";
@@ -66,8 +61,7 @@ export function finishWithoutClient(c: Context, work: Promise<unknown>): void {
 /**
  * executeSparql runs a request when this isolate has a slot for it, and
  * answers 503 at once when it has none. The slot is held until the response
- * body is built, because that is when the request's memory is let go. A world
- * in a connected account has a slot of its connection, apart from all others.
+ * body is built, because that is when the request's memory is let go.
  *
  * A query stops when its client goes away. An update goes on: stopping after
  * its write would skip removing the vectors of deleted text.
@@ -76,11 +70,11 @@ export async function executeSparql(
   c: Context,
   env: Env,
   client: Client,
-  world: WorldPlace,
+  world: WorldScope,
   query: string,
   update?: SparqlUpdate,
 ) {
-  const slot = takeSparqlSlot(env, world);
+  const slot = takeSparqlSlot(env);
   if (!slot) return serverBusy(c);
   const run = runSparql(c, env, client, world, query, slot, update);
   const response = run.finally(slot.release);
@@ -92,7 +86,7 @@ async function runSparql(
   c: Context,
   env: Env,
   client: Client,
-  world: WorldPlace,
+  world: WorldScope,
   query: string,
   slot: SparqlSlot,
   update?: SparqlUpdate,
@@ -128,7 +122,6 @@ async function runSparql(
       return respond(c, result.data);
     }
     if (result.kind === "void") {
-      slot.engineDone();
       // The engine deletes quads but leaves their chunk rows, and with
       // them the vectors whose Vectorize metadata carries the removed
       // text. Remove those vectors (and the orphaned chunk rows) now;
@@ -167,12 +160,7 @@ async function runSparql(
     if (isStorageLimitError(error)) return storageLimitResponse(c);
     if (isConcurrentWriteError(error)) return concurrentWriteResponse(c);
     if (isInferenceSizeGuard(error)) return inferenceFailureResponse(c, error);
-    if (databaseUnavailable(error)?.reason === "tooLarge") {
-      throw new WorldDatabaseUnavailableError("queryTooLarge", {
-        cause: error,
-      });
-    }
-    if (isDatabaseError(error) || databaseUnavailable(error)) throw error;
+    if (isDatabaseError(error)) throw error;
     return respondError(c, {
       code: "INVALID_ARGUMENT",
       message: error instanceof Error ? error.message : "Invalid SPARQL query",

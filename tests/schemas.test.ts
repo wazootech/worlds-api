@@ -331,7 +331,7 @@ describe("worldIdParam", () => {
 });
 
 describe("WorldResourceSchema", () => {
-  it("accepts a world resource without storage", () => {
+  it("accepts a world resource", () => {
     const result = WorldResourceSchema.safeParse({
       id: WORLD_ID,
       displayName: "My World",
@@ -340,7 +340,6 @@ describe("WorldResourceSchema", () => {
       embeddingStatus: "unconfigured",
       provenance: false,
       shacl: true,
-      storageLocation: "WAZOO",
       chunkSize: 1000,
       topK: 20,
       minScore: 0.0,
@@ -359,7 +358,6 @@ describe("WorldResourceSchema", () => {
       embeddingStatus: "unconfigured",
       provenance: false,
       shacl: true,
-      storageLocation: "CLOUDFLARE",
       chunkSize: 1000,
       topK: 20,
       minScore: 0.0,

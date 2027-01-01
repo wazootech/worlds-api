@@ -15,7 +15,6 @@ import {
 } from "@/lib/embeddings/vector-lines";
 import { vectorsUnusable } from "@/lib/embeddings/vectors-unusable";
 import { respondError } from "@/lib/error-response";
-import { factStore } from "@/lib/fact-store";
 import { findCause } from "@/lib/find-cause";
 import {
   clearSdkCacheForWorld,
@@ -53,7 +52,7 @@ export async function importWithVectors(
     if (state?.state === "ready" && state.model === ref.embeddingModel) {
       return await run(client);
     }
-    if (await hasText(factStore(env, ref).db, ref.worldId)) {
+    if (await hasText(env.DB, ref.worldId)) {
       throw new VectorsError("The world has text without usable vectors.");
     }
     return await firstVectors(env, ref, state !== null, () => run(client));
@@ -99,7 +98,7 @@ async function undoState(env: Env, ref: WorldDatabaseRef, time: string) {
   const { worldId } = ref;
   try {
     // An import that failed late may have written its text and vectors.
-    if (await hasText(factStore(env, ref).db, worldId)) return;
+    if (await hasText(env.DB, worldId)) return;
     await forgetExpected(env, worldId, time);
   } catch (error) {
     console.warn("state of a refused import not removed", { worldId, error });

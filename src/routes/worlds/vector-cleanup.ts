@@ -9,7 +9,7 @@ import {
 
 /**
  * Cleans the vectors of every world of a namespace in our shared index. Never
- * throws. Those in a connected account are the user's own.
+ * throws.
  */
 export async function cleanupNamespaceVectors(env: Env, namespace: string) {
   let report = emptyCleanupReport(Boolean(env.VECTORIZE_INDEX));
@@ -18,7 +18,7 @@ export async function cleanupNamespaceVectors(env: Env, namespace: string) {
   try {
     const rows = await query<{ world_id: string }>(
       getDb(env),
-      "SELECT world_id FROM worlds WHERE namespace = ? AND database_id IS NULL",
+      "SELECT world_id FROM worlds WHERE namespace = ?",
       [namespace],
     );
     for (const row of rows ?? []) {

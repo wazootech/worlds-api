@@ -3,7 +3,6 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "@/env";
 import { execute, getDb, now, queryOne } from "@/lib/db";
 import { authorize, SCOPE_DATA_WRITE } from "@/lib/auth";
-import { raiseVersion } from "@/lib/fact-store/raise-version";
 import { clearSdkCacheForWorld } from "@/lib/world-db";
 import { respond } from "@/lib/respond";
 import { withSchema } from "@/lib/schema-recovery";
@@ -44,7 +43,6 @@ export function registerDeleteWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       "UPDATE worlds SET state = 'deleted', delete_time = ?, expire_time = ?, purge_status = 'pending', update_time = ? WHERE world_id = ?",
       [ts, expireTs, ts, worldId],
     );
-    await raiseVersion(env, row);
     clearSdkCacheForWorld(worldId);
     return c.body(null, 204);
   });
@@ -80,39 +78,32 @@ export function registerUndeleteWorld(app: OpenAPIHono<{ Bindings: Env }>) {
       });
     }
 
+    // Its facts are not in our database, so it would come back empty.
+    if (row.database_id != null) {
+      return respondError(c, {
+        code: "WORLD_RESTORE_BLOCKED",
+        message:
+          "This world was stored in a Cloudflare account that Wazoo no longer connects to, so it cannot be restored",
+      });
+    }
+
     // The conditions are part of the update, so that nothing can change between.
-    // An account may not have living worlds in two Cloudflare accounts: each would
-    // stop it from connecting the other.
     const restore = () =>
       queryOne<WorldRow>(
         db,
         `UPDATE worlds SET state = 'active', delete_time = NULL, expire_time = NULL, purge_status = 'none', update_time = ?
        WHERE world_id = ? AND purge_status != 'purged'
          AND NOT EXISTS (SELECT 1 FROM deleted_namespaces dn WHERE dn.namespace = worlds.namespace)
-         AND (database_id IS NULL OR NOT EXISTS (
-         SELECT 1 FROM connected_databases cd WHERE cd.namespace = worlds.namespace
-           AND cd.database_id != worlds.database_id AND cd.state != 'disconnected'))
        RETURNING *`,
         [now(), worldId],
       );
     const restored = await withSchema(db, restore);
     if (!restored) {
-      const account = await queryOne(
-        db,
-        "SELECT 1 FROM deleted_namespaces WHERE namespace = ?",
-        [row.namespace],
-      );
-      if (account) {
-        return respondError(c, {
-          code: "WORLD_RESTORE_BLOCKED",
-          message:
-            "The account of this world was deleted, so it cannot be restored",
-        });
-      }
+      // Only a deleted account, or a purge meanwhile, leaves nothing to update.
       return respondError(c, {
         code: "WORLD_RESTORE_BLOCKED",
         message:
-          "This world is in a Cloudflare account that is disconnected, and another one is connected. Disconnect the other account and connect the first one again, then restore the world.",
+          "The account of this world was deleted, so it cannot be restored",
       });
     }
     clearSdkCacheForWorld(worldId);

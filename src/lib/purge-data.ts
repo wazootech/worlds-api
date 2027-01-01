@@ -1,7 +1,7 @@
 import type { D1Database } from "@cloudflare/workers-types";
 import type { Env } from "@/env";
 import { getDb } from "@/lib/db";
-import { factStore, type WorldPlace } from "@/lib/fact-store";
+import type { WorldScope } from "@/lib/world-db/resolve";
 
 /**
  * PurgeBudget is what is left for one sweep. `batches` counts D1 queries: a
@@ -94,11 +94,10 @@ const missingTable = (error: unknown) =>
  */
 export async function deleteWorldData(
   env: Env,
-  world: WorldPlace,
+  world: WorldScope,
   budget: PurgeBudget,
 ): Promise<boolean> {
   const { worldId } = world;
-  const facts = factStore(env, world).db;
   const db = getDb(env);
   // The next write that needs room counts what is left by then.
   await db
@@ -113,7 +112,7 @@ export async function deleteWorldData(
       const start = Date.now();
       let changes: number;
       try {
-        const res = await facts.prepare(sql).bind(worldId, rows).run();
+        const res = await db.prepare(sql).bind(worldId, rows).run();
         changes = res.meta?.changes ?? 0;
       } catch (error) {
         // A deployment that never created the data plane has nothing to erase.
@@ -129,7 +128,7 @@ export async function deleteWorldData(
       await pace(budget, Date.now() - start);
     }
   }
-  await facts
+  await db
     .prepare("DELETE FROM world_versions WHERE world_id = ?")
     .bind(worldId)
     .run()

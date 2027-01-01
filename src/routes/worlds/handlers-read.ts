@@ -77,9 +77,6 @@ export function registerGetWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     const worldAccess = requireWorldAccess(auth, row, worldId, SCOPE_DATA_READ);
     if (worldAccess) return worldAccess;
 
-    return respond(c, {
-      ...(await loadWorldResource(env, row)),
-      ...(auth.admin && row.storage_id && { storageId: row.storage_id }),
-    });
+    return respond(c, await loadWorldResource(env, row));
   });
 }

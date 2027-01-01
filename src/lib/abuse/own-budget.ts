@@ -6,7 +6,7 @@ import { getDb } from "@/lib/db";
 /** OwnBudget is one user's part of what the platform's key may send. */
 export interface OwnBudget {
   /** What the calls are for. Each user has a budget for each of these. */
-  kind: "api-keys" | "connections" | "deleted-worlds" | "worlds";
+  kind: "api-keys" | "deleted-worlds" | "worlds";
   /** The user's namespace. */
   owner: string;
 }
@@ -72,9 +72,8 @@ async function find(
   const named = NAMESPACE.exec(path);
   if (named) {
     const owner = decodeURIComponent(named[1]);
-    // The platform asks for "connections" every few seconds while a user
-    // connects an account, and for "deleted-worlds" with each list of worlds.
-    return named[2] === "connections" || named[2] === "deleted-worlds"
+    // The platform asks for "deleted-worlds" with each list of worlds.
+    return named[2] === "deleted-worlds"
       ? { kind: named[2], owner }
       : { kind: "worlds", owner };
   }

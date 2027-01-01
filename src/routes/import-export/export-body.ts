@@ -3,7 +3,7 @@ import {
   quadsToJsonLdGraphs,
   serializeQuadsToJsonLd,
 } from "@/lib/export-serializers";
-import type { FactsDatabase } from "@/lib/fact-store";
+import type { Env } from "@/env";
 import { serializeRdf, toJsonRow, toTextLine } from "./export-formats";
 import type { ExportPage } from "./export-page";
 import { readRanges } from "./export-ranges";
@@ -29,7 +29,7 @@ export function wholeBody({ format, first, nextOffset }: ExportPage): string {
 
 /** streamedBody is the body of a longer page. */
 export function streamedBody(
-  db: FactsDatabase,
+  db: Env["DB"],
   page: ExportPage,
   onExported: (quads: number) => void,
 ): ReadableStream<Uint8Array> {
@@ -44,7 +44,7 @@ export function streamedBody(
 
 /** readParts skips empty parts, so every text it leads to has content. */
 async function* readParts(
-  db: FactsDatabase,
+  db: Env["DB"],
   { first, rest }: ExportPage,
   graphs?: QuadRange["graphs"],
 ): AsyncGenerator<Quad[]> {

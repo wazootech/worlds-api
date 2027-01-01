@@ -1,5 +1,5 @@
 import type { Quad } from "@rdfjs/types";
-import type { FactsDatabase } from "@/lib/fact-store";
+import type { Env } from "@/env";
 import type { ExportFormat } from "./constants";
 import { endRangesAfter, readRangesStart } from "./export-ranges";
 import { findNamedGraphQuad, type QuadRange } from "./export-rows";
@@ -41,7 +41,7 @@ export interface ExportPageRequest {
  * page.
  */
 export async function readExportPage(
-  db: FactsDatabase,
+  db: Env["DB"],
   request: ExportPageRequest,
 ): Promise<ExportPage> {
   const { worldId, format, offset, limit, statedOnly } = request;
@@ -66,7 +66,7 @@ export async function readExportPage(
  * if any. N-Triples can't hold one, which must be known before the body starts.
  */
 export async function namedGraphIn(
-  db: FactsDatabase,
+  db: Env["DB"],
   { first, rest }: ExportPage,
 ): Promise<string | undefined> {
   let named: Quad | undefined = first.find(
