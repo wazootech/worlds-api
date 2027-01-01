@@ -39,7 +39,7 @@ jobs:
           fi
       - name: Check for breaking changes
         if: steps.changed.outputs.openapi == 'true'
-        uses: oasdiff/oasdiff-action/breaking@4f50425ca28af94d3ece0bd23d5a59bc321eacd8 # v0.2.4
+        uses: oasdiff/oasdiff-action/breaking@3fe3c9d05cf99c7b9e85983096bba7cfada9d1d9 # v0.2.8
         with:
           base: "origin/${{ github.base_ref }}:openapi/openapi.json"
           revision: "HEAD:openapi/openapi.json"

@@ -1788,7 +1788,7 @@ export type BackfillWorldInferenceResponses = {
          */
         derivedWritten: number;
         /**
-         * Inferred quads cleared before writing the closure.
+         * Inferred quads removed because they no longer follow.
          */
         derivedRemoved: number;
         /**

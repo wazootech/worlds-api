@@ -1,7 +1,7 @@
 import { respondError } from "@/lib/error-response";
 import type { Quad } from "@rdfjs/types";
 import type { Context } from "hono";
-import { parseTurtleQuads } from "@wazootech/sparql-engine";
+import { parseTurtleQuads, QuadLimitError } from "@wazootech/sparql-engine";
 import { materializeImportQuads } from "@wazootech/worlds-sdk/quad-store";
 import type { ImportStamp } from "@/lib/provenance";
 import { respond } from "@/lib/respond";
@@ -29,8 +29,14 @@ export async function importRdf(
   // that would join nodes of unrelated documents.
   let parsed: ReturnType<typeof parseTurtleQuads>;
   try {
-    parsed = parseTurtleQuads(data);
+    parsed = parseTurtleQuads(data, "", { maxQuads: quadsCap });
   } catch (error) {
+    if (error instanceof QuadLimitError) {
+      return respondError(c, {
+        code: "PAYLOAD_TOO_LARGE",
+        message: `Import exceeds the ${quadsCap} quad limit per request`,
+      });
+    }
     return respondError(c, {
       code: "INVALID_ARGUMENT",
       message: `Could not parse ${mediaType}: ${
@@ -38,14 +44,8 @@ export async function importRdf(
       }`,
     });
   }
-  if (parsed.length > quadsCap) {
-    return respondError(c, {
-      code: "PAYLOAD_TOO_LARGE",
-      message: `Import exceeds the ${quadsCap} quad limit per request`,
-    });
-  }
   // Labels blank nodes per document. Only after the cap, so that a refused
-  // import costs one parse.
+  // import costs one parse at most.
   let quads: Quad[];
   try {
     quads = document

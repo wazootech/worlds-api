@@ -84,3 +84,12 @@ describe("search does not return deleted text (worlds-api#216)", () => {
     expect(await contents(env, WORLD_B, "quokka")).toEqual([REMOVED]);
   });
 });
+
+describe("keyword search", () => {
+  it("finds a text that holds only some words of the query", async () => {
+    const env = makeEnv();
+    await importTurtle(env, WORLD_A, REMOVED, KEPT);
+    expect(await contents(env, WORLD_A, "payment quokka")).toEqual([REMOVED]);
+    expect(await contents(env, WORLD_A, "payment")).toEqual([]);
+  });
+});

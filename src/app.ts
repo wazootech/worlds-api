@@ -9,6 +9,7 @@ import {
   onNotFound,
   schemaInitMiddleware,
 } from "./lib/app-middleware";
+import { bodyLimitMiddleware } from "./lib/abuse/body-limit-middleware";
 import { rateLimitMiddleware } from "./lib/abuse/rate-limit-middleware";
 import { withinRequest } from "./lib/connector/memory";
 import { validationHook } from "./lib/validation-hook";
@@ -46,6 +47,9 @@ app.use(
     exposeHeaders: [TRUNCATED_HEADER],
   }),
 );
+
+// First, because the rate limit reads the body of some calls.
+app.use("*", bodyLimitMiddleware);
 
 app.use("*", rateLimitMiddleware);
 
