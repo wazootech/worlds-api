@@ -388,6 +388,7 @@ the database:
   vector hit counts only if the database has its fact, and vectors are stored only after a
   write.
 - D1 Time Travel brings the ID back with the facts, so a restored database simply works.
+  The version of each world goes back too, so an old export `ETag` can match other facts later.
 - When worlds are given up, the storage gets a new ID. So an old copy that comes back later,
   or a late write for a given-up world, is refused.
 

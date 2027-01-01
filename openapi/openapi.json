@@ -2976,11 +2976,31 @@
             "description": "Whether to export the facts that the world inferred. Defaults to false. An import stores every fact it gets as a stated one, so leave them out of an export that you import into another world, and let that world infer them again.",
             "name": "includeInferred",
             "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "description": "The ETag of an earlier export with the same query parameters. If the world hasn't changed since, the answer is 304 without a body."
+            },
+            "required": false,
+            "description": "The ETag of an earlier export with the same query parameters. If the world hasn't changed since, the answer is 304 without a body.",
+            "name": "If-None-Match",
+            "in": "header"
           }
         ],
         "responses": {
           "200": {
             "description": "Export result",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "description": "Identifies the version of the world and the query parameters of this export. Compare it only for equality. A write during a long export can leave old and new facts in the body. The ETag then no longer matches, so to know that the body holds one version, ask again with If-None-Match and expect 304. There is no ETag with vectors=true. After a database is restored to an earlier time, an old ETag can match other facts: download again without If-None-Match."
+                },
+                "required": false,
+                "description": "Identifies the version of the world and the query parameters of this export. Compare it only for equality. A write during a long export can leave old and new facts in the body. The ETag then no longer matches, so to know that the body holds one version, ask again with If-None-Match and expect 304. There is no ETag with vectors=true. After a database is restored to an earlier time, an old ETag can match other facts: download again without If-None-Match."
+              }
+            },
             "content": {
               "application/json": {
                 "schema": {
@@ -3016,6 +3036,19 @@
                 "schema": {
                   "nullable": true
                 }
+              }
+            }
+          },
+          "304": {
+            "description": "The world hasn't changed since the export that If-None-Match names. There is no body, and no facts were read.",
+            "headers": {
+              "ETag": {
+                "schema": {
+                  "type": "string",
+                  "description": "The ETag that matched."
+                },
+                "required": true,
+                "description": "The ETag that matched."
               }
             }
           },

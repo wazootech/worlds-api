@@ -14,6 +14,7 @@ import { isShaclError, shaclFailureResponse } from "@/lib/shacl-failure";
 import { writeProvenance } from "@/lib/provenance";
 import { worldWriteRefusal } from "@/lib/write-budget";
 import { respondError } from "@/lib/error-response";
+import { commitGuard, currentRevision } from "@/lib/world-revision";
 import { countWorldUsage } from "@/lib/world-usage";
 
 import { executeSparql } from "@/routes/sparql/execute";
@@ -25,7 +26,7 @@ import {
   requestSchema,
   validatePlan,
 } from "./preview";
-import { stale, dropWorld, currentRevision, commitGuard } from "./revision";
+import { stale, dropWorld } from "./revision";
 
 function describe(quads: Quad[]) {
   return quads.map((q) => serializeTurtle([q], { format: "n-quads" }).trim());
