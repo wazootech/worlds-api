@@ -21,33 +21,19 @@ const SETUP =
 /**
  * meterDatabase wraps the D1 binding the data plane uses and adds up the
  * `meta.rows_written` of everything it executes (index writes included) under
- * the namespace. flushWriteUsage stores the totals. Without a namespace it
- * counts nothing: the rows are not in our database. onError sees each failure.
+ * the namespace. flushWriteUsage stores the totals.
  *
  * Setup counts for nobody. All worlds share the database, so its rows would go
  * to whoever opens it first, though they are about everyone's facts.
  */
 export function meterDatabase(
   db: D1Database,
-  namespace: string | null,
+  namespace: string,
   guard?: Statement,
-  onError?: (error: unknown) => void,
 ): D1DatabaseLike {
   const add = (rows: number) => {
-    if (
-      namespace !== null &&
-      rows > 0 &&
-      budgetActive.get(namespace) !== false
-    ) {
+    if (rows > 0 && budgetActive.get(namespace) !== false) {
       addPending(namespace, rows);
-    }
-  };
-  const watched = async <T>(run: () => Promise<T>): Promise<T> => {
-    try {
-      return await run();
-    } catch (error) {
-      onError?.(error);
-      throw error;
     }
   };
   const real = new WeakMap<object, { statement: Statement; setup: boolean }>();
@@ -55,12 +41,12 @@ export function meterDatabase(
     const wrapped = {
       bind: (...values: unknown[]) => wrap(statement.bind(...values), setup),
       all: async () => {
-        const result = await watched(() => statement.all());
+        const result = await statement.all();
         if (!setup) add(rowsWritten(result));
         return result;
       },
       run: async () => {
-        const result = await watched(() => statement.run());
+        const result = await statement.run();
         if (!setup) add(rowsWritten(result));
         return result;
       },
@@ -79,7 +65,7 @@ export function meterDatabase(
         (s) => real.get(s as object)?.statement ?? s,
       );
       if (guard) batch.unshift(guard);
-      const results = await watched(() => db.batch(batch));
+      const results = await db.batch(batch);
       if (guard) results.shift();
       results.forEach((result, i) => {
         if (!real.get(statements[i] as object)?.setup) add(rowsWritten(result));

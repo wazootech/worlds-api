@@ -8,27 +8,12 @@ import {
   makeEnv,
   useCleanupHarness,
   WORLD_A,
-  WORLD_B,
 } from "./helpers/byok-cleanup-harness";
-import {
-  asked,
-  connect,
-  openTestStore,
-  other,
-  outage,
-  placeWorld,
-  rowsIn,
-  useConnectedDatabase,
-} from "./helpers/connected-database";
 import { readJson } from "./helpers/json";
 
-vi.mock("@/lib/fact-store/connected", () => ({
-  openConnectedStore: (env: any, id: string) => openTestStore(env, id),
-}));
 // Runs the real @wazootech/worlds-cloudflare engine.
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 useCleanupHarness();
-useConnectedDatabase();
 
 const HTTP = "http://schema.org/text";
 const HTTPS = "https://schema.org/text";
@@ -40,12 +25,8 @@ const LINES = [
   "http://a.example",
 ];
 
-/** WORLD_A is in our database, WORLD_B in a connected one. */
-beforeEach(async () => {
+beforeEach(() => {
   db.raw.exec("DELETE FROM world_storage; DELETE FROM world_inference");
-  connect();
-  await addWorld(WORLD_B, "ns-1");
-  placeWorld(WORLD_B);
 });
 
 async function send(world: string, data: string, contentType = "text/plain") {
@@ -80,24 +61,29 @@ async function stored(world: string) {
     .sort(([, a], [, b]) => LINES.indexOf(a!) - LINES.indexOf(b!));
 }
 const under = (address: string) => LINES.map((line) => [address, line]);
-const factsOf = (world: string) => (world === WORLD_A ? db : other) as any;
+/** The number of chunks that a world has. */
+const chunkCount = () =>
+  (
+    db.raw
+      .prepare("SELECT count(*) AS n FROM chunks WHERE world_id = ?")
+      .get(WORLD_A) as { n: number }
+  ).n;
 
-describe.each([
-  ["our database", WORLD_A],
-  ["a connected database", WORLD_B],
-])("the same text again in %s", (_, world) => {
+describe("the same text again", () => {
+  const world = WORLD_A;
+
   it("adds nothing to text that was stored under http", async () => {
     await sendOld(world);
     expect(await send(world, TEXT)).toEqual({ quads: 0, chunks: 3 });
     expect(await stored(world)).toEqual(under(HTTP));
-    expect(await rowsIn(factsOf(world), "chunks", world)).toBe(3);
+    expect(chunkCount()).toBe(3);
   });
 
   it("adds nothing to text that was stored under https", async () => {
     await send(world, TEXT);
     expect(await send(world, TEXT)).toEqual({ quads: 0, chunks: 3 });
     expect(await stored(world)).toEqual(under(HTTPS));
-    expect(await rowsIn(factsOf(world), "chunks", world)).toBe(3);
+    expect(chunkCount()).toBe(3);
   });
 
   it("adds only the lines that are missing", async () => {
@@ -113,14 +99,12 @@ describe.each([
 
   it("sets up a database that was emptied", async () => {
     await send(world, "something");
-    const { results } = await factsOf(world)
+    const tables = db.raw
       .prepare(
         "SELECT name FROM sqlite_master WHERE type = 'table' AND name IN ('chunks_fts', 'chunks', 'quads', 'provenance', 'world_versions', 'worlds_data_plane_schema') ORDER BY name = 'chunks_fts' DESC",
       )
-      .all();
-    for (const { name } of results) {
-      await factsOf(world).prepare(`DROP TABLE ${name}`).run();
-    }
+      .all() as Array<{ name: string }>;
+    for (const { name } of tables) db.raw.exec(`DROP TABLE ${name}`);
     await send(world, TEXT);
     expect(await stored(world)).toEqual(under(HTTPS));
   });
@@ -186,19 +170,4 @@ it("finds the facts by the world's key", async () => {
   expect(plan[0]!.detail).toMatch(
     /^SEARCH quads USING .*INDEX.* \(world_id=\? AND quad_id=\?\)$/,
   );
-});
-
-it("fails when a connected database doesn't answer the lookup", async () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
-  await sendOld(WORLD_B);
-  outage.sql = /quad_id IN \(SELECT value FROM json_each/;
-  asked.length = 0;
-  const res = await http(makeEnv(), "w-token", `/worlds/${WORLD_B}/import`, {
-    method: "POST",
-    body: JSON.stringify({ data: TEXT, contentType: "text/plain" }),
-  });
-  expect(res.status).toBe(503);
-  expect(asked.some((sql) => outage.sql!.test(sql))).toBe(true);
-  outage.sql = undefined;
-  expect(await stored(WORLD_B)).toEqual(under(HTTP));
 });

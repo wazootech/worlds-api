@@ -31,9 +31,8 @@ export interface WorldRow {
   purged_at: string | null;
   create_time: string;
   update_time: string;
-  /** The connected database that holds its facts; null means ours. */
+  /** See `database_id` in d1-schema.ts. */
   database_id?: string | null;
-  storage_id?: string | null;
 }
 
 export function worldResource(
@@ -55,8 +54,6 @@ export function worldResource(
     chunkSize: row.chunk_size,
     topK: row.top_k,
     minScore: row.min_score,
-    storageLocation:
-      row.database_id == null ? ("WAZOO" as const) : ("CLOUDFLARE" as const),
     createTime: row.create_time,
     ...(inference && { inference }),
     provenance,

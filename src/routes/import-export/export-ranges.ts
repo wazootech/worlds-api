@@ -1,5 +1,5 @@
 import type { Quad } from "@rdfjs/types";
-import type { FactsDatabase } from "@/lib/fact-store";
+import type { Env } from "@/env";
 import {
   countQuads,
   findRangeEnd,
@@ -25,7 +25,7 @@ export interface RangesStart {
  * one before, and counts that one only when the offset lies behind it.
  */
 export async function readRangesStart(
-  db: FactsDatabase,
+  db: Env["DB"],
   ranges: QuadRange[],
   { rows, offset }: { rows: number; offset: number },
 ): Promise<RangesStart> {
@@ -52,7 +52,7 @@ export async function readRangesStart(
 
 /** endRangesAfter ends the ranges after `rows` quads, and says whether more follow. */
 export async function endRangesAfter(
-  db: FactsDatabase,
+  db: Env["DB"],
   ranges: QuadRange[],
   rows: number,
 ): Promise<{ ranges: QuadRange[]; more: boolean }> {
@@ -74,14 +74,14 @@ export async function endRangesAfter(
   return { ranges, more: false };
 }
 
-async function holdQuads(db: FactsDatabase, ranges: QuadRange[]) {
+async function holdQuads(db: Env["DB"], ranges: QuadRange[]) {
   const { rest } = await readRangesStart(db, ranges, { rows: 0, offset: 0 });
   return rest.length > 0;
 }
 
 /** readRanges reads ranges one after another, in parts. A part can be empty. */
 export async function* readRanges(
-  db: FactsDatabase,
+  db: Env["DB"],
   ranges: QuadRange[] = [],
   graphs?: QuadRange["graphs"],
 ): AsyncGenerator<QuadRead> {

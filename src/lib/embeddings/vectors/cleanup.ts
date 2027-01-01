@@ -1,8 +1,7 @@
 import { buildSearchResultId } from "@wazootech/worlds-cloudflare";
 import type { Env } from "@/env";
 import { execute, getDb, query, queryOne } from "@/lib/db";
-import { factStore, type WorldPlace } from "@/lib/fact-store";
-import { databaseUnavailable } from "@/lib/fact-store/unavailable";
+import type { WorldScope } from "@/lib/world-db/resolve";
 import {
   DELETE_BATCH,
   isMissingTable,
@@ -41,11 +40,11 @@ import {
  */
 export async function cleanupWorldVectors(
   env: Env,
-  world: WorldPlace,
+  world: WorldScope,
   mode: "all" | "orphans",
 ): Promise<VectorCleanupReport> {
   const { worldId } = world;
-  const { db, vectorize: index } = factStore(env, world);
+  const { DB: db, VECTORIZE_INDEX: index } = env;
   const report = emptyCleanupReport(Boolean(index));
   if (!index) return report;
 
@@ -88,7 +87,6 @@ export async function cleanupWorldVectors(
         )) ?? [];
     } catch (error) {
       if (isMissingTable(error)) return report;
-      if (databaseUnavailable(error)) throw error;
       report.failed += 1;
       recordError(report, "enumerate", error);
       return report;

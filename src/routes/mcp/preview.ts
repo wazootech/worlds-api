@@ -5,8 +5,7 @@ import { SHAPES_GRAPHS, validateWrite } from "@wazootech/worlds-sdk/shacl";
 
 import type { Env } from "@/env";
 import { readQuads, type QuadRange } from "@/routes/import-export/export-rows";
-import { factStore, type WorldPlace } from "@/lib/fact-store";
-import type { WorldDatabaseRef } from "@/lib/world-db";
+import type { WorldDatabaseRef, WorldScope } from "@/lib/world-db";
 
 // Require a scheme and exclude characters forbidden in SPARQL IRI references.
 // Accepts "urn:ethan" and "https://example.org/日本語".
@@ -70,13 +69,12 @@ export class PreviewLimit extends Error {}
 /** factsFor reads only the terms needed to compute or validate the patch. */
 export async function factsFor(
   env: Env,
-  world: WorldPlace,
+  world: WorldScope,
   terms: QuadRange["terms"],
   predicate?: string,
 ) {
   const { worldId } = world;
-  const { db } = factStore(env, world);
-  const page = await readQuads(db, { worldId, terms, predicate });
+  const page = await readQuads(env.DB, { worldId, terms, predicate });
   if (page.more) throw new PreviewLimit();
   return page.quads;
 }

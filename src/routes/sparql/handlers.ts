@@ -12,7 +12,7 @@ import { sparqlMaxQueryLength } from "@/lib/abuse";
 import { writeProvenance } from "@/lib/provenance";
 import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
 import { countWorldUsage } from "@/lib/world-usage";
-import { worldWriteRefusal } from "@/lib/write-budget";
+import { writeBudgetRefusal } from "@/lib/write-budget";
 import { executeSparql } from "./execute";
 import { classifySparql } from "./helpers";
 import { sparqlNoWorldRoute, sparqlWorldRoute } from "./routes";
@@ -86,7 +86,9 @@ export function registerSparqlWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     if (accessErr) return accessErr;
     countWorldUsage(c, worldId, { requests: 1 });
 
-    const refusal = isUpdate ? await worldWriteRefusal(env, ref) : null;
+    const refusal = isUpdate
+      ? await writeBudgetRefusal(env, ref.namespace)
+      : null;
     if (refusal) {
       return respondError(c, refusal.error);
     }

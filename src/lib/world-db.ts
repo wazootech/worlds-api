@@ -7,14 +7,13 @@ import { withInferenceLimits } from "./inference";
 import { noteWrite } from "./embeddings/missed-vectors";
 import { resolveEmbeddingService } from "./embeddings/service";
 import { KEY_CACHE_TTL_MS } from "./embeddings/store";
-import { factStore } from "./fact-store";
 import { engineDatabase } from "./world-db/engine-database";
 import type { SdkOptions } from "./world-db/options";
 import type { WorldDatabaseRef } from "./world-db/resolve";
 import { rememberVectors, withWholeWrites } from "./world-db/whole-writes";
 
 export { resolveWorldDatabase } from "./world-db/resolve";
-export type { WorldDatabaseRef } from "./world-db/resolve";
+export type { WorldDatabaseRef, WorldScope } from "./world-db/resolve";
 
 /**
  * Cache SDK instances keyed by world_id plus candidateCount. The search
@@ -48,9 +47,9 @@ function sdkCacheKey(
 }
 
 /**
- * Returns a WorldsSdk backed by the database that holds the world, scoped to it
+ * Returns a WorldsSdk backed by our database, scoped to the world
  * via the SDK's native worldId option. The SDK owns all data-plane scoping and
- * schema validation for that database.
+ * schema validation.
  *
  * candidateCount sizes the search candidate pool at the SQL level
  * (provider-internal per the hosted search contract, worlds-api#30 D2). Routes
@@ -68,15 +67,14 @@ export async function getWorldSdk(
 ): Promise<WorldsSdkInterface> {
   // Refresh whether this namespace has a budget (cached 30s) before any work,
   // so a cached SDK's writes are counted or not as the budget stands now.
-  if (!ref.database) await namespaceWriteBudget(env, ref.namespace);
-  const { db, vectorize } = factStore(env, ref);
+  await namespaceWriteBudget(env, ref.namespace);
+  const { DB: db, VECTORIZE_INDEX: vectorize } = env;
   const windowed = options.includeSubjects !== undefined;
   const oneUse = windowed || options.guard || options.plan || options.embedder;
   // Part of the key, so changing one of these settings applies to the next
   // request in every isolate, not when a cached SDK expires.
   const key =
     sdkCacheKey(ref.worldId, candidateCount, options.forReindex) +
-    (ref.database ? `:in:${ref.database.id}` : "") +
     (ref.provenance ? ":provenance" : "") +
     (ref.shacl === false ? ":unchecked" : "") +
     (ref.embeds ? `:embeds:${ref.embeddingModel}` : "");

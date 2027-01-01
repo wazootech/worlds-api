@@ -13,7 +13,7 @@ import { getWorldSdk, resolveWorldDatabase } from "@/lib/world-db";
 import { storageRefusal } from "@/lib/world-storage";
 import { finishWithoutClient } from "@/routes/sparql/execute";
 import { countWorldUsage } from "@/lib/world-usage";
-import { worldWriteRefusal } from "@/lib/write-budget";
+import { writeBudgetRefusal } from "@/lib/write-budget";
 import { RDF_IMPORT_CONTENT_TYPES } from "./constants";
 import { LABELLED_FORMATS } from "./document-nodes";
 import { importJsonQuads, type WorldSdk } from "./import-branches";
@@ -80,7 +80,7 @@ export function registerImport(app: OpenAPIHono<{ Bindings: Env }>) {
       });
     }
 
-    const refusal = await worldWriteRefusal(env, ref);
+    const refusal = await writeBudgetRefusal(env, ref.namespace);
     if (refusal) {
       return respondError(c, refusal.error);
     }

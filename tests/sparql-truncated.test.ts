@@ -1,32 +1,19 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ResponseSize } from "@/routes/sparql/response-size";
 import { materializeBindings } from "@/routes/sparql/helpers";
 import {
-  addWorld,
   executionCtx,
   http,
   makeEnv,
   sparql,
   useCleanupHarness,
   WORLD_A,
-  WORLD_B,
 } from "./helpers/byok-cleanup-harness";
-import {
-  connect,
-  openTestStore,
-  placeWorld,
-  useConnectedDatabase,
-} from "./helpers/connected-database";
 import { readJson } from "./helpers/json";
 import app from "@/app";
 
-vi.mock("@/lib/fact-store/connected", () => ({
-  openConnectedStore: (env: Parameters<typeof openTestStore>[0], id: string) =>
-    openTestStore(env, id),
-}));
 vi.setConfig({ testTimeout: 60_000, hookTimeout: 60_000 });
 useCleanupHarness();
-useConnectedDatabase();
 
 const ALL = "SELECT ?s { ?s <urn:p> ?o }";
 const HEADER = "X-Results-Truncated";
@@ -58,15 +45,8 @@ async function ask(worldId: string, query: string, maxResults?: string) {
   return [body.results.bindings.length, res.headers.get(HEADER)];
 }
 
-describe.each([
-  ["our database", WORLD_A],
-  ["a connected account", WORLD_B],
-])("a SELECT on a world in %s", (_, worldId) => {
-  beforeEach(async () => {
-    connect();
-    await addWorld(WORLD_B, "ns-1");
-    placeWorld(WORLD_B);
-  });
+describe("a SELECT", () => {
+  const worldId = WORLD_A;
 
   it("is complete with exactly 1,000 results", async () => {
     await load(worldId, 1_000);

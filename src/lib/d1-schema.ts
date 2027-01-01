@@ -1,5 +1,4 @@
 import type { D1Database } from "@cloudflare/workers-types";
-import { CONNECTION_DDL } from "./connections/schema";
 
 /**
  * Control-plane D1 schema for worlds-api.
@@ -23,11 +22,10 @@ export const CONTROL_PLANE_DDL = [
     purged_at TEXT,
     create_time TEXT NOT NULL DEFAULT (datetime('now')),
     update_time TEXT NOT NULL DEFAULT (datetime('now')),
-    -- The connected database that holds the facts; NULL means this one. Set when
-    -- the world is created and never changed: a world does not move.
-    database_id TEXT,
-    -- The storage_id that its connection had then.
-    storage_id TEXT
+    -- Set on worlds that were stored in a user's Cloudflare account, which
+    -- Wazoo no longer connects to (worlds-api#331). Their facts are not here, so
+    -- they can't be restored. No new world gets a value.
+    database_id TEXT
   )`,
   `CREATE INDEX IF NOT EXISTS idx_worlds_namespace ON worlds(namespace, state)`,
   `CREATE INDEX IF NOT EXISTS idx_worlds_purge ON worlds(state, purge_status, expire_time)`,
@@ -166,19 +164,11 @@ export const CONTROL_PLANE_DDL = [
     update_time TEXT NOT NULL,
     PRIMARY KEY (world_id, day)
   )`,
-  // Databases in the Cloudflare accounts of users (worlds-api#333). `state` is
-  // 'pending' until the first setup is done, then 'connected', 'disconnected' or
-  // 'lost'. New worlds of a namespace go to its connected one, and are refused
-  // while that is lost. How to reach a database is not stored here.
-  `CREATE TABLE IF NOT EXISTS connected_databases (
-    database_id TEXT NOT NULL PRIMARY KEY,
-    namespace TEXT NOT NULL,
-    state TEXT NOT NULL,
-    create_time TEXT NOT NULL,
-    update_time TEXT NOT NULL
+  // The namespaces of deleted accounts, so that a slow request can't store
+  // anything for one.
+  `CREATE TABLE IF NOT EXISTS deleted_namespaces (
+    namespace TEXT NOT NULL PRIMARY KEY
   )`,
-  `CREATE UNIQUE INDEX IF NOT EXISTS idx_connected_databases_namespace ON connected_databases(namespace) WHERE state IN ('connected', 'lost')`,
-  ...CONNECTION_DDL,
 ] as const;
 
 const REQUIRED_COLUMNS = {
@@ -198,7 +188,6 @@ const REQUIRED_COLUMNS = {
     "create_time",
     "update_time",
     "database_id",
-    "storage_id",
   ],
   api_keys: [
     "uid",
@@ -243,37 +232,6 @@ const REQUIRED_COLUMNS = {
   ],
   world_provenance: ["world_id", "enabled", "update_time"],
   world_shacl: ["world_id", "enabled", "update_time"],
-  connected_databases: [
-    "database_id",
-    "namespace",
-    "state",
-    "create_time",
-    "update_time",
-  ],
-  connections: [
-    "connection_id",
-    "namespace",
-    "cloudflare_account_id",
-    "name",
-    "storage_id",
-    "storage_used",
-    "version",
-    "vectors",
-    "activate_time",
-  ],
-  connection_keys: [
-    "connection_id",
-    "key_id",
-    "state",
-    "worker_name",
-    "address",
-    "public_key",
-    "ciphertext",
-    "iv",
-    "kek_version",
-    "create_time",
-  ],
-  given_up_worlds: ["world_id", "connection_id"],
   deleted_namespaces: ["namespace"],
 } as const;
 
@@ -285,10 +243,6 @@ const REQUIRED_PRIMARY_KEYS = {
   world_inference: "world_id",
   world_provenance: "world_id",
   world_shacl: "world_id",
-  connected_databases: "database_id",
-  connections: "connection_id",
-  connection_keys: "connection_id, key_id",
-  given_up_worlds: "world_id",
   deleted_namespaces: "namespace",
 } as const;
 
@@ -300,10 +254,6 @@ const FORBIDDEN_COLUMNS = {
   world_inference: [],
   world_provenance: [],
   world_shacl: [],
-  connected_databases: [],
-  connections: [],
-  connection_keys: [],
-  given_up_worlds: [],
   deleted_namespaces: [],
 } as const;
 
@@ -358,7 +308,6 @@ export async function ensureControlPlaneSchema(db: D1Database): Promise<void> {
   await ensureApiKeyExpiry(db);
   await ensureColumn(db, "world_embedding_state", "stale_reason");
   await ensureColumn(db, "worlds", "database_id");
-  await ensureColumn(db, "worlds", "storage_id");
 }
 
 /** Checks the control-plane columns and primary keys used by this API. */

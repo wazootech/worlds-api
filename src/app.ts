@@ -11,7 +11,6 @@ import {
 } from "./lib/app-middleware";
 import { bodyLimitMiddleware } from "./lib/abuse/body-limit-middleware";
 import { rateLimitMiddleware } from "./lib/abuse/rate-limit-middleware";
-import { withinRequest } from "./lib/connector/memory";
 import { validationHook } from "./lib/validation-hook";
 import { registerHealthRoutes } from "./routes/health";
 import { registerWorldsRoutes } from "./routes/worlds";
@@ -24,7 +23,6 @@ import { registerReindexRoutes } from "./routes/reindex";
 import { registerInferRoutes } from "./routes/infer";
 import { registerProvenanceRoutes } from "./routes/provenance";
 import { registerNamespaceBudgetRoutes } from "./routes/namespace-budget";
-import { registerConnectionRoutes } from "./routes/connections";
 import { registerNamespaceStorageRoutes } from "./routes/namespace-storage";
 import { registerDatabaseSizeRoute } from "./routes/database-size";
 import { registerDeletedWorldsRoute } from "./routes/deleted-worlds";
@@ -74,8 +72,6 @@ app.use("*", schemaInitMiddleware);
 
 app.use("*", flushUsageMiddleware);
 
-app.use("*", (_, next) => withinRequest(next));
-
 registerHealthRoutes(app);
 registerWorldsRoutes(app);
 registerImportExportRoutes(app);
@@ -88,7 +84,6 @@ registerInferRoutes(app);
 registerProvenanceRoutes(app);
 registerNamespaceBudgetRoutes(app);
 registerNamespaceStorageRoutes(app);
-registerConnectionRoutes(app);
 registerDatabaseSizeRoute(app);
 registerDeletedWorldsRoute(app);
 registerUsageRoutes(app);

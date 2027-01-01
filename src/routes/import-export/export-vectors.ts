@@ -5,7 +5,6 @@ import { query } from "@/lib/db";
 import { getWorldState } from "@/lib/embeddings/store";
 import { hasText } from "@/lib/embeddings/vector-coverage";
 import { VECTOR_BYTES, vectorLine } from "@/lib/embeddings/vector-lines";
-import type { FactsDatabase } from "@/lib/fact-store";
 import type { WorldDatabaseRef } from "@/lib/world-db";
 import { serializeRdf } from "./export-formats";
 import type { ExportPage } from "./export-page";
@@ -20,7 +19,7 @@ const READ_VECTORS = 100;
  */
 export async function vectorsMissing(
   env: Env,
-  db: FactsDatabase,
+  db: Env["DB"],
   { worldId, embeddingModel }: WorldDatabaseRef,
 ): Promise<string | undefined> {
   const state = await getWorldState(env, worldId);
@@ -40,7 +39,7 @@ interface ChunkVector {
 
 /** readVectors reads the vectors of some facts, in the order of their IDs. */
 async function* readVectors(
-  db: FactsDatabase,
+  db: Env["DB"],
   worldId: string,
   quadIds: string[],
 ): AsyncGenerator<ChunkVector[]> {
@@ -73,7 +72,7 @@ async function* readVectors(
 
 /** readFacts reads the facts of a page in parts, with their IDs. */
 async function* readFacts(
-  db: FactsDatabase,
+  db: Env["DB"],
   { first, firstIds, rest }: ExportPage,
 ): AsyncGenerator<{ quads: Quad[]; ids: string[] }> {
   yield { quads: first, ids: firstIds };
@@ -85,7 +84,7 @@ async function* readFacts(
  * vectors of its text: one for each chunk that search indexes.
  */
 export async function* factsWithVectors(
-  db: FactsDatabase,
+  db: Env["DB"],
   page: ExportPage,
   { worldId, embeddingModel }: WorldDatabaseRef,
   onExported: (quads: number) => void,

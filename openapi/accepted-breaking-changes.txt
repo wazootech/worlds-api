@@ -1,3 +1,19 @@
 # Breaking changes that were made on purpose. Each line is one exact message of
 # oasdiff, so any other breaking change still fails. Never write a pattern here.
 # Delete lines once their change is on main, since they do nothing after that.
+#
+# Connecting your own Cloudflare account was removed (worlds-api#331). Only
+# wazoo-api called the connection endpoints and read storageLocation.
+in API GET /admin/namespaces/{namespace}/connections API path removed without deprecation
+in API POST /admin/namespaces/{namespace}/connections API path removed without deprecation
+in API DELETE /admin/namespaces/{namespace}/connections/{connection} API path removed without deprecation
+in API GET /admin/namespaces/{namespace}/connections/{connection} API path removed without deprecation
+in API POST /admin/namespaces/{namespace}/connections/{connection}/activate API path removed without deprecation
+in API POST /admin/namespaces/{namespace}/connections/{connection}/start-empty API path removed without deprecation
+in API GET /worlds removed the required property `worlds/items/storageLocation` from the response with the `200` status
+in API POST /worlds removed the required property `storageLocation` from the response with the `201` status
+in API GET /worlds/{worldId} removed the required property `storageLocation` from the response with the `200` status
+in API PATCH /worlds/{worldId} removed the required property `storageLocation` from the response with the `200` status
+in API POST /worlds/{worldId}/resume removed the required property `storageLocation` from the response with the `200` status
+in API POST /worlds/{worldId}/suspend removed the required property `storageLocation` from the response with the `200` status
+in API POST /worlds/{worldId}/undelete removed the required property `storageLocation` from the response with the `200` status

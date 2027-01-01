@@ -3,7 +3,7 @@ import { DataFactory } from "@wazootech/sparql-engine/data-model";
 import { hashQuad } from "@wazootech/worlds-sdk/quad-store";
 import { query } from "@/lib/db";
 import { isMissingTable } from "@/lib/embeddings/vectors/constants";
-import type { FactsDatabase } from "@/lib/fact-store";
+import type { Env } from "@/env";
 import type { WorldDatabaseRef } from "@/lib/world-db";
 import { HTTP_TEXT } from "./text-predicates";
 
@@ -20,7 +20,7 @@ const LOOKUP_IDS = 5000;
  * An ID is a hash of its fact, so the `http` one is known without a search.
  */
 export async function withoutHttpText(
-  db: FactsDatabase,
+  db: Env["DB"],
   { worldId, inference }: Pick<WorldDatabaseRef, "worldId" | "inference">,
   quads: Quad[],
 ): Promise<Quad[]> {

@@ -5,8 +5,7 @@ import {
   markWorldStale,
   type VectorCleanupReport,
 } from "@/lib/embeddings/vectors";
-import type { WorldPlace } from "@/lib/fact-store";
-import { clearSdkCacheForWorld } from "@/lib/world-db";
+import { clearSdkCacheForWorld, type WorldScope } from "@/lib/world-db";
 
 /**
  * Post-update vector reconciliation. Never throws: the update is already
@@ -17,7 +16,7 @@ import { clearSdkCacheForWorld } from "@/lib/world-db";
  */
 export async function reconcileAfterUpdate(
   env: Env,
-  world: WorldPlace,
+  world: WorldScope,
 ): Promise<VectorCleanupReport | undefined> {
   const { worldId } = world;
   try {

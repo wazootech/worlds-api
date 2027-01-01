@@ -1,13 +1,8 @@
 [
   {
     "flow": "The service says it is up",
-    "routes": [
-      "GET /health",
-      "GET /ready"
-    ],
-    "tests": [
-      "tests/health-readiness.test.ts"
-    ]
+    "routes": ["GET /health", "GET /ready"],
+    "tests": ["tests/health-readiness.test.ts"]
   },
   {
     "flow": "Create, change and delete Worlds",
@@ -25,40 +20,24 @@
       "tests/worlds.test.ts",
       "tests/world-rename.test.ts",
       "tests/world-lifecycle-access.test.ts",
-      "tests/deleted-worlds.test.ts",
-      "tests/real-trial-flow.test.ts"
+      "tests/deleted-worlds.test.ts"
     ],
-    "journeys": [
-      "worlds"
-    ]
+    "journeys": ["worlds"]
   },
   {
     "flow": "Import facts",
-    "routes": [
-      "POST /worlds/{worldId}/import"
-    ],
+    "routes": ["POST /worlds/{worldId}/import"],
     "tests": [
       "tests/import-text-literals.test.ts",
-      "tests/import-blank-nodes.test.ts",
-      "tests/real-trial-flow.test.ts"
+      "tests/import-blank-nodes.test.ts"
     ],
-    "journeys": [
-      "data"
-    ]
+    "journeys": ["data"]
   },
   {
     "flow": "Export facts",
-    "routes": [
-      "GET /worlds/{worldId}/export"
-    ],
-    "tests": [
-      "tests/export-streaming.test.ts",
-      "tests/export-paging.test.ts",
-      "tests/real-trial-flow.test.ts"
-    ],
-    "journeys": [
-      "data"
-    ]
+    "routes": ["GET /worlds/{worldId}/export"],
+    "tests": ["tests/export-streaming.test.ts", "tests/export-paging.test.ts"],
+    "journeys": ["data"]
   },
   {
     "flow": "Search",
@@ -69,69 +48,37 @@
     "tests": [
       "tests/search.test.ts",
       "tests/byok-embeddings-reindex.test.ts",
-      "tests/byok-embeddings.test.ts",
-      "tests/real-trial-flow.test.ts"
+      "tests/byok-embeddings.test.ts"
     ],
-    "journeys": [
-      "data"
-    ],
-    "needsPerson": "A real embedding provider and Vectorize index are only used by real/trial.test.ts, which needs a one-time setup by a person."
+    "journeys": ["data"],
+    "needsPerson": "No test uses a real embedding provider or Vectorize index."
   },
   {
     "flow": "Query and update with SPARQL",
-    "routes": [
-      "POST /worlds/sparql",
-      "POST /worlds/{worldId}/sparql"
-    ],
-    "tests": [
-      "tests/sparql.test.ts",
-      "tests/concurrent-writes.test.ts",
-      "tests/real-trial-flow.test.ts"
-    ],
-    "journeys": [
-      "data"
-    ]
+    "routes": ["POST /worlds/sparql", "POST /worlds/{worldId}/sparql"],
+    "tests": ["tests/sparql.test.ts", "tests/concurrent-writes.test.ts"],
+    "journeys": ["data"]
   },
   {
     "flow": "Validate and infer",
-    "routes": [
-      "POST /worlds/{worldId}/infer"
-    ],
-    "tests": [
-      "tests/shacl.test.ts",
-      "tests/infer.test.ts"
-    ],
-    "journeys": [
-      "data"
-    ]
+    "routes": ["POST /worlds/{worldId}/infer"],
+    "tests": ["tests/shacl.test.ts", "tests/infer.test.ts"],
+    "journeys": ["data"]
   },
   {
     "flow": "History of facts",
-    "routes": [
-      "POST /worlds/{worldId}/provenance"
-    ],
-    "tests": [
-      "tests/provenance.test.ts",
-      "tests/provenance-default.test.ts"
-    ],
-    "journeys": [
-      "data"
-    ]
+    "routes": ["POST /worlds/{worldId}/provenance"],
+    "tests": ["tests/provenance.test.ts", "tests/provenance-default.test.ts"],
+    "journeys": ["data"]
   },
   {
     "flow": "API keys",
-    "routes": [
-      "POST /api-keys",
-      "GET /api-keys",
-      "DELETE /api-keys/{keyId}"
-    ],
+    "routes": ["POST /api-keys", "GET /api-keys", "DELETE /api-keys/{keyId}"],
     "tests": [
       "tests/api-key-expiry.test.ts",
       "tests/api-key-rate-limit.test.ts"
     ],
-    "journeys": [
-      "worlds"
-    ]
+    "journeys": ["worlds"]
   },
   {
     "flow": "Embedding keys",
@@ -145,31 +92,7 @@
       "tests/byok-embeddings-routes.test.ts",
       "tests/byok-embeddings-replaced-key.test.ts"
     ],
-    "journeys": [
-      "embedding-key"
-    ]
-  },
-  {
-    "flow": "Use a connected Cloudflare account",
-    "routes": [
-      "POST /admin/namespaces/{namespace}/connections",
-      "GET /admin/namespaces/{namespace}/connections",
-      "GET /admin/namespaces/{namespace}/connections/{connection}",
-      "DELETE /admin/namespaces/{namespace}/connections/{connection}",
-      "POST /admin/namespaces/{namespace}/connections/{connection}/activate",
-      "POST /admin/namespaces/{namespace}/connections/{connection}/start-empty"
-    ],
-    "tests": [
-      "tests/connections.test.ts",
-      "tests/connection-restore.test.ts",
-      "tests/connection-loss.test.ts",
-      "tests/connected-worlds.test.ts",
-      "tests/real-trial-flow.test.ts"
-    ],
-    "journeys": [
-      "cloudflare"
-    ],
-    "needsPerson": "Cloudflare's real consent screen, and restoring a deleted database there. Real Worker limits and Time Travel are only used by real/trial.test.ts, which needs a one-time setup by a person."
+    "journeys": ["embedding-key"]
   },
   {
     "flow": "Usage and limits",
@@ -190,9 +113,7 @@
       "tests/database-size.test.ts",
       "tests/namespace-storage.test.ts"
     ],
-    "journeys": [
-      "account"
-    ]
+    "journeys": ["account"]
   },
   {
     "flow": "Clean up deleted data",
@@ -205,11 +126,9 @@
       "tests/deleted-account-races.test.ts",
       "tests/byok-vector-cleanup-purge.test.ts",
       "tests/worlds.test.ts",
-      "tests/deleted-worlds.test.ts"
+      "tests/deleted-worlds.test.ts",
+      "tests/old-cloudflare-worlds.test.ts"
     ],
-    "journeys": [
-      "worlds",
-      "account"
-    ]
+    "journeys": ["worlds", "account"]
   }
 ]
