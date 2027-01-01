@@ -6,7 +6,8 @@ The canonical source for every runtime secret is the
 [Infisical](https://infisical.com) project `wazoo-n-jx-j`. That project's
 topology — its environments, folder layout, live inventory, the Cloudflare
 Worker syncs, and the rule for where a new secret goes — is recorded in the
-private ops home, `wazootech/ops` (`wiki/Infisical_(vault).md`); this file
+private company wiki, `wazootech/brain.wazoo.dev`
+(`wiki/Infisical_(Vault).md`); this file
 records only how worlds-api consumes it.
 
 - There is no `dev` environment in the vault. Local development brings its own
@@ -70,8 +71,8 @@ the vault: they live envelope-encrypted (AES-256-GCM, AAD
 `namespace|credential_id|provider`) in D1 under the KEK above. The platform's
 own evaluation key would be a different kind of secret and belongs in the
 vault, in the `/ci` folder, which no Cloudflare Worker Secret Sync reads.
-None is stored now. See the vault record in `wazootech/ops`
-(`wiki/Infisical_(vault).md`).
+None is stored now. See the vault record in
+`wazootech/brain.wazoo.dev` (`wiki/Infisical_(Vault).md`).
 
 ## Runtime delivery
 

@@ -187,7 +187,7 @@ export type CreateWorldRequest = {
     minScore?: number;
     inference?: InferenceSetting & unknown;
     /**
-     * Record when each fact is written or removed, by which API key and from what source. Off when omitted. Adds to the database rows each write uses.
+     * Record when each fact is written or removed, by which API key and from what source. On when omitted. Each fact written or removed uses about 2 more database rows. Send false for a world that needs no records.
      */
     provenance?: boolean;
     /**
@@ -257,6 +257,10 @@ export type ImportResponse = {
          */
         chunks: number;
     };
+    /**
+     * Present when the import had a source that was not saved, because the world doesn't keep provenance. The facts were imported. Turn provenance on with PATCH /worlds/{worldId}; it records later writes only. Omitted otherwise.
+     */
+    sourceIgnored?: true;
     /**
      * How many new results at sh:Warning or sh:Info the write added. It was written anyway. Omitted when there are none.
      */
@@ -353,7 +357,7 @@ export type ImportRequest = {
      */
     contentType?: string;
     /**
-     * Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, and ignored otherwise.
+     * Where the data came from, such as a feed or tool name. Recorded with each new fact when the world keeps provenance, as new worlds do unless they were created with provenance off. Otherwise it is not saved, and the answer has sourceIgnored.
      */
     source?: string;
     /**
@@ -691,7 +695,7 @@ export type NamespaceWriteBudget = {
 
 export type SetNamespaceWriteBudgetRequest = {
     /**
-     * Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 13 rows, or about 18 if its object is text, and long text costs more. With inference on, an asserted quad costs about 13 more, and so does each quad inferred from it.
+     * Daily D1 rows the namespace may write (UTC day). Each stored quad costs about 13 rows, or about 18 if its object is text, and long text costs more. A world that keeps provenance, as new worlds do, uses about 2 more for each quad written or removed. With inference on, an asserted quad costs about 13 more, and so does each quad inferred from it.
      */
     dailyRows: number;
 };
@@ -865,6 +869,20 @@ export type DatabaseSize = {
      * The most it can hold.
      */
     maxBytes: number;
+};
+
+export type DeletedWorlds = {
+    worlds: Array<{
+        id: string;
+        /**
+         * ISO 8601 timestamp when the world was deleted.
+         */
+        deleteTime: string | null;
+        /**
+         * ISO 8601 timestamp until which the world can be restored.
+         */
+        expireTime: string | null;
+    }>;
 };
 
 export type WorldUsage = {
@@ -1552,7 +1570,7 @@ export type SparqlWorldErrors = {
      */
     502: EmbeddingFailureResponse;
     /**
-     * The server is busy with other SPARQL requests (SERVER_BUSY). The request did not run; retry after the seconds in the Retry-After header.
+     * The server is busy (SERVER_BUSY). The request did not run; retry after the seconds in the Retry-After header.
      */
     503: ErrorResponse;
     /**
@@ -1565,7 +1583,7 @@ export type SparqlWorldError = SparqlWorldErrors[keyof SparqlWorldErrors];
 
 export type SparqlWorldResponses = {
     /**
-     * SPARQL query result: SPARQL JSON results for SELECT and ASK, or an update's SparqlUpdateResponse (see components).
+     * SPARQL query result: SPARQL JSON results for SELECT and ASK, or an update's SparqlUpdateResponse (see components). A SELECT returns at most the server's maximum number of results (1,000 on the hosted API). When there are more, the X-Results-Truncated header is true; the body is the same standard JSON either way.
      */
     200: unknown;
 };
@@ -1776,7 +1794,7 @@ export type BackfillWorldInferenceResponses = {
          */
         derivedWritten: number;
         /**
-         * Inferred quads cleared before writing the closure.
+         * Inferred quads removed because they no longer follow.
          */
         derivedRemoved: number;
         /**
@@ -2227,6 +2245,42 @@ export type GetDatabaseSizeResponses = {
 };
 
 export type GetDatabaseSizeResponse = GetDatabaseSizeResponses[keyof GetDatabaseSizeResponses];
+
+export type GetDeletedWorldsData = {
+    body?: never;
+    path: {
+        namespace: string;
+    };
+    query: {
+        /**
+         * World IDs, separated by commas. At most 100.
+         */
+        worldIds: string;
+    };
+    url: '/admin/namespaces/{namespace}/deleted-worlds';
+};
+
+export type GetDeletedWorldsErrors = {
+    /**
+     * No world ID was sent, or too many.
+     */
+    400: ErrorResponse;
+    /**
+     * Admin key required
+     */
+    403: ErrorResponse;
+};
+
+export type GetDeletedWorldsError = GetDeletedWorldsErrors[keyof GetDeletedWorldsErrors];
+
+export type GetDeletedWorldsResponses = {
+    /**
+     * The deleted ones among the given worlds
+     */
+    200: DeletedWorlds;
+};
+
+export type GetDeletedWorldsResponse = GetDeletedWorldsResponses[keyof GetDeletedWorldsResponses];
 
 export type GetWorldUsageData = {
     body?: never;

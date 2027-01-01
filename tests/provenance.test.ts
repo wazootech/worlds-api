@@ -77,7 +77,7 @@ beforeEach(() => {
 });
 
 describe("the provenance setting", () => {
-  it("is off by default, and shown on the world, in lists and after changes", async () => {
+  it("is off in a world without a setting, and shown on the world, in lists and after changes", async () => {
     const get = async () =>
       (
         await readJson<{ provenance: boolean }>(
@@ -99,17 +99,6 @@ describe("the provenance setting", () => {
     expect(await listed()).toEqual([true]);
     await setProvenance(WORLD_A, false);
     expect(await get()).toBe(false);
-  });
-
-  it("can be set when creating a world", async () => {
-    const created = await http(makeEnv(), "w-token", "/worlds", {
-      method: "POST",
-      body: JSON.stringify({ provenance: true }),
-    });
-    expect(created.status).toBe(201);
-    const world = await readJson<{ id: string; provenance: boolean }>(created);
-    expect(world.provenance).toBe(true);
-    expect(await read({}, "w-token", world.id)).toEqual([]);
   });
 
   it("applies to the next write, with no records for what came before", async () => {

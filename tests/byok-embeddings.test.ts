@@ -184,7 +184,7 @@ describe("credential store", () => {
     };
     for (let i = 0; i < AUTH_FAILURE_THRESHOLD; i++) {
       expect((await getCredential(env, "ns", "openai"))?.status).toBe("active");
-      await recordAuthFailure(env, row.credential_id);
+      await recordAuthFailure(env, row.credential_id, SECRET_KEY);
     }
     expect((await getCredential(env, "ns", "openai"))?.status).toBe("invalid");
     expect(await resolveApiKey(env, "ns", "openai")).toBeNull();

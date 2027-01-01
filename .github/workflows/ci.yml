@@ -39,7 +39,7 @@ jobs:
           fi
       - name: Check for breaking changes
         if: steps.changed.outputs.openapi == 'true'
-        uses: oasdiff/oasdiff-action/breaking@4f50425ca28af94d3ece0bd23d5a59bc321eacd8 # v0.2.4
+        uses: oasdiff/oasdiff-action/breaking@3fe3c9d05cf99c7b9e85983096bba7cfada9d1d9 # v0.2.8
         with:
           base: "origin/${{ github.base_ref }}:openapi/openapi.json"
           revision: "HEAD:openapi/openapi.json"
@@ -53,11 +53,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Also the base branch, which the connector is compared with.
+          fetch-depth: 2
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .node-version
           cache: pnpm
+      # A pull request is checked out as its merge commit. The first parent is the
+      # base branch as merged there, so a newer base can't fail this.
+      - name: The connector's version is raised when its code changes
+        if: github.event_name == 'pull_request'
+        run: node scripts/connector-version.mjs HEAD~1
       - run: pnpm install --frozen-lockfile
       - run: pnpm run format:check
       - run: pnpm run lint

@@ -140,7 +140,7 @@ describe("a world's storage", () => {
       `INSERT INTO world_inference (world_id, enabled, update_time) VALUES ('${WORLD_A}', 1, '')`,
     );
     const rdfs = "http://www.w3.org/2000/01/rdf-schema#";
-    const data = `<urn:C> <${rdfs}subClassOf> <urn:D> . <urn:i> a <urn:C> .`;
+    const data = `<urn:C> <${rdfs}subClassOf> <urn:D> . <urn:i> a <urn:C> . <urn:j> a <urn:C> . <urn:k> a <urn:C> .`;
     expect(await call(undefined, "import", { data })).toEqual(OK);
     const written = quads();
     expect(written).toBeGreaterThan(2);
@@ -150,6 +150,14 @@ describe("a world's storage", () => {
     expect(charged / stored().bytes).toBeLessThan(1.1);
     // Inferring the same facts again needs no room, even in a full world.
     expect(await call(100, "infer", {})).toEqual(OK);
+    expect(quads()).toBe(written);
+    // Adding one that is missing does, whatever the others already take.
+    db.raw.exec(
+      "DELETE FROM quads WHERE quad_id = (SELECT MIN(quad_id) FROM quads WHERE derived = 1)",
+    );
+    expect(await call(100, "infer", {})).toEqual(FULL);
+    expect(quads()).toBe(written - 1);
+    expect(await call(undefined, "infer", {})).toEqual(OK);
     expect(quads()).toBe(written);
     expect(await update(`DELETE DATA { ${data} }`, 100)).toEqual(OK);
     expect(quads()).toBeLessThan(written);

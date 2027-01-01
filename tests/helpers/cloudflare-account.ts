@@ -5,6 +5,7 @@ import type { Env } from "@/env";
 import { sha256Hex } from "@/lib/crypto";
 import { ensureControlPlaneSchema } from "@/lib/d1-schema";
 import connector from "../../connector/src/index";
+import type { FakeVectorize } from "./byok-cleanup-harness";
 
 type Database = Env["DB"];
 type Answer = { status: number; body: any };
@@ -55,6 +56,8 @@ export function useCloudflareAccount() {
     /** The value of KEYS of each uploaded Worker, by its name. */
     workers: new Map<string, string>(),
     env: {} as Env,
+    /** The search index in the user's account. Without one, search is by word. */
+    index: undefined as FakeVectorize | undefined,
     /** Answers in place of the connector. */
     impostor: undefined as (() => Response | Promise<Response>) | undefined,
     /** Runs around a request to the connector, for what happens meanwhile. */
@@ -73,6 +76,7 @@ export function useCloudflareAccount() {
     await empty(cloud.ours);
     await empty(cloud.theirs);
     cloud.workers.clear();
+    cloud.index = undefined;
     cloud.impostor = undefined;
     cloud.around = undefined;
     cloud.env = {
@@ -97,7 +101,8 @@ export function useCloudflareAccount() {
       if (cloud.impostor) return cloud.impostor();
       const KEYS = cloud.workers.get(new URL(url).host.split(".")[0]);
       if (!KEYS) return new Response("error code: 1042", { status: 404 });
-      const env = { DB: cloud.theirs as never, KEYS };
+      const VECTORS = cloud.index as never;
+      const env = { DB: cloud.theirs as never, KEYS, VECTORS };
       const send = async () => connector.fetch(new Request(url, init), env);
       const { around } = cloud;
       return around ? around(new URL(url).pathname, send) : send();

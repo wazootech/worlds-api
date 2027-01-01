@@ -1,4 +1,5 @@
 export {
+  ALL_USERS_LIMIT,
   LIMITS,
   maxImportBytes,
   maxImportQuads,
@@ -11,6 +12,4 @@ export {
   sparqlMaxConcurrent,
   sparqlTimeoutMs,
 } from "./abuse/limits";
-export { checkRateLimit } from "./abuse/rate-limit";
-export type { RateLimitDecision } from "./abuse/rate-limit";
 export { isOriginAllowed } from "./abuse/origins";

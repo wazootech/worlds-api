@@ -17,3 +17,16 @@ export function invalidateKeyCache(namespace?: string): void {
     if (key.startsWith(`${namespace}|`)) keyCache.delete(key);
   }
 }
+
+/**
+ * forgetRefusedKey drops the cached key if it is the one the provider refused.
+ * A newer key that another request has cached since then stays.
+ */
+export function forgetRefusedKey(
+  namespace: string,
+  provider: string,
+  apiKey: string,
+): void {
+  const slot = credentialSlot(namespace, provider);
+  if (keyCache.get(slot)?.key === apiKey) keyCache.delete(slot);
+}

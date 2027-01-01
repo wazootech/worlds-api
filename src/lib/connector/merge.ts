@@ -1,5 +1,10 @@
 import type { Argument, Statement } from "./arguments";
-import { FROM_PIECES, type Pieces, withLongArguments } from "./pieces";
+import {
+  FROM_PIECES,
+  type Pieces,
+  textFits,
+  withLongArguments,
+} from "./pieces";
 import { hex } from "./signing";
 
 /** MergedStatement stands for `count` statements that followed each other. */
@@ -13,9 +18,6 @@ const INSERT =
 /** The engine's delete by a list of IDs. The last argument is the world. */
 const DELETE =
   /^\s*(DELETE FROM \w+ WHERE (?:\w+ = \d+ AND )?\w+ IN) \(\?(?:, ?\?)*\) AND world_id = \?\s*$/;
-
-/** A row longer than this is sent on its own, with its values as pieces. */
-const LONG_ROW = 200_000;
 
 const isBytes = (arg: Argument) => arg instanceof Uint8Array;
 
@@ -40,7 +42,8 @@ function insertRun(statements: readonly Statement[], at: number) {
   for (const statement of statements.slice(at)) {
     if (statement.sql !== sql || !sameKinds(kinds, statement.args)) break;
     const json = rowJson(statement.args);
-    if (json.length > LONG_ROW) break;
+    // Such a row is sent on its own, with its values as pieces.
+    if (!textFits(json)) break;
     rows.push(json);
     kinds = kinds.map((kind, i) => kind ?? statement.args[i]);
     statement.args.forEach((arg, i) => (bytes[i] ||= isBytes(arg)));
@@ -86,8 +89,8 @@ function mergeDeletes(
   }
   if (count === 0) return undefined;
   return {
-    // The plus sign keeps SQLite from reading the whole world to find them.
-    sql: `${start} (SELECT value ${FROM_PIECES}) AND +world_id = ?`,
+    // The key of `quads` starts with the world, so both parts must be usable.
+    sql: `${start} (SELECT value ${FROM_PIECES}) AND world_id = ?`,
     args: [...pieces.addItems(ids), world],
     count,
   };

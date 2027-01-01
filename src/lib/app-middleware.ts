@@ -8,12 +8,11 @@ import type {
   NotFoundHandler,
 } from "hono";
 import type { Env } from "@/env";
-import { checkRateLimit, isOriginAllowed } from "./abuse";
+import { isOriginAllowed } from "./abuse";
 import {
   concurrentWriteResponse,
   isConcurrentWriteError,
 } from "./concurrent-writes";
-import { sha256Hex } from "./crypto";
 import { ensureControlPlaneSchema } from "./d1-schema";
 import {
   embeddingFailureOf,
@@ -39,33 +38,6 @@ export function allowedOrigin(c: Context<{ Bindings: Env }>): string | null {
     ? origin
     : null;
 }
-
-// Per-key token-bucket rate limiting (in-memory). Exempts health, readiness,
-// and OpenAPI endpoints so probes and spec fetches are never throttled.
-export const rateLimitMiddleware: MiddlewareHandler<AppEnv> = async (
-  c,
-  next,
-) => {
-  const path = new URL(c.req.url).pathname;
-  if (path === "/health" || path === "/ready" || path === "/openapi.json") {
-    return next();
-  }
-
-  const header = c.req.header("Authorization");
-  const token = header?.startsWith("Bearer ")
-    ? header.slice("Bearer ".length).trim()
-    : "";
-  const key = token ? await sha256Hex(token) : "anonymous";
-  const decision = checkRateLimit(`key:${key}`, c.env as unknown as Env);
-  if (!decision.allowed) {
-    c.header("Retry-After", String(decision.retryAfterSeconds));
-    return respondError(c, {
-      code: "RATE_LIMITED",
-      message: `Too many requests. Retry after ${decision.retryAfterSeconds} second(s).`,
-    });
-  }
-  return next();
-};
 
 export const onAppError: ErrorHandler<AppEnv> = (err, c) => {
   // An import the world's shapes refused is the caller's to fix. Not logged: the

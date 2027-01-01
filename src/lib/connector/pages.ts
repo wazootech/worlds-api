@@ -8,12 +8,12 @@ import { timedId } from "./signing";
 import { runWrite } from "./write";
 
 /** Pages are this many bytes, and longer by at most one row. */
-const PAGE = 400_000;
+const PAGE = 200_000;
 /** One row has at most 2 MB, the limit of D1. */
 const MAX_PAGE = 3_000_000;
 const PAGES_AT_ONCE = 3;
 /** The count comes from the user's account. The memory is limited by Reading. */
-const MAX_PAGES = 40;
+const MAX_PAGES = 80;
 /** Most milliseconds for all pages. */
 const MAX_TIME = 60_000;
 

@@ -7,9 +7,10 @@ import {
   flushUsageMiddleware,
   onAppError,
   onNotFound,
-  rateLimitMiddleware,
   schemaInitMiddleware,
 } from "./lib/app-middleware";
+import { bodyLimitMiddleware } from "./lib/abuse/body-limit-middleware";
+import { rateLimitMiddleware } from "./lib/abuse/rate-limit-middleware";
 import { withinRequest } from "./lib/connector/memory";
 import { validationHook } from "./lib/validation-hook";
 import { registerHealthRoutes } from "./routes/health";
@@ -26,7 +27,9 @@ import { registerNamespaceBudgetRoutes } from "./routes/namespace-budget";
 import { registerConnectionRoutes } from "./routes/connections";
 import { registerNamespaceStorageRoutes } from "./routes/namespace-storage";
 import { registerDatabaseSizeRoute } from "./routes/database-size";
+import { registerDeletedWorldsRoute } from "./routes/deleted-worlds";
 import { registerUsageRoutes } from "./routes/usage";
+import { TRUNCATED_HEADER } from "./routes/sparql/helpers";
 import { SparqlUpdateResponseSchema } from "./lib/shacl-warnings";
 
 const app = new OpenAPIHono<{ Bindings: Env }>({
@@ -40,8 +43,13 @@ app.use(
   cors({
     origin: (origin, c) =>
       isOriginAllowed(origin, c.env as unknown as Env) ? origin : null,
+    // A browser hides other response headers from the page.
+    exposeHeaders: [TRUNCATED_HEADER],
   }),
 );
+
+// First, because the rate limit reads the body of some calls.
+app.use("*", bodyLimitMiddleware);
 
 app.use("*", rateLimitMiddleware);
 
@@ -82,6 +90,7 @@ registerNamespaceBudgetRoutes(app);
 registerNamespaceStorageRoutes(app);
 registerConnectionRoutes(app);
 registerDatabaseSizeRoute(app);
+registerDeletedWorldsRoute(app);
 registerUsageRoutes(app);
 registerEmbeddingRoutes(app);
 

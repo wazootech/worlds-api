@@ -20,6 +20,11 @@ export type WorldDatabaseRef = WorldPlace & {
   inference?: InferenceSetting;
   /** Whether the world keeps provenance; absent means off. */
   provenance?: boolean;
+  /**
+   * Whether the world's model has a key and usable vectors, so that writes and
+   * searches use it; absent means they don't.
+   */
+  embeds?: boolean;
   /** Whether writes are checked against the world's SHACL shapes; absent means they are. */
   shacl?: boolean;
 };
@@ -35,7 +40,18 @@ type WorldMetadataRow = PlaceRow & {
   inference_max_asserted_quads: number | null;
   provenance_enabled: number | null;
   shacl_enabled: number | null;
+  embeds: number | null;
 };
+
+/**
+ * 1 for a world whose vectors are in use. The state comes first (CROSS JOIN
+ * keeps the order), so a world without one costs no read of a key.
+ */
+const EMBEDS = `(SELECT 1 FROM world_embedding_state es CROSS JOIN embedding_credentials ec
+              WHERE es.world_id = w.world_id AND es.model = w.embedding_model
+                AND es.state IN ('ready', 'partial')
+                AND ec.namespace = w.namespace AND ec.status = 'active'
+                AND ec.provider = substr(w.embedding_model, 1, instr(w.embedding_model, '/') - 1))`;
 
 /**
  * Resolves a world's metadata by its canonical world_id. Only worlds in an
@@ -52,7 +68,8 @@ export async function resolveWorldDatabase(
       `SELECT ${PLACE_COLUMNS}, w.namespace, w.embedding_model, w.chunk_size, w.top_k, w.min_score,
             i.enabled AS inference_enabled, i.graphs AS inference_graphs,
             i.max_asserted_quads AS inference_max_asserted_quads,
-            p.enabled AS provenance_enabled, s.enabled AS shacl_enabled
+            p.enabled AS provenance_enabled, s.enabled AS shacl_enabled,
+            ${EMBEDS} AS embeds
      FROM worlds w LEFT JOIN world_inference i ON i.world_id = w.world_id
      LEFT JOIN world_provenance p ON p.world_id = w.world_id
      LEFT JOIN world_shacl s ON s.world_id = w.world_id
@@ -70,6 +87,7 @@ export async function resolveWorldDatabase(
     topK: row.top_k,
     minScore: row.min_score,
     ...(Number(row.provenance_enabled) === 1 && { provenance: true }),
+    ...(Number(row.embeds) === 1 && { embeds: true }),
     ...(row.shacl_enabled != null && {
       shacl: Number(row.shacl_enabled) === 1,
     }),

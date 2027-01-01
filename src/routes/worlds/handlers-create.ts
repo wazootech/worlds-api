@@ -11,7 +11,7 @@ import {
 } from "@/lib/auth";
 import { provisionWorld } from "@/lib/d1-provision";
 import { clampInference, setInferenceSetting } from "@/lib/inference";
-import { setProvenanceSetting } from "@/lib/provenance";
+import { NEW_WORLD_PROVENANCE, setProvenanceSetting } from "@/lib/provenance";
 import { setShaclSetting } from "@/lib/shacl";
 import { getCredentialForModel } from "@/lib/embeddings/store";
 import { respond } from "@/lib/respond";
@@ -63,6 +63,7 @@ export function registerCreateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     }
 
     const worldId = newWorldId();
+    const provenance = body.provenance ?? NEW_WORLD_PROVENANCE;
 
     const metadata = await provisionWorld(env, worldId, namespace, {
       displayName: body.displayName,
@@ -77,7 +78,7 @@ export function registerCreateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
     if (body.inference) {
       await setInferenceSetting(env, worldId, body.inference);
     }
-    if (body.provenance) {
+    if (provenance) {
       await setProvenanceSetting(env, worldId, true);
     }
     if (body.shacl === false) {
@@ -91,7 +92,7 @@ export function registerCreateWorld(app: OpenAPIHono<{ Bindings: Env }>) {
         await statusFor(env, metadata as WorldRow),
         {
           inference: body.inference && clampInference(body.inference),
-          provenance: body.provenance ?? false,
+          provenance,
           shacl: body.shacl ?? true,
         },
       ),
